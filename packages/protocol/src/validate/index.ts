@@ -126,7 +126,8 @@ function walk(list: unknown[], base: string, out: Walk): unknown[] {
     }
 
     const issues = check(shallow[kind], step, path);
-    if (issues.length === 0 && (kind === 'fill' || kind === 'choose')) {
+    const hasSchema = kind === 'fill' || kind === 'choose' || (kind === 'read' && 'schema' in step);
+    if (issues.length === 0 && hasSchema) {
       issues.push(...checkArgument(step.schema, `${path}.schema`));
     }
     out.errors.push(...issues);

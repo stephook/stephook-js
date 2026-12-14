@@ -63,6 +63,7 @@ export const stepKinds = [
   'confirm',
   'takeOver',
   'branch',
+  'read',
 ] as const;
 
 export type StepKind = (typeof stepKinds)[number];
@@ -123,6 +124,18 @@ export type TakeOverStep = StepBase &
     text: KeyedText;
   };
 
+export type ReadStep<S = SchemaInput> = StepBase &
+  Only<'read' | 'schema' | 'optional'> & {
+    /**
+     * Wait until the marked element is visible, then return its value to the agent: a form
+     * control's value, otherwise its rendered text. A hidden element fails the step.
+     */
+    read: Marker;
+    /** Describes the value and coerces it from text. Without one, the value is a string. */
+    schema?: S;
+    optional?: boolean;
+  };
+
 export interface BranchCase<S = SchemaInput> {
   when: { marker: Marker };
   steps: readonly StepOf<S>[];
@@ -145,7 +158,8 @@ export type StepOf<S> =
   | WaitForStep
   | ConfirmStep
   | TakeOverStep
-  | BranchStep<S>;
+  | BranchStep<S>
+  | ReadStep<S>;
 
 export type Step = StepOf<SchemaInput>;
 /** A step as it is stored: plain JSON. */

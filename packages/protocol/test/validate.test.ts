@@ -26,7 +26,7 @@ describe('validateJourney', () => {
     [
       'run-step',
       '$.steps[0]',
-      /Unknown step kind: use one of fill, choose, click, waitFor, confirm, takeOver, branch\./,
+      /Unknown step kind: use one of fill, choose, click, waitFor, confirm, takeOver, branch, read\./,
     ],
     ['bad-argument-schema', '$.steps[0].schema.type', /Not valid JSON Schema/],
     ['bad-intent', '$.intent', /"get.quote" is not an intent/],
@@ -79,6 +79,24 @@ describe('validateJourney', () => {
       { steps: [{ choose: 'a', schema: { type: 'string', enum: 'x' } }] },
       '$.steps[0].schema.enum',
       /Not valid JSON Schema: must be array/,
+    ],
+    [
+      'a read schema with a bad type',
+      { steps: [{ click: 'a' }, { read: 'b', schema: { type: 'strin' } }] },
+      '$.steps[1].schema.type',
+      /Not valid JSON Schema/,
+    ],
+    [
+      'a read with text',
+      { steps: [{ click: 'a' }, { read: 'b', text: 'x' }] },
+      '$.steps[1]',
+      /Unknown field: "text"/,
+    ],
+    [
+      'reads alone, which change nothing on the page',
+      { steps: [{ read: 'a' }, { read: 'b' }] },
+      '$.steps',
+      /at least one step an agent performs/,
     ],
     [
       'an argument description that is not text',

@@ -35,6 +35,9 @@ export function toStepData(step: Step): Step {
   if (step.fill !== undefined || step.choose !== undefined) {
     return { ...step, schema: toJsonSchema(step.schema) };
   }
+  if (step.read !== undefined && step.schema !== undefined) {
+    return { ...step, schema: toJsonSchema(step.schema) };
+  }
   return step;
 }
 

@@ -25,6 +25,7 @@ describe('listKeys', () => {
         "get-quote.history-accidents.description",
         "get-quote.history-violations.label",
         "get-quote.history-violations.description",
+        "get-quote.quote-total.description",
         "get-quote.quote-failed.text",
       ]
     `);
@@ -38,6 +39,7 @@ describe('listKeys', () => {
       'get-quote.quote-zip.label': 'ZIP code',
       'get-quote.quote-zip.description': 'ZIP code where the car is kept',
       'get-quote.vehicle-year.label': undefined,
+      'get-quote.quote-total.description': 'The monthly price, as the page shows it',
       'get-quote.quote-failed.text': {
         default: 'We could not get a quote. Please check your details.',
         webmcp: 'No quote was returned. Hand back to the person.',

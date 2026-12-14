@@ -62,7 +62,15 @@ export default defineJourney({
     { click: 'quote-next', id: 'history-next' },
     {
       branch: [
-        { when: { marker: 'quote-total' }, steps: [] },
+        {
+          when: { marker: 'quote-total' },
+          steps: [
+            {
+              read: 'quote-total',
+              schema: { type: 'string', description: 'The monthly price, as the page shows it' },
+            },
+          ],
+        },
         {
           when: { marker: 'quote-error' },
           steps: [

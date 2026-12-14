@@ -90,6 +90,12 @@ export function stepSchemas<T extends z.ZodType>(step: T) {
       ),
       ...base,
     }),
+    read: z.strictObject({
+      read: name("Return the marked visible element's value to the agent."),
+      schema: argument.optional(),
+      optional: z.boolean().optional(),
+      ...base,
+    }),
   } satisfies Record<StepKind, z.ZodType>;
 }
 

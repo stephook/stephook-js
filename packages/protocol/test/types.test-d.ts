@@ -19,6 +19,17 @@ defineJourney({
   ],
 });
 
+defineJourney({
+  ...base,
+  steps: [
+    { click: 'a' },
+    { read: 'total' },
+    { read: 'count', schema: z.number(), optional: true, id: 'items' },
+  ],
+});
+
+// @ts-expect-error `read` takes no text
+defineJourney({ ...base, steps: [{ read: 'a', text: 'x' }] });
 // @ts-expect-error an unknown step kind
 defineJourney({ ...base, steps: [{ hover: 'menu' }] });
 // @ts-expect-error two kinds in one step

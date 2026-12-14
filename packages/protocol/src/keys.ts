@@ -25,6 +25,8 @@ export function listKeys(journey: Journey): TextKey[] {
         { key: `${prefix}.label`, default: step.schema.title },
         { key: `${prefix}.description`, default: step.schema.description },
       );
+    } else if (step.read !== undefined) {
+      keys.push({ key: `${prefix}.description`, default: step.schema?.description });
     }
   }
   return keys;

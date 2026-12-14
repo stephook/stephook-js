@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectArgs, defineJourney } from '../src';
+import { collectArgs, collectResults, defineJourney } from '../src';
 import { getQuote } from './fixtures';
 
 const choice = (description: string, values: string[]) => ({
@@ -75,5 +75,33 @@ describe('collectArgs', () => {
     );
     expect(Object.keys(args.properties)).toEqual(['deep', 'picked', 'after', 'maybe']);
     expect(args.required).toEqual(['after']);
+  });
+});
+
+describe('collectResults', () => {
+  it('gathers the read steps of the demo quote, the branch one not required', () => {
+    expect(collectResults(getQuote)).toEqual({
+      type: 'object',
+      properties: {
+        'quote-total': { type: 'string', description: 'The monthly price, as the page shows it' },
+      },
+      required: [],
+      additionalProperties: false,
+    });
+  });
+
+  it('requires a read outside a branch, and returns a string without a schema', () => {
+    const results = collectResults(
+      defineJourney({
+        ...getQuote,
+        steps: [
+          { click: 'go' },
+          { read: 'total' },
+          { read: 'count', id: 'items', schema: { type: 'integer' }, optional: true },
+        ],
+      }),
+    );
+    expect(results.properties).toEqual({ total: { type: 'string' }, items: { type: 'integer' } });
+    expect(results.required).toEqual(['total']);
   });
 });
