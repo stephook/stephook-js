@@ -61,10 +61,33 @@ it from text (`number`, `integer`, `boolean`, or `string` with a `pattern`).
 the same `required` rule as arguments. A `read` doesn't count as a step an agent performs: a
 journey of reads alone is rejected.
 
+## Statechart
+
+`compileJourney(journey)` turns a journey into a statechart, as JSON in XState's machine format:
+paste it into Stately's visualiser to see it. Each step is a state named by its step id, with
+these exits:
+
+| Exit                         | Goes to                                                   |
+| ---------------------------- | --------------------------------------------------------- |
+| done                         | the next step; after the last one, `goal`                 |
+| error                        | `failed`                                                  |
+| timeout                      | `abandoned`                                               |
+| no, at a `confirm`           | `person_declined`                                         |
+| done, at a `takeOver`        | `handed_over`                                             |
+| a `when` marker, at a branch | the first step of that case, or the step after the branch |
+| a `read` value that misfits  | `failed`                                                  |
+| the goal met, at any step    | `succeeded`                                               |
+| the goal failed, or not met  | `wrong_outcome`, from any step or when `goal` runs out    |
+
+A step without a `timeout` waits 30 seconds, a `confirm` 5 minutes, and `goal` 30 seconds
+(`defaultTimeouts`; `compileJourney` takes others). The machine records a hash of the journey, so a
+saved run is never continued on another version. A step id can't be `goal` or an outcome's name.
+`coerceRead(text, schema)` turns a `read` step's text into its value.
+
 ## Entry points
 
 - `@stephook/protocol`: the types, `defineJourney`, `toJourneyData`, `collectArgs`, `collectResults`,
-  `listKeys` and the intent list. No dependencies are loaded.
+  `listKeys`, `compileJourney` and the intent list. No dependencies are loaded.
 - `@stephook/protocol/validate`: `validateJourney` and the Zod schemas, for tools and tests.
 - `@stephook/protocol/journey.v0.json`: the JSON Schema (2020-12).
 

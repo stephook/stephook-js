@@ -1,5 +1,6 @@
 /** What JSON Schema cannot say about a journey. */
 import type { StepData } from '../journey';
+import { reservedStateNames } from '../machine';
 import { stepId } from '../walk';
 
 export interface ValidationError {
@@ -16,6 +17,9 @@ export interface LocatedStep {
 
 const AGENT_STEPS = ['fill', 'choose', 'click', 'waitFor'] as const;
 
+/** The types a `read` can turn the page's text into. */
+const READ_TYPES = ['string', 'number', 'integer', 'boolean'];
+
 export function checkRules(steps: LocatedStep[]): ValidationError[] {
   const errors: ValidationError[] = [];
   const seen = new Map<string, string>();
@@ -27,6 +31,19 @@ export function checkRules(steps: LocatedStep[]): ValidationError[] {
       errors.push({
         path,
         message: `Two steps have the id "${id}" (the first is at ${first}). Give one its own \`id\`.`,
+      });
+    }
+    if (reservedStateNames.includes(id)) {
+      errors.push({
+        path,
+        message: `"${id}" names a state of every run. Give the step another \`id\`.`,
+      });
+    }
+    const readType = step.read !== undefined ? step.schema?.type : undefined;
+    if (readType !== undefined && !READ_TYPES.includes(readType)) {
+      errors.push({
+        path: `${path}.schema.type`,
+        message: `A read returns one of ${READ_TYPES.join(', ')}, not ${readType}.`,
       });
     }
     if (step.takeOver !== undefined && !isLast) {

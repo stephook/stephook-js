@@ -99,6 +99,18 @@ describe('validateJourney', () => {
       /at least one step an agent performs/,
     ],
     [
+      'a step id that names an outcome',
+      { steps: [{ click: 'a', id: 'failed' }] },
+      '$.steps[0]',
+      /"failed" names a state of every run/,
+    ],
+    [
+      'a read that cannot come from text',
+      { steps: [{ click: 'a' }, { read: 'b', schema: { type: 'object' } }] },
+      '$.steps[1].schema.type',
+      /one of string, number, integer, boolean, not object/,
+    ],
+    [
       'an argument description that is not text',
       { steps: [{ fill: 'a', schema: { description: 5 } }] },
       '$.steps[0].schema.description',

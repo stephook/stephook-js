@@ -1,0 +1,43 @@
+{
+  "name": "@stephook/sdk",
+  "version": "0.0.0",
+  "description": "The StepHook runtime: runs journeys on the page for agents and people.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stephook/stephook-js.git",
+    "directory": "packages/sdk"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stephook/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "rolldown": "1.5.0",
+    "tsdown": "^0.23.10",
+    "typescript": "catalog:",
+    "vitest": "^5.1.2",
+    "xstate": "^5.33.5"
+  }
+}
