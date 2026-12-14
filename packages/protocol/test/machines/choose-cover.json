@@ -1,0 +1,243 @@
+{
+  "id": "choose-cover",
+  "initial": "cover-level",
+  "context": {
+    "results": {}
+  },
+  "meta": {
+    "format": "stephook.machine/v0",
+    "journey": "choose-cover",
+    "hash": "2aj1wiwsp6o"
+  },
+  "on": {
+    "goal.met": {
+      "target": ".succeeded",
+      "actions": [
+        {
+          "type": "report"
+        }
+      ]
+    },
+    "goal.failed": {
+      "target": ".wrong_outcome"
+    },
+    "abandon": {
+      "target": ".abandoned"
+    }
+  },
+  "states": {
+    "cover-level": {
+      "meta": {
+        "kind": "choose",
+        "name": "cover-level"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-level"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "cover-deductible"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-level",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose cover-level"
+    },
+    "cover-deductible": {
+      "meta": {
+        "kind": "choose",
+        "name": "cover-deductible"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-deductible"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "cover-roadside"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-deductible",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose cover-deductible"
+    },
+    "cover-roadside": {
+      "meta": {
+        "kind": "fill",
+        "name": "cover-roadside",
+        "optional": true
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-roadside"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "cover-rental"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-roadside",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill cover-roadside"
+    },
+    "cover-rental": {
+      "meta": {
+        "kind": "fill",
+        "name": "cover-rental",
+        "optional": true
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-rental"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "cover-submit"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-rental",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill cover-rental"
+    },
+    "cover-submit": {
+      "meta": {
+        "kind": "click",
+        "name": "cover-submit"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-submit"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "goal"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "cover-submit",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "click cover-submit"
+    },
+    "goal": {
+      "description": "Wait for the goal",
+      "after": {
+        "30000": {
+          "target": "wrong_outcome"
+        }
+      }
+    },
+    "succeeded": {
+      "type": "final"
+    },
+    "failed": {
+      "type": "final"
+    },
+    "person_declined": {
+      "type": "final"
+    },
+    "handed_over": {
+      "type": "final"
+    },
+    "abandoned": {
+      "type": "final"
+    },
+    "wrong_outcome": {
+      "type": "final"
+    }
+  }
+}

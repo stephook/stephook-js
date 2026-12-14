@@ -1,0 +1,371 @@
+{
+  "id": "buy-policy",
+  "initial": "checkout-first-name",
+  "context": {
+    "results": {}
+  },
+  "meta": {
+    "format": "stephook.machine/v0",
+    "journey": "buy-policy",
+    "hash": "25t37p5g3yq"
+  },
+  "on": {
+    "goal.met": {
+      "target": ".succeeded",
+      "actions": [
+        {
+          "type": "report"
+        }
+      ]
+    },
+    "goal.failed": {
+      "target": ".wrong_outcome"
+    },
+    "abandon": {
+      "target": ".abandoned"
+    }
+  },
+  "states": {
+    "checkout-first-name": {
+      "meta": {
+        "kind": "fill",
+        "name": "checkout-first-name"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-first-name"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "checkout-last-name"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-first-name",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill checkout-first-name"
+    },
+    "checkout-last-name": {
+      "meta": {
+        "kind": "fill",
+        "name": "checkout-last-name"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-last-name"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "checkout-email"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-last-name",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill checkout-last-name"
+    },
+    "checkout-email": {
+      "meta": {
+        "kind": "fill",
+        "name": "checkout-email"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-email"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "checkout-phone"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-email",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill checkout-email"
+    },
+    "checkout-phone": {
+      "meta": {
+        "kind": "fill",
+        "name": "checkout-phone"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-phone"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "checkout-start-date"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-phone",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill checkout-phone"
+    },
+    "checkout-start-date": {
+      "meta": {
+        "kind": "fill",
+        "name": "checkout-start-date"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-start-date"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "checkout-plan"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-start-date",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill checkout-start-date"
+    },
+    "checkout-plan": {
+      "meta": {
+        "kind": "choose",
+        "name": "checkout-plan"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-plan"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "buy-policy"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "checkout-plan",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose checkout-plan"
+    },
+    "buy-policy": {
+      "meta": {
+        "kind": "confirm",
+        "name": "buy-policy"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "buy-policy"
+              }
+            }
+          ]
+        },
+        "approve": {
+          "target": "card-details"
+        },
+        "decline": {
+          "target": "person_declined",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "buy-policy"
+              }
+            }
+          ]
+        }
+      },
+      "after": {
+        "300000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "buy-policy",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "confirm buy-policy"
+    },
+    "card-details": {
+      "meta": {
+        "kind": "takeOver",
+        "name": "card-details"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "card-details"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "handed_over",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "card-details"
+              }
+            }
+          ]
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "card-details",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "takeOver card-details"
+    },
+    "goal": {
+      "description": "Wait for the goal",
+      "after": {
+        "30000": {
+          "target": "wrong_outcome"
+        }
+      }
+    },
+    "succeeded": {
+      "type": "final"
+    },
+    "failed": {
+      "type": "final"
+    },
+    "person_declined": {
+      "type": "final"
+    },
+    "handed_over": {
+      "type": "final"
+    },
+    "abandoned": {
+      "type": "final"
+    },
+    "wrong_outcome": {
+      "type": "final"
+    }
+  }
+}

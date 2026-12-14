@@ -7,3 +7,6 @@ LICENSE
 CODE_OF_CONDUCT.md
 packages/protocol/schema/
 packages/protocol/test/fixtures/invalid/
+
+# Written by the compiler tests, byte for byte.
+packages/protocol/test/machines/

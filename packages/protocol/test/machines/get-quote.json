@@ -1,0 +1,674 @@
+{
+  "id": "get-quote",
+  "initial": "quote-zip",
+  "context": {
+    "results": {}
+  },
+  "meta": {
+    "format": "stephook.machine/v0",
+    "journey": "get-quote",
+    "hash": "1s7jc40e9dx"
+  },
+  "on": {
+    "goal.met": {
+      "target": ".succeeded",
+      "actions": [
+        {
+          "type": "report"
+        }
+      ]
+    },
+    "goal.failed": {
+      "target": ".wrong_outcome"
+    },
+    "abandon": {
+      "target": ".abandoned"
+    }
+  },
+  "states": {
+    "quote-zip": {
+      "meta": {
+        "kind": "fill",
+        "name": "quote-zip"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-zip"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "quote-start"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-zip",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill quote-zip"
+    },
+    "quote-start": {
+      "meta": {
+        "kind": "click",
+        "name": "quote-start"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-start"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "vehicle-year"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-start",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "click quote-start"
+    },
+    "vehicle-year": {
+      "meta": {
+        "kind": "choose",
+        "name": "vehicle-year"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-year"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "vehicle-make"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-year",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose vehicle-year"
+    },
+    "vehicle-make": {
+      "meta": {
+        "kind": "choose",
+        "name": "vehicle-make"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-make"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "vehicle-model"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-make",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose vehicle-make"
+    },
+    "vehicle-model": {
+      "meta": {
+        "kind": "choose",
+        "name": "vehicle-model"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-model"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "vehicle-next"
+        }
+      },
+      "after": {
+        "5000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-model",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose vehicle-model"
+    },
+    "vehicle-next": {
+      "meta": {
+        "kind": "click",
+        "name": "quote-next"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-next"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "driver-dob"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "vehicle-next",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "click quote-next"
+    },
+    "driver-dob": {
+      "meta": {
+        "kind": "fill",
+        "name": "driver-dob"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "driver-dob"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "driver-license-years"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "driver-dob",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "fill driver-dob"
+    },
+    "driver-license-years": {
+      "meta": {
+        "kind": "choose",
+        "name": "driver-license-years"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "driver-license-years"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "driver-next"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "driver-license-years",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose driver-license-years"
+    },
+    "driver-next": {
+      "meta": {
+        "kind": "click",
+        "name": "quote-next"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "driver-next"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "history-accidents"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "driver-next",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "click quote-next"
+    },
+    "history-accidents": {
+      "meta": {
+        "kind": "choose",
+        "name": "history-accidents"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "history-accidents"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "history-violations"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "history-accidents",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose history-accidents"
+    },
+    "history-violations": {
+      "meta": {
+        "kind": "choose",
+        "name": "history-violations"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "history-violations"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "history-next"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "history-violations",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "choose history-violations"
+    },
+    "history-next": {
+      "meta": {
+        "kind": "click",
+        "name": "quote-next"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "history-next"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "branch-quote-total"
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "history-next",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "click quote-next"
+    },
+    "branch-quote-total": {
+      "meta": {
+        "kind": "branch",
+        "markers": [
+          "quote-total",
+          "quote-error"
+        ]
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "branch-quote-total"
+              }
+            }
+          ]
+        },
+        "seen": [
+          {
+            "target": "quote-total",
+            "guard": {
+              "type": "seen",
+              "params": {
+                "marker": "quote-total"
+              }
+            }
+          },
+          {
+            "target": "quote-failed",
+            "guard": {
+              "type": "seen",
+              "params": {
+                "marker": "quote-error"
+              }
+            }
+          }
+        ]
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "branch-quote-total",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "Wait for quote-total or quote-error"
+    },
+    "quote-total": {
+      "meta": {
+        "kind": "read",
+        "name": "quote-total"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-total"
+              }
+            }
+          ]
+        },
+        "done": [
+          {
+            "target": "goal",
+            "guard": {
+              "type": "readable",
+              "params": {
+                "schema": {
+                  "type": "string",
+                  "description": "The monthly price, as the page shows it"
+                }
+              }
+            },
+            "actions": [
+              {
+                "type": "result",
+                "params": {
+                  "step": "quote-total",
+                  "schema": {
+                    "type": "string",
+                    "description": "The monthly price, as the page shows it"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "target": "failed",
+            "actions": [
+              {
+                "type": "end",
+                "params": {
+                  "step": "quote-total",
+                  "code": "read_invalid"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-total",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "read quote-total"
+    },
+    "quote-failed": {
+      "meta": {
+        "kind": "takeOver",
+        "name": "quote-failed"
+      },
+      "on": {
+        "error": {
+          "target": "failed",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-failed"
+              }
+            }
+          ]
+        },
+        "done": {
+          "target": "handed_over",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-failed"
+              }
+            }
+          ]
+        }
+      },
+      "after": {
+        "30000": {
+          "target": "abandoned",
+          "actions": [
+            {
+              "type": "end",
+              "params": {
+                "step": "quote-failed",
+                "code": "timeout"
+              }
+            }
+          ]
+        }
+      },
+      "description": "takeOver quote-failed"
+    },
+    "goal": {
+      "description": "Wait for the goal",
+      "after": {
+        "30000": {
+          "target": "wrong_outcome"
+        }
+      }
+    },
+    "succeeded": {
+      "type": "final"
+    },
+    "failed": {
+      "type": "final"
+    },
+    "person_declined": {
+      "type": "final"
+    },
+    "handed_over": {
+      "type": "final"
+    },
+    "abandoned": {
+      "type": "final"
+    },
+    "wrong_outcome": {
+      "type": "final"
+    }
+  }
+}
