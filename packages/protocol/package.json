@@ -21,6 +21,7 @@
     },
     "./journey.v0.json": "./schema/journey.v0.json",
     "./machine.v0.json": "./schema/machine.v0.json",
+    "./settings.v0.json": "./schema/settings.v0.json",
     "./package.json": "./package.json"
   },
   "files": [

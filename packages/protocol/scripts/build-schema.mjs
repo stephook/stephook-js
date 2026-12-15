@@ -1,5 +1,9 @@
 import { writeFileSync } from 'node:fs';
-import { buildJsonSchema, buildMachineJsonSchema } from '../dist/validate.js';
+import {
+  buildJsonSchema,
+  buildMachineJsonSchema,
+  buildSettingsJsonSchema,
+} from '../dist/validate.js';
 
 const write = (file, schema) =>
   writeFileSync(
@@ -9,3 +13,4 @@ const write = (file, schema) =>
 
 write('journey.v0.json', buildJsonSchema());
 write('machine.v0.json', buildMachineJsonSchema());
+write('settings.v0.json', buildSettingsJsonSchema());

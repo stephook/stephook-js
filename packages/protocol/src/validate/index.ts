@@ -8,6 +8,13 @@ import { doneByMarker, doneByResponse, journeyShape, stepSchemas } from './schem
 
 export { buildMachineJsonSchema, MACHINE_SCHEMA_ID, machineSchema } from './machine';
 export { buildJsonSchema, intentSchema, journeySchema, SCHEMA_ID } from './schema';
+export {
+  buildSettingsJsonSchema,
+  SETTINGS_SCHEMA_ID,
+  settingsSchema,
+  validateSettings,
+  type SettingsValidation,
+} from './settings';
 export type { ValidationError } from './rules';
 
 export type ValidationResult =

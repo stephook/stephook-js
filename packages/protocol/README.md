@@ -125,13 +125,51 @@ records a hash of the journey, so a saved run is never continued on another vers
 can't be `goal` or an outcome's name. `coerceRead(text, schema)` turns a `read` step's text into
 its value.
 
+## Settings
+
+A settings file changes what agents see without a release: which journeys run, their texts and
+whether a step needs confirmation. It is data only, for one site and environment, and the format is
+open, so a site can host its own. `Settings` is its type and `settings.v0.json` its JSON Schema.
+
+```json
+{
+  "$schema": "https://stephook.com/schemas/settings/v0.json",
+  "site": "sk_live_abc123",
+  "environment": "production",
+  "version": 42,
+  "publishedAt": "2026-12-14T12:00:00Z",
+  "paused": false,
+  "journeys": {
+    "get-quote": {
+      "enabled": true,
+      "toolName": "get_quote",
+      "text": { "get-quote.description": "Get a car insurance quote in about two minutes" },
+      "confirm": { "share-details": { "required": true } }
+    }
+  }
+}
+```
+
+Texts use the keys `listKeys` gives, and each replaces the text in code. `paused` stops every
+journey, `enabled: false` stops one, and `version` only goes up.
+
+`validateSettings(value, { journeys })` returns `{ ok, errors, warnings }`. A text over its limit is
+an error: 64 characters for a title, 280 for the text of a `confirm` or `takeOver`, 1,024 for a
+description. A title is free text. `toolName` is the name agents call the tool by: up to 64 letters,
+numbers and underscores, starting with a letter. An id or key the given journeys don't have is a warning, because their
+code may not be deployed yet.
+
+A hosted file is served as `SignedSettings`: the file's exact bytes in base64url, and its
+signatures. Each names its algorithm in `alg`: ES256 and ML-DSA-65 today.
+
 ## Entry points
 
 - `@stephook/protocol`: the types, `defineJourney`, `toJourneyData`, `collectArgs`, `collectResults`,
   `listKeys`, `compileJourney` and the intent list. No dependencies are loaded.
-- `@stephook/protocol/validate`: `validateJourney` and the Zod schemas, for tools and tests.
-- `@stephook/protocol/journey.v0.json` and `@stephook/protocol/machine.v0.json`: the JSON Schemas
-  (2020-12) of a journey and of a compiled machine.
+- `@stephook/protocol/validate`: `validateJourney`, `validateSettings` and the Zod schemas, for tools
+  and tests.
+- `@stephook/protocol/journey.v0.json`, `machine.v0.json` and `settings.v0.json`: the JSON Schemas
+  (2020-12) of a journey, of a compiled machine and of a settings file.
 
 ```ts
 import { validateJourney } from '@stephook/protocol/validate';
