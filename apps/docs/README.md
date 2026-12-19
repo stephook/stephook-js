@@ -12,7 +12,7 @@ pnpm --filter @stephook/docs dev        # drafts included
 - **Drafts.** A page for something that hasn't shipped has `draft: true` in its front matter. It shows
   in `dev` and is left out of the production build.
 - **Code samples** are files in `src/samples`, imported into pages with `?raw`. A page never holds
-  TypeScript or JavaScript inline. CI type-checks every sample, validates each `*.journey.ts` as a
+  TypeScript or JavaScript inline. CI type-checks every sample, validates each `*.journey.json` as a
   journey, and fails on a sample no page shows.
 - **Checks.** The build fails on a broken internal link or anchor. Vale checks the vocabulary
   (`.vale.ini`, rules in `.vale/styles`): say "journey", "catalog", "brief", "the observer" and "the WebMCP adapter"; pages
@@ -24,3 +24,7 @@ pnpm --filter @stephook/docs dev        # drafts included
 - **For coding agents.** The build publishes `/llms.txt`, `/llms-full.txt` (from `starlight-llms-txt`)
   and a Markdown copy of every page at its address plus `.md` (`src/pages/[...slug].md.ts`). Each page
   has a "Copy for your agent" button. A sample imported with `?raw` is written out in the Markdown copy.
+- **Generated reference.** `pnpm generate` writes the format pages (`reference/schema`) from the
+  JSON Schemas in `@stephook/protocol`; `starlight-typedoc` writes the API reference
+  (`reference/api-*`) from each package's types. Both run in `dev`, `build` and `typecheck`, both are
+  git-ignored, and neither is edited by hand. To change a page, change the type or schema.

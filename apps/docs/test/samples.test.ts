@@ -6,7 +6,11 @@ import { expect, test } from 'vitest';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (file: string) => readFileSync(`${root}${file}`, 'utf8');
 
-const pages = globSync('src/content/docs/**/*.{md,mdx}', { cwd: root });
+// The generated API reference holds TypeDoc's own code blocks.
+const pages = globSync('src/content/docs/**/*.{md,mdx}', {
+  cwd: root,
+  exclude: (name) => name.startsWith('api-'),
+});
 const samples = globSync('src/samples/**/*.ts', { cwd: root });
 
 // A journey shown in the docs is a file named *.journey.ts, so a broken one fails here.

@@ -6,11 +6,12 @@
   "description": "The StepHook docs site, built with Astro Starlight.",
   "license": "Apache-2.0",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "pnpm generate && astro dev",
+    "build": "pnpm generate && astro build",
     "preview": "astro preview",
-    "typecheck": "astro check",
-    "test": "vitest run"
+    "typecheck": "pnpm generate && astro check",
+    "test": "vitest run",
+    "generate": "node scripts/generate-reference.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
@@ -20,7 +21,10 @@
     "@stephook/protocol": "workspace:*",
     "@stephook/sdk": "workspace:*",
     "astro": "^7.4.14",
-    "starlight-llms-txt": "^0.12.0"
+    "starlight-llms-txt": "^0.12.0",
+    "starlight-typedoc": "^0.23.3",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

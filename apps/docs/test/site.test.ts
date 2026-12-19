@@ -18,3 +18,18 @@ test('drafts are left out of the build', () => {
   );
   expect(drafts.filter((page) => built(page.replace(/\.mdx?$/, '')))).toEqual([]);
 });
+
+// The reference pages are generated, so a field added to a schema appears with no hand edit.
+test.each(['journey', 'settings'])('the %s format page lists every top-level field', (name) => {
+  const schema = JSON.parse(
+    readFileSync(`${root}../../packages/protocol/schema/${name}.v0.json`, 'utf8'),
+  ) as { properties: Record<string, unknown> };
+  const html = readFileSync(`${root}dist/reference/schema/${name}/index.html`, 'utf8');
+  for (const field of Object.keys(schema.properties)) expect(html).toContain(field);
+});
+
+test('the API reference is generated for each package', () => {
+  for (const api of ['api-protocol', 'api-sdk']) {
+    expect(globSync(`reference/${api}/**/index.html`, { cwd: `${root}dist` })).not.toHaveLength(0);
+  }
+});

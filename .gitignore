@@ -9,3 +9,7 @@ dist/
 coverage/
 test-results/
 playwright-report/
+
+# Generated at build time (apps/docs/scripts/generate-reference.mjs and starlight-typedoc).
+apps/docs/src/content/docs/reference/schema/
+apps/docs/src/content/docs/reference/api-*/

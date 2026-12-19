@@ -12,3 +12,6 @@ packages/protocol/test/fixtures/invalid/
 
 # Written by the compiler tests, byte for byte.
 packages/protocol/test/machines/
+
+apps/docs/src/content/docs/reference/schema/
+apps/docs/src/content/docs/reference/api-*/
