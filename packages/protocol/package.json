@@ -1,6 +1,6 @@
 {
   "name": "@stephook/protocol",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The StepHook journey format: types, JSON Schema and validator.",
   "license": "Apache-2.0",
   "repository": {
