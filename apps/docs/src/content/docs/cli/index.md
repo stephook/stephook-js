@@ -33,4 +33,4 @@ CLI uploads no journey. What it does with your project:
 The pull command is the only one that writes data, and pulled files are never committed. `init`
 and `link` write only `stephook.config.ts`.
 
-Every command takes `--help`. The CLI needs Node 22.18 or later.
+Every command takes `--help`. The CLI needs Node 22.18 or later. Every command and flag is in the [CLI reference](/cli/reference/).

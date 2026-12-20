@@ -14,6 +14,7 @@
     "changelog": "node scripts/build-changelog.mjs",
     "events": "node scripts/build-events.mjs",
     "journey-format": "node scripts/build-journey-format.mjs",
+    "cli-reference": "node scripts/build-cli-reference.mjs",
     "predev": "node scripts/build-changelog.mjs",
     "prebuild": "node scripts/build-changelog.mjs",
     "pretypecheck": "node scripts/build-changelog.mjs"
@@ -25,6 +26,7 @@
     "@fontsource-variable/public-sans": "^5.2.0",
     "@stephook/protocol": "workspace:*",
     "@stephook/sdk": "workspace:*",
+    "stephook": "workspace:*",
     "astro": "^7.4.14",
     "starlight-llms-txt": "^0.12.0"
   },

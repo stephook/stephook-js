@@ -1,7 +1,8 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  entry: { cli: 'src/cli.ts' },
+  // `reference` is not a public entry: the docs read it to write the CLI reference.
+  entry: { cli: 'src/cli.ts', reference: 'src/reference.ts' },
   format: 'esm',
   platform: 'node',
   fixedExtension: false,

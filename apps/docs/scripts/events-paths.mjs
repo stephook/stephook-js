@@ -15,3 +15,10 @@ export const JOURNEY_FORMAT = fileURLToPath(
 export const JOURNEY_FORMAT_PAGE = fileURLToPath(
   new URL('../src/content/docs/reference/journey-format.md', import.meta.url),
 );
+
+/** The CLI's command definitions (built), and the reference page written from them. */
+export const CLI_REFERENCE = new URL('../../../packages/cli/dist/reference.js', import.meta.url)
+  .href;
+export const CLI_REFERENCE_PAGE = fileURLToPath(
+  new URL('../src/content/docs/cli/reference.md', import.meta.url),
+);
