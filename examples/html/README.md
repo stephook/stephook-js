@@ -21,7 +21,7 @@ curl -s https://cdn.jsdelivr.net/npm/@stephook/sdk@VERSION/dist/browser.global.j
   | openssl dgst -sha384 -binary | openssl base64 -A
 ```
 
-Add `data-site-key="sk_live_…"` to the tag to load your site's journeys from StepHook.
+Add `data-site-key="us1_…"` to the tag to load your site's journeys from StepHook.
 
 ## Test it
 

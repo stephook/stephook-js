@@ -181,6 +181,14 @@ describe('a brief as Markdown', () => {
     expect(written(one, [broken])).toContain('\n## Book ## Another heading\n');
   });
 
+  it('shows a pattern in a code span, with its backslashes as written', () => {
+    const zip = {
+      ...book,
+      steps: [{ fill: 'zip', schema: { type: 'string', pattern: '^\\d{5}$' } }],
+    } as JourneyData;
+    expect(written(one, [zip])).toContain('| matches `^\\d{5}$` |');
+  });
+
   it('follows the settings of the site on what is offered by link', () => {
     const off = { ...book, expose: [] };
     const settings = { journeys: { book: { expose: ['url' as const] } } };

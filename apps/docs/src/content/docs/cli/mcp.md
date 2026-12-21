@@ -42,19 +42,19 @@ use StepHook's staging, set `STEPHOOK_API_URL` in the entry's `env`, as for the 
 
 ## Tools
 
-| Tool          | What it does                                                                                         | Like            |
-| ------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
-| `login`       | Starts a sign-in and returns an address and a code for you; called again, waits for your approval.   | `login`         |
-| `whoami`      | Shows the organization and the credential, never the token.                                          | `whoami`        |
-| `sites`       | Lists your sites, each environment with its site key, and which one is linked.                       |                 |
-| `create_site` | Adds a site and returns its key. Admins only.                                                        |                 |
-| `link`        | Writes a site key to `stephook.config.ts`, once you agree.                                           | `link`          |
-| `context`     | Returns the journey format, the step kinds, the marker rules, and your site's elements and journeys. |                 |
-| `register`    | Reports the marker keys in your code to your site.                                                   | `register`      |
-| `save_draft`  | Checks a journey or catalog, then saves it to your site's draft for a person to review.              |                 |
-| `pull_drafts` | Writes the draft, every journey on, to `.stephook/bundle.json`.                                      | `pull --drafts` |
-| `check`       | Checks the pulled journeys against the markers in your code.                                         | `check`         |
-| `llms_txt`    | Returns a line per brief for your `llms.txt`, and how each `llms.txt` in your project differs.       | `brief --llms`  |
+| Tool          | What it does                                                                                                                                  | Like            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `login`       | Starts a sign-in and returns an address and a code for you; called again, waits for your approval.                                            | `login`         |
+| `whoami`      | Shows the organization and the credential, never the token.                                                                                   | `whoami`        |
+| `sites`       | Lists your sites, each environment with its site key, and which one is linked.                                                                |                 |
+| `create_site` | Adds a site and returns its key. Admins only.                                                                                                 |                 |
+| `link`        | Writes a site key to `stephook.config.ts`, once you agree.                                                                                    | `link`          |
+| `context`     | Returns the journey format, the step kinds, the marker rules, and your site's elements and journeys.                                          |                 |
+| `register`    | Reports the marker keys in your code to your site.                                                                                            | `register`      |
+| `save_draft`  | Checks a journey or catalog, then saves it to your site's draft for a person to review. Takes `kind` (`journey` or `catalog`) and `document`. |                 |
+| `pull_drafts` | Writes the draft, every journey on, to `.stephook/bundle.json`, and returns the file and how many journeys, catalogs and briefs it holds.     | `pull --drafts` |
+| `check`       | Checks the pulled journeys against the markers in your code.                                                                                  | `check`         |
+| `llms_txt`    | Returns a line per brief for your `llms.txt`, and how each `llms.txt` in your project differs.                                                | `brief --llms`  |
 
 There is no tool to publish, roll back, switch a journey off, delete anything, or make a token.
 Those stay with people in the dashboard. The server writes files only through `link` and

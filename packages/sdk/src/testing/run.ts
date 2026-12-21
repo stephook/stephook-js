@@ -86,16 +86,19 @@ export interface JourneyRun {
 }
 
 const MISSING_SDK =
-  'There is no `window.stephook` on the page. Load the script tag, or in a test build set ' +
-  '`window.stephook = stephook` from @stephook/sdk/browser, and call `stephook.init`.';
+  'There is no StepHook SDK on the page. Load the script tag, or import `stephook` from ' +
+  '@stephook/sdk/browser in the page, and call `stephook.init`.';
 
 /** Waits for the SDK to be on the page and listens to it. */
 export async function attach(page: Page, timeout: number): Promise<void> {
   try {
     await page.waitForFunction(
-      () =>
-        typeof (window as unknown as { stephook?: { journey?: unknown } }).stephook?.journey ===
-        'function',
+      () => {
+        // An SDK from npm is under a registry symbol until the page is opened by a helper.
+        const w = window as unknown as Record<PropertyKey, { journey?: unknown } | undefined>;
+        w.stephook ??= w[Symbol.for('stephook')];
+        return typeof w.stephook?.journey === 'function';
+      },
       undefined,
       { timeout: Math.min(timeout, 10_000) },
     );

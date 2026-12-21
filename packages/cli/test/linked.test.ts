@@ -184,9 +184,50 @@ describe('stephook link', () => {
     h.credentials.tokens.set(ORIGIN, 'shu_user');
     h.answers.push('2', 'y');
     const result = await h.run('link');
-    expect(result.out).toContain('? Which site do you want to link? Other  production');
+    expect(result.out).toContain('? Which site and environment? Other  production');
     expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain('us1_xyz');
     expect((await h.run('link', 'us1_nope', '--yes')).err).toContain('None of your sites');
+  });
+});
+
+describe('stephook link, one site with two environments', () => {
+  const staged = () => {
+    const api = withSite();
+    api.sites[0]!.environments.push({ name: 'staging', siteKey: 'us1_stg' });
+    return api;
+  };
+
+  it("links the site's production key without a terminal", async () => {
+    const h = await harness(staged());
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    const result = await h.run('link', '--yes');
+    expect(result.code).toBe(0);
+    expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain('us1_abc');
+  });
+
+  it('asks which environment at a terminal', async () => {
+    const h = await harness(staged(), { interactive: true });
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    h.answers.push('2', 'y');
+    const result = await h.run('link');
+    expect(result.out).toContain('? Which environment do you want to link?');
+    expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain('us1_stg');
+  });
+
+  it('lists every key to copy when there are several sites', async () => {
+    const api = staged();
+    api.sites.push({
+      id: 'site_2',
+      name: 'Other',
+      environments: [{ name: 'production', siteKey: 'us1_xyz' }],
+    });
+    const h = await harness(api);
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    const result = await h.run('link', '--yes');
+    expect(result.code).toBe(2);
+    expect(result.err).toContain('more than one site');
+    expect(result.err).toMatch(/Demo\s+staging\s+us1_stg/);
+    expect(result.err).toMatch(/Other\s+production\s+us1_xyz/);
   });
 });
 

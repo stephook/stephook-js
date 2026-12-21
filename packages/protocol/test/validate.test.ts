@@ -233,7 +233,7 @@ describe('validateJourney', () => {
       'expose: webmcp without a tool',
       { tool: undefined, expose: ['webmcp'] },
       '$.tool',
-      /exposed to webmcp, so it needs `tool: \{ name, description \}`/,
+      /offered through WebMCP, so it needs `tool: \{ name, description \}`/,
     ],
     [
       'a confirm level that is not one of ask, passkey or out-of-band',
@@ -418,7 +418,12 @@ describe('validateJourney', () => {
 
     it('needs the page it starts on', () => {
       expect(errorsOf(linked({ start: undefined }))).toEqual([
-        { path: '$.start', message: expect.stringMatching(/exposed to url, so it needs `start`/) },
+        {
+          path: '$.start',
+          message: expect.stringMatching(
+            /offered by link \(`url` in `expose`\), so it needs `start`/,
+          ),
+        },
       ]);
       // Only a link needs it.
       expect(errorsOf(linked({ start: undefined, expose: ['webmcp'] }))).toEqual([]);

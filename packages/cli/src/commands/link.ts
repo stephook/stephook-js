@@ -19,14 +19,19 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   const api = client(ctx, await requireCredential(ctx));
   const spin = spinner(ctx, 'Fetching your sites…');
   let choices: { name?: string | undefined; environment: Environment }[];
+  let sites: number;
   try {
     const me = await api.get<Me>('/me');
-    choices = (await sitesWithEnvironments(api, me)).flatMap(({ site, environments }) =>
+    const found = await sitesWithEnvironments(api, me);
+    sites = found.length;
+    choices = found.flatMap(({ site, environments }) =>
       environments.map((environment) => ({ name: site.name, environment })),
     );
   } finally {
     spin.stop();
   }
+  // One site with production and staging is still one site: its production key is the default.
+  const production = choices.find((choice) => choice.environment.name === 'production');
 
   let chosen: { name?: string | undefined; environment: Environment } | undefined;
   if (options.siteKey) {
@@ -36,12 +41,27 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
     chosen = choices[0];
   } else if (choices.length === 0) {
     throw new CliError('Your organization has no site yet. Add one in the dashboard first.');
+  } else if (sites === 1 && production && !ctx.interactive) {
+    chosen = production;
   } else if (!ctx.interactive) {
-    throw new CliError('You have more than one site. Name one: `stephook link <site key>`.', 2);
+    const width = Math.max(...choices.map((choice) => (choice.name ?? 'Site').length));
+    const rows = choices.map(
+      (choice) =>
+        `  ${(choice.name ?? 'Site').padEnd(width)}  ${choice.environment.name.padEnd(10)}  ${choice.environment.siteKey}`,
+    );
+    throw new CliError(
+      [
+        sites === 1
+          ? 'Your site has more than one environment. Name one: `stephook link <site key>`.'
+          : 'You have more than one site. Name one: `stephook link <site key>`.',
+        ...rows,
+      ].join('\n'),
+      2,
+    );
   } else {
     const width = Math.max(...choices.map((choice) => (choice.name ?? 'Site').length));
     chosen = await ctx.prompt.select(
-      'Which site do you want to link?',
+      sites === 1 ? 'Which environment do you want to link?' : 'Which site and environment?',
       choices.map((choice) => ({
         label: `${(choice.name ?? 'Site').padEnd(width)}  ${choice.environment.name}`,
         hint: choice.environment.siteKey,

@@ -104,7 +104,7 @@ export function checkLinkRules(
     errors.push({
       path: '$.start',
       message:
-        'The journey is exposed to url, so it needs `start`: the path of the page it starts on, such as `/book`.',
+        'The journey is offered by link (`url` in `expose`), so it needs `start`: the path of the page it starts on, such as `/book`.',
     });
   }
   for (const { step, path } of steps) {
@@ -113,7 +113,7 @@ export function checkLinkRules(
     if (isArgument && (reservedLinkNames as readonly string[]).includes(id)) {
       errors.push({
         path,
-        message: `A link uses "sh.${id}" for itself, so a journey exposed to url can't have an argument named "${id}". Give the step another \`id\`.`,
+        message: `A link uses "sh.${id}" for itself, so a journey offered by link can't have an argument named "${id}". Give the step another \`id\`.`,
       });
     }
   }
@@ -127,7 +127,7 @@ export function checkLinkRules(
     errors.push({
       path: '$.steps',
       message:
-        "The journey changes something and is exposed to url, but there is a way through it with no `confirm`. A link never submits: add a `confirm` on the site's own button to every path, so the user reviews the page and presses it.",
+        "The journey changes something and is offered by link, but there is a way through it with no `confirm`. A link never submits: add a `confirm` on the site's own button to every path, so the user reviews the page and presses it.",
     });
   }
   return errors;

@@ -7,6 +7,7 @@ sidebar:
 
 import { Code } from '@astrojs/starlight/components';
 import devOverlay from '../../../samples/dev-overlay.ts?raw';
+import viteOptimizeDeps from '../../../samples/vite-optimize-deps.ts?raw';
 
 The dev overlay is a panel on your own page, in development only. It shows the journeys registered
 on the page, the briefs that name them, and which of their markers the page has. It follows each
@@ -22,6 +23,11 @@ A **StepHook** button shows in the corner of the page. It opens only on this mac
 `localhost`, a name under `.localhost`, `127.0.0.1` or `[::1]`. Anywhere else it warns in the
 console and shows nothing. It is its own entry point, and nothing else in the SDK imports it, so the
 script tag and your production bundle hold none of it.
+
+With Vite, list both entry points in `optimizeDeps`, so the first load after you add the overlay
+doesn't stop on an outdated dependency and leave the page unobserved until Vite reloads:
+
+<Code code={viteOptimizeDeps} lang="ts" title="vite.config.ts" />
 
 ## What it shows
 

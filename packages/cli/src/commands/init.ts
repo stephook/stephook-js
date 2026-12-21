@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { findConfig } from '../config';
 import { CliError, type Context } from '../context';
 import { fileLine, paint, spinner } from '../ui';
+import { sdkRelease } from '../sdk-release';
 
 export const SDK = '@stephook/sdk';
 
@@ -134,22 +135,28 @@ export async function init(ctx: Context): Promise<void> {
       ctx.out(code(`import { brief } from '${SDK}/server';`));
       ctx.out(code(route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")));
     } else {
-      ctx.out(p.bold(`Serve your briefs from a server route with brief() from ${SDK}/server.`));
+      ctx.out(p.bold('Briefs, when your product team writes one, need a server route.'));
+      ctx.out(
+        p.dim(
+          `A site with only static files can serve them from an edge function with brief() from ${SDK}/server. This step can wait: ${p.underline('https://docs.stephook.com/cli/init/')}`,
+        ),
+      );
     }
   } else {
     ctx.out(p.bold('No package.json here, so add the script tag to every page instead:'));
     ctx.out('');
     ctx.out(
-      code(`<script src="https://cdn.jsdelivr.net/npm/${SDK}@VERSION/dist/browser.global.js"`),
-    );
-    ctx.out(
       code(
-        '  integrity="sha384-HASH" crossorigin="anonymous" data-site-key="YOUR_SITE_KEY"></script>',
+        `<script src="https://cdn.jsdelivr.net/npm/${SDK}@${sdkRelease.version}/dist/browser.global.js"`,
       ),
     );
+    ctx.out(code(`  integrity="${sdkRelease.integrity}"`));
+    ctx.out(code('  crossorigin="anonymous" data-site-key="YOUR_SITE_KEY"></script>'));
     ctx.out('');
     ctx.out(
-      `Pin VERSION and add its SRI hash: ${p.underline('https://docs.stephook.com/get-started/install/')}`,
+      p.dim(
+        `stephook.config.ts is for the CLI only (link, register, pull); the page never reads it. See ${p.underline('https://docs.stephook.com/cli/init/')}`,
+      ),
     );
   }
   ctx.out('');

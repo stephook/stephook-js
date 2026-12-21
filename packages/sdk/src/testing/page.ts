@@ -80,6 +80,9 @@ export function listen(journeys?: readonly unknown[]): void {
       handle.register(journey);
     }
   };
+  // An SDK from npm, made before a helper marked the page, is only under its registry symbol.
+  const registered = (w as unknown as Record<symbol, typeof w.stephook>)[Symbol.for('stephook')];
+  if (registered) w.stephook ??= registered;
   attach(w.stephook);
   const found = Object.getOwnPropertyDescriptor(w, 'stephook');
   // Already a plain value, or already watched: nothing more to wait for.

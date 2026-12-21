@@ -8,7 +8,7 @@ import { createBundleKeys, signBundle, type BundleSigningKey } from '../src/bund
 import { bundleVerifiers, verifyBundle } from '../src/bundle/verify';
 import { omit, quote } from './fakes';
 
-const SITE = 'sk_live_abc123';
+const SITE = 'us1_abc123';
 const SAVED = `stephook:bundle:${SITE}`;
 
 let current: BundleSigningKey[];

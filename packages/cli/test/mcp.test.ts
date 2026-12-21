@@ -509,7 +509,8 @@ describe('stephook mcp', () => {
   it('pull_drafts writes the draft with every journey on, and check reads it offline', async () => {
     const { h, call } = await connect();
     const pulled = await call('pull_drafts');
-    expect(pulled.text).toContain('Pulled the draft of Demo');
+    expect(pulled.data).toMatchObject({ file: '.stephook/bundle.json', journeys: 1 });
+    expect(pulled.data?.next).toContain('`check` tool');
     const written = JSON.parse(await readFile(join(h.cwd, '.stephook/bundle.json'), 'utf8'));
     expect(written.settings.journeys['book-visit']).toEqual({});
 

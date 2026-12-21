@@ -103,6 +103,14 @@ interface Field {
   rules: string;
 }
 
+/** Text in a code span, so a reader takes a pattern's backslashes as they are written. */
+const code = (text: string) => {
+  const fence = '`'.repeat(Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
+  return fence.length > 1 || text.startsWith('`') || text.endsWith('`')
+    ? `${fence} ${text} ${fence}`
+    : `${fence}${text}${fence}`;
+};
+
 /** What a schema asks of a value, in words. Only what the schema says: nothing is guessed. */
 function rulesOf(schema: JsonSchema): string {
   const rules: string[] = [];
@@ -115,7 +123,7 @@ function rulesOf(schema: JsonSchema): string {
   else if (schema.type === 'boolean') rules.push('true or false');
   else if (schema.type === 'integer') rules.push('a whole number');
   else if (schema.type === 'number') rules.push('a number');
-  if (schema.pattern !== undefined && !schema.enum) rules.push(`matches ${schema.pattern}`);
+  if (schema.pattern !== undefined && !schema.enum) rules.push(`matches ${code(schema.pattern)}`);
   if (minLength !== undefined && minLength === maxLength) rules.push(`${minLength} characters`);
   else {
     if (minLength !== undefined && minLength > 0) rules.push(`at least ${minLength} characters`);
@@ -126,8 +134,16 @@ function rulesOf(schema: JsonSchema): string {
   return rules.join('; ');
 }
 
-/** One line of a table cell: a `|` or a line break would end the cell, and a `\\` could free a `|`. */
-const cell = (text: string) => plain(text).trim().replace(/[\\|]/g, '\\$&');
+/**
+ * One line of a table cell: a `|` or a line break would end the cell. A table takes `\\` before a
+ * `|` as an escaped backslash, which frees the `|`, so a backslash is doubled only there. Any other
+ * backslash, such as in a pattern's `\\d`, stays as written.
+ */
+const cell = (text: string) =>
+  plain(text)
+    .trim()
+    .replace(/\\(?=\\*\|)/g, '\\\\')
+    .replace(/\|/g, '\\|');
 
 function table(fields: Field[]): string[] {
   const rows = [

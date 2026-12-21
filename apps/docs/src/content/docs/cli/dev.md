@@ -18,7 +18,9 @@ A page on your machine with your site key finds it with no change to your code: 
 name under `.localhost`, `127.0.0.1` or `[::1]`, the SDK asks this server first and, if it answers,
 asks StepHook for nothing. If the server isn't running, the SDK loads your site's signed bundle. To
 use another port, point the SDK at it with `debug` on:
-`stephook.init({ siteKey, bundleUrl: 'http://localhost:4747/bundle.json', debug: true })`.
+`stephook.init({ siteKey, bundleUrl: 'http://localhost:4747/bundle.json', debug: import.meta.env.DEV })`.
+The SDK reads `bundleUrl` only with `debug` on, so keep `debug` to development builds.
+On a script-tag page, set `data-bundle-url` and `data-debug` on the tag instead.
 
 The SDK reads a local file only on a page on your machine. Anywhere else it ignores it and loads
 your site's signed bundle. Nobody signs a local file, so nothing else may use it:

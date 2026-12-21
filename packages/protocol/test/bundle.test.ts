@@ -143,6 +143,12 @@ describe('validateBundle', () => {
     expect(errorsOf(file).map((error) => error.path)).toEqual([path]);
   });
 
+  it('says a missing field is missing, as the journey validator does', () => {
+    expect(errorsOf(omit(bundle(), 'site'))).toEqual([
+      { path: '$.site', message: 'Missing "site".' },
+    ]);
+  });
+
   it('checks each journey as `validateJourney` does, and says which one', () => {
     const broken = { ...journeys[0]!, intent: 'buy.everything', steps: [{ press: 'go' }] };
     const errors = errorsOf(bundle({ journeys: [journeys[1], broken] }));

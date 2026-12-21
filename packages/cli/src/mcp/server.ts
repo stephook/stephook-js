@@ -8,6 +8,8 @@ import {
   type InputRequiredResult,
   type ServerContext,
 } from '@modelcontextprotocol/server';
+import { readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { z } from 'zod';
 import { agentContext } from '../agent-context';
 import {
@@ -24,7 +26,7 @@ import { llmsReport } from '../commands/brief';
 import { check } from '../commands/check';
 import { link } from '../commands/link';
 import { pollDeviceGrant, saveSignIn, startDeviceGrant, type DeviceGrant } from '../commands/login';
-import { pull } from '../commands/pull';
+import { BUNDLE_FILE, pull, PULL_DIR } from '../commands/pull';
 import { register } from '../commands/register';
 import { isSiteKey, loadProject } from '../config';
 import { CliError, type Context } from '../context';
@@ -436,8 +438,18 @@ export function createServer(ctx: Context, version: string): McpServer {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     tool(async () => {
-      const { text: printed } = await captured(ctx, (sub) => pull(sub, { drafts: true }));
-      return text(printed);
+      await captured(ctx, (sub) => pull(sub, { drafts: true }));
+      const project = await loadProject(ctx.cwd);
+      const file = join(project.root, PULL_DIR, BUNDLE_FILE);
+      const bundle = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+      const count = (key: string) => (Array.isArray(bundle[key]) ? bundle[key].length : 0);
+      return json({
+        file: relative(ctx.cwd, file) || file,
+        journeys: count('journeys'),
+        catalogs: count('catalogs'),
+        briefs: count('briefs'),
+        next: 'Call the `check` tool to test the draft against the markers in this project.',
+      });
     }),
   );
 

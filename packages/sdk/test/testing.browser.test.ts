@@ -176,7 +176,6 @@ beforeAll(async () => {
         load: (id) =>
           id === 'page'
             ? `import { stephook } from ${JSON.stringify(new URL('../src/browser.ts', import.meta.url).pathname)};
-               window.stephook = stephook;
                stephook.init({ journeys: window.journeys });`
             : null,
       },
@@ -318,7 +317,7 @@ describe('runJourney', { timeout: 30_000 }, () => {
     const page = await browser.newPage();
     await page.goto('about:blank');
     await expect(runJourney(page, 'get-quote', {}, { timeout: 500 })).rejects.toThrow(
-      /no `window.stephook` on the page/,
+      /no StepHook SDK on the page/,
     );
   });
 

@@ -11,5 +11,7 @@ export const DEV = Symbol.for('stephook.dev');
 export interface DevView {
   bundle: SiteBundle | undefined;
   source: BundleSource | undefined;
+  /** Calls `watcher` when the bundle loads or changes, until the returned function is called. */
+  watch: (watcher: () => void) => () => void;
   journeys: { journey: JourneyData; resolver: Resolver; attached: boolean }[];
 }

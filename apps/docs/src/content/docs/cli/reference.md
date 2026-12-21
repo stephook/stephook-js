@@ -173,7 +173,7 @@ stephook brief [slug] [--file <path>] [--host <host>] [--llms]
 
 ## `doctor`
 
-Shows what is set up on this machine, one line per thing, marked as fine, worth a look, or failed. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.
+Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, or a key other than the linked one. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.
 
 ```sh
 stephook doctor [--url <site>]

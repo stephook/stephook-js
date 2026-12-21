@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'tsdown';
 import { describe, expect, it } from 'vitest';
+import { sdkRelease } from '../src/sdk-release';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
 describe('stephook init', () => {
@@ -24,6 +25,22 @@ describe('stephook init', () => {
     expect(result.out).toContain('Start the SDK (Vite)\nIn your entry file, such as src/main.ts:');
     expect(result.out).toContain("import { stephook } from '@stephook/sdk/browser';");
     expect(result.out).toContain('with brief() from @stephook/sdk/server');
+    expect(result.out).toContain('This step can wait');
+  });
+
+  it('prints the exact script tag without a package.json, pinned as the quickstart pins it', async () => {
+    const h = await harness(new FakeStepHook());
+    const result = await h.run('init');
+    expect(result.out).toContain(`@stephook/sdk@${sdkRelease.version}/dist/browser.global.js`);
+    expect(result.out).toContain(`integrity="${sdkRelease.integrity}"`);
+    expect(result.out).toContain('for the CLI only');
+    expect(result.out).not.toMatch(/VERSION|HASH|get-started/);
+    const quickstart = await readFile(
+      new URL('../../../apps/docs/src/content/docs/get-started/script-tag.md', import.meta.url),
+      'utf8',
+    );
+    expect(quickstart).toContain(`@stephook/sdk@${sdkRelease.version}/`);
+    expect(quickstart).toContain(sdkRelease.integrity);
   });
 
   it("prints the brief route for the framework's own routes", async () => {
@@ -143,5 +160,21 @@ describe('stephook doctor', () => {
     const broken = await h.run('doctor');
     expect(broken.code).toBe(1);
     expect(broken.out).toContain('✖ .stephook/bundle.json is not JSON');
+  });
+
+  it('warns about a placeholder site key and a key other than the linked one in the source', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    await mkdir(join(h.cwd, 'src'));
+    await writeFile(join(h.cwd, 'src/main.ts'), "stephook.init({ siteKey: 'YOUR_SITE_KEY' });\n");
+    await writeFile(
+      join(h.cwd, 'index.html'),
+      '<script src="x.js"\n  data-site-key="us1_other"></script>\n',
+    );
+    const result = await h.run('doctor');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('▲ src/main.ts:1 has "YOUR_SITE_KEY" for a site key');
+    expect(result.out).toContain('▲ index.html:2 uses site key us1_other, not the linked us1_abc');
+    expect(result.out).toContain('Nothing is broken;');
   });
 });

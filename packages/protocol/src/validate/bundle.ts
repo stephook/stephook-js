@@ -227,6 +227,11 @@ function explain(issue: z.core.$ZodIssue): ValidationError {
       message: 'Use up to 64 letters, numbers and underscores, starting with a letter.',
     };
   }
+  // Worded as the journey validator words it, so `check` and the MCP tools say the same thing.
+  if (issue.code === 'invalid_type' && /received undefined$/.test(issue.message)) {
+    const field = issue.path.at(-1);
+    if (typeof field === 'string') return { path, message: `Missing "${field}".` };
+  }
   if (issue.path.at(-1) === 'version') return { path, message: 'Use a positive whole number.' };
   if (issue.path.at(-1) === 'configHash') {
     return { path, message: 'Use the 64 lowercase hexadecimal characters of a SHA-256 hash.' };

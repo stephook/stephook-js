@@ -180,6 +180,8 @@ export function createStephook(parts: Parts): Stephook {
   let stale = false;
   /** The link that waits for its journey. */
   let link: Link | undefined;
+  /** The development overlay's listeners: told when the journeys or the bundle change. */
+  const watchers = new Set<() => void>();
 
   const layers = {
     variant: (key: string) => guard('variant', () => parts.variant?.(key)),
@@ -376,8 +378,14 @@ export function createStephook(parts: Parts): Stephook {
     return result as PerformResult;
   };
 
+  /** A link that does nothing is otherwise silent: in debug mode, say why on the console. */
+  const linkLost = (journey: string, why: string) => {
+    if (options?.debug) console.warn(`[stephook] The link to "${journey}" did nothing: ${why}.`);
+  };
+
   const ignoreLink = (reason: string, journeyId?: string) => {
     link = undefined;
+    linkLost(journeyId ?? 'a journey', reason);
     bus.emit({ type: 'link_ignored', reason, journeyId });
   };
 
@@ -403,6 +411,7 @@ export function createStephook(parts: Parts): Stephook {
       if (link !== taken) return;
       if (registry.has(taken.journey)) return ignoreLink('not_ready', taken.journey);
       link = undefined;
+      linkLost(taken.journey, 'no journey with that id loaded; check the site bundle');
       // The name goes on only if it could be a journey's: a link can say anything.
       bus.emit({
         type: 'unknown_journey',
@@ -494,7 +503,7 @@ export function createStephook(parts: Parts): Stephook {
         report(
           'tool',
           new Error(
-            `The journey "${id}" is exposed to ${expose.join(', ')} but has no tool ` +
+            `The journey "${id}" is offered ${expose.map((each) => (each === 'url' ? 'by link' : `through ${each}`)).join(' and ')} but has no tool ` +
               `${missing.join(' or ')}, so agents are not offered it.`,
           ),
           id,
@@ -637,9 +646,10 @@ export function createStephook(parts: Parts): Stephook {
       }
       published.set(journey.id, { text, remove: add(journey) });
     }
+    for (const watcher of [...watchers]) guard('dev', watcher);
   };
 
-  return {
+  const made = {
     init(input = {}) {
       guard('init', () => {
         if (parts.hasPage?.() === false) return;
@@ -649,6 +659,10 @@ export function createStephook(parts: Parts): Stephook {
         }
         options = { ...input };
         const { siteKey, bundleUrl, journeys = [], debug } = options;
+        // A placeholder left from a sample is the usual reason nothing loads, and nothing else says so.
+        if (siteKey !== undefined && !/^[a-z0-9]+_[a-z0-9]+$/.test(siteKey)) {
+          console.warn(`[stephook] "${siteKey}" is not a site key: copy yours from the dashboard.`);
+        }
         if (parts.recognize) {
           const { recognize } = parts;
           recognized = Promise.resolve()
@@ -715,6 +729,10 @@ export function createStephook(parts: Parts): Stephook {
     [DEV]: (): DevView => ({
       bundle: bundle?.get(),
       source: bundle?.source,
+      watch: (watcher) => {
+        watchers.add(watcher);
+        return () => void watchers.delete(watcher);
+      },
       journeys: [...registry.values()].map(({ journey, resolver, attachment }) => ({
         journey,
         resolver,
@@ -722,4 +740,11 @@ export function createStephook(parts: Parts): Stephook {
       })),
     }),
   } as Stephook;
+  // Where `@stephook/sdk/testing` finds an SDK the page imported from npm, as it finds the script
+  // tag's on `window.stephook`: under a registry symbol, and on `window.stephook` when its helpers
+  // opened the page. Not part of the API: application code never performs a journey.
+  const held = globalThis as Record<PropertyKey, unknown>;
+  held[Symbol.for('stephook')] ??= made;
+  if (held.__stephookTest !== undefined) held.stephook ??= made;
+  return made;
 }

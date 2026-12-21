@@ -31,7 +31,7 @@ You do two things in your code. Product teams do the rest in StepHook.
 ```ts
 import { stephook } from '@stephook/sdk/browser';
 
-stephook.init({ siteKey: 'sk_live_abc123' });
+stephook.init({ siteKey: 'us1_abc123' });
 ```
 
 Your product team builds each journey from your markers in the StepHook dashboard and publishes it.
@@ -70,16 +70,16 @@ A brief is served on your own domain, at a path you choose. `brief(request, opti
 ```ts
 // Next.js App Router: app/steps/[slug]/route.ts
 import { brief } from '@stephook/sdk/server';
-export const GET = (request: Request) => brief(request, { siteKey: 'sk_live_abc123' });
+export const GET = (request: Request) => brief(request, { siteKey: 'us1_abc123' });
 
 // Astro: src/pages/steps/[slug].ts, and SvelteKit: src/routes/steps/[slug]/+server.ts
-export const GET = ({ request }) => brief(request, { siteKey: 'sk_live_abc123' });
+export const GET = ({ request }) => brief(request, { siteKey: 'us1_abc123' });
 
 // Remix or React Router: app/routes/steps.$slug.ts
-export const loader = ({ request }) => brief(request, { siteKey: 'sk_live_abc123' });
+export const loader = ({ request }) => brief(request, { siteKey: 'us1_abc123' });
 
 // Hono
-app.get('/steps/:slug', (c) => brief(c.req.raw, { siteKey: 'sk_live_abc123' }));
+app.get('/steps/:slug', (c) => brief(c.req.raw, { siteKey: 'us1_abc123' }));
 ```
 
 Node's built-in `http` server has no `Request` and `Response`, so make one and write the other out:
@@ -90,7 +90,7 @@ createServer(async (incoming, outgoing) => {
     method: incoming.method,
     headers: incoming.headers as Record<string, string>,
   });
-  const response = await brief(request, { siteKey: 'sk_live_abc123', prefix: '/steps' });
+  const response = await brief(request, { siteKey: 'us1_abc123', prefix: '/steps' });
   outgoing.writeHead(response.status, Object.fromEntries(response.headers));
   outgoing.end(await response.text());
 }).listen(3000);
@@ -128,7 +128,7 @@ files. Pin a version and keep the SRI hash: StepHook hosts no code. The tag read
   src="https://cdn.jsdelivr.net/npm/@stephook/sdk@VERSION/dist/browser.global.js"
   integrity="sha384-HASH"
   crossorigin="anonymous"
-  data-site-key="sk_live_abc123"
+  data-site-key="us1_abc123"
 ></script>
 ```
 

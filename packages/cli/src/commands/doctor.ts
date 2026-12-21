@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { validateBundle } from '@stephook/protocol/validate';
 import { credential, DEFAULT_ORIGIN, origin } from '../api';
-import { findConfig, loadProject } from '../config';
+import { findConfig, isSiteKey, loadProject } from '../config';
 import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
 import { MARK, paint } from '../ui';
+import { siteKeysInSource } from '../markers/scan';
 import { asLocalBundle } from './dev';
 import { BUNDLE_FILE, PULL_DIR } from './pull';
 
@@ -107,6 +108,23 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     }
   }
 
+  const linked = configPath
+    ? await loadProject(ctx.cwd).then(
+        (project) => project.config.siteKey,
+        () => undefined,
+      )
+    : undefined;
+  for (const { key, file: where, line } of await siteKeysInSource(root).catch(() => [])) {
+    if (!isSiteKey(key)) {
+      add(
+        'warn',
+        `${where}:${line} has "${key}" for a site key: run \`stephook link\` and copy yours`,
+      );
+    } else if (linked !== undefined && key !== linked) {
+      add('warn', `${where}:${line} uses site key ${key}, not the linked ${linked}`);
+    }
+  }
+
   const cred = await credential(ctx).catch(() => undefined);
   const at = origin(ctx) === DEFAULT_ORIGIN ? '' : ` at ${origin(ctx)}`;
   add(
@@ -199,9 +217,9 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
   ctx.out(
     p.dim(
       failed
-        ? `${failed} failed, ${warned} worth a look. Safe to paste into an issue: no token is shown.`
+        ? `${failed} failed, ${warned} still to set up. Safe to paste into an issue: no token is shown.`
         : warned
-          ? `All set, ${warned} worth a look. Safe to paste into an issue: no token is shown.`
+          ? `Nothing is broken; ${warned} ${warned === 1 ? 'thing' : 'things'} still to set up. Safe to paste into an issue: no token is shown.`
           : 'All set. Safe to paste into an issue: no token is shown.',
     ),
   );

@@ -39,7 +39,7 @@ kind of step can use. Then ask StepHook what you have marked:
 npx stephook register
 ```
 
-It reports the keys it finds in your files, such as `Searched 5 files in .: 2 marker keys.`
+It reports the keys it finds in your files, such as `✔ Found 2 marker keys in 5 files in .`
 
 ## 3. Get a site key and link your site
 

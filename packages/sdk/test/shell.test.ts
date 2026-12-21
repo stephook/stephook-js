@@ -3,6 +3,7 @@ import type { SentEvent } from '../src/events';
 import { createBundleClient } from '../src/bundle';
 import { createBundleKeys, signBundle } from '../src/bundle/sign';
 import { createStephook } from '../src/shell';
+import { DEV, type DevView } from '../src/dev-hook';
 import type { Parts } from '../src/seams';
 import type { Recognition, Recognizer } from '../src/agent';
 import { fakes, file, killed, omit, quote, settle } from './fakes';
@@ -100,6 +101,31 @@ describe('init and register', () => {
     expect(webmcp).toHaveBeenCalledTimes(1);
   });
 
+  it('warns when the site key is a placeholder, and not when it is a key', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    setup().stephook.init({ siteKey: 'YOUR_SITE_KEY' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"YOUR_SITE_KEY" is not a site key'));
+    warn.mockClear();
+    setup().stephook.init({ siteKey: 'us1_abc123' });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('says in debug mode when a link names no journey', () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const all = fakes();
+    const stephook = createStephook({
+      ...all.parts,
+      links: (listener) => listener({ journey: 'book-room', via: undefined, args: {} }),
+    });
+    stephook.init({ debug: true });
+    vi.advanceTimersByTime(11_000);
+    expect(warn).toHaveBeenCalledWith(
+      '[stephook] The link to "book-room" did nothing: no journey with that id loaded; check the site bundle.',
+    );
+    vi.useRealTimers();
+  });
+
   it('does nothing where there is no page', () => {
     const { parts, observed } = fakes();
     createStephook({ ...parts, hasPage: () => false }).init({ journeys: [quote] });
@@ -189,6 +215,20 @@ describe('settings', () => {
     expect(changed).toHaveBeenCalledTimes(1);
     publish(undefined);
     expect(adapter.toolDescription()).toBe('Get a quote');
+  });
+
+  it('tells the development overlay when the bundle changes', async () => {
+    const { stephook, publish } = setup();
+    stephook.init({ siteKey, journeys: [quote] });
+    await settle();
+    const view = (stephook as unknown as Record<symbol, () => DevView>)[DEV]!();
+    const watcher = vi.fn();
+    const unwatch = view.watch(watcher);
+    publish(file({ 'get-quote': { tool: { description: 'Fresh' } } }));
+    expect(watcher).toHaveBeenCalledTimes(1);
+    unwatch();
+    publish(undefined);
+    expect(watcher).toHaveBeenCalledTimes(1);
   });
 
   it('offers a journey that settings expose, and takes it away again', async () => {

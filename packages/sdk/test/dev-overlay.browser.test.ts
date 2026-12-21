@@ -113,7 +113,7 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
       'confirm book not on this page',
       'read reference not on this page',
     ]);
-    expect(await panel.locator('.tag').allTextContents()).toContain('url');
+    expect(await panel.locator('.tag').allTextContents()).toContain('link');
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
   });
 

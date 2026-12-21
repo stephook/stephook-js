@@ -237,3 +237,29 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
     ...result,
   };
 }
+
+/** `siteKey: '…'` in code and `data-site-key="…"` on a script tag. */
+const SITE_KEY_LITERAL =
+  /(?:siteKey["']?\s*:|data-site-key\s*=)\s*\{?\s*(["'`])([^"'`\n]{1,80})\1/g;
+
+/**
+ * Site keys written in the source, where a page or a brief route sets one. A placeholder from a
+ * sample, or a key for another site, is the usual reason nothing loads.
+ */
+export async function siteKeysInSource(
+  root: string,
+): Promise<{ key: string; file: string; line: number }[]> {
+  const { files, base } = await sourceFiles(root);
+  const found: { key: string; file: string; line: number }[] = [];
+  for (const file of files) {
+    if (/stephook\.config\.[cm]?[jt]s$/.test(file)) continue;
+    const text = await readText(join(root, file));
+    if (text === undefined || !(text.includes('siteKey') || text.includes('data-site-key')))
+      continue;
+    const source = relative(base, join(root, file)).split(sep).join('/');
+    for (const m of text.matchAll(SITE_KEY_LITERAL)) {
+      found.push({ key: m[2] ?? '', file: source, line: lineAt(text, m.index) });
+    }
+  }
+  return found;
+}

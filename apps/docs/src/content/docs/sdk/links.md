@@ -125,7 +125,8 @@ So a link is right for what the user would type into the form anyway, and wrong 
 ## Events
 
 Every event below has the journey's id, except `unknown_journey`. None holds a value or the link
-itself. The [events reference](/reference/events/) lists every field.
+itself. The [events reference](/reference/events/) lists every field. With `debug` on, a link
+that does nothing, `link_ignored` or `unknown_journey`, also says why on the console.
 
 | Event             | When                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

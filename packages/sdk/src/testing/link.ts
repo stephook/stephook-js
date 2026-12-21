@@ -30,8 +30,8 @@ const fail = (message: string): never => {
  * Opens a journey link, and checks that the page was filled and that the run stopped at the first
  * `confirm` without pressing it. It never answers the confirmation: a link never submits.
  *
- * The page must expose the SDK as `window.stephook` (the script tag does). The helper listens
- * before the page's own code runs, so nothing from the start of the page is missed.
+ * The helper listens before the page's own code runs, so nothing from the start of the page is
+ * missed. The SDK shows itself to the helper as `window.stephook`, from npm or a script tag.
  */
 export async function openJourneyLink(
   page: Page,

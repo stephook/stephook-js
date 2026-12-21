@@ -34,6 +34,10 @@ and write the result after `sha384-`. The script is one self-contained file, so 
 code it runs. StepHook's own servers send only data, never code. Without a site key the script makes
 no network request, and it sets `window.stephook`.
 
+In development, add `data-debug` to the tag to see each step error in the console. With it,
+`data-bundle-url` points the script at `stephook dev` on another port, on a page on your machine
+only. You can also follow every event with `window.stephook.on('event', console.log)`.
+
 ## 2. Mark your elements
 
 ```html

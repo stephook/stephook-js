@@ -19,10 +19,10 @@ them: loading the entry point in a page throws.
 
 ## What the page needs
 
-The helper acts through the SDK on your page, so the page has to give it a way in. The script tag
-sets `window.stephook`. In an app built from npm, assign the SDK object you import from
-`@stephook/sdk/browser` to `window.stephook` in your test build. Application code never performs a journey, and nothing in the
-production build needs this.
+The helper acts through the SDK on your page. The script tag sets `window.stephook`. In an app
+built from npm, the SDK sets `window.stephook` itself, but only on a page the helpers opened: they
+mark the page before its own code runs. Your code needs no change, and on any other page nothing
+is set.
 
 Register the journeys on the page with the file the pull command wrote, as the SDK reads its local
 data. A page only takes JSON Schema: a journey written with a schema library such as Zod goes
@@ -84,8 +84,7 @@ data-stephook-key="cover": no element on the page has it.
 
 `openJourneyLink(page, url, options)` opens a journey link and checks that the page was filled and
 that the run stopped at the first `confirm`. It never presses the confirm: a link never submits.
-Pass `fields` to check what the link put in each field, by marker. The page has to set
-`window.stephook` before its own code starts the SDK, which the script tag does.
+Pass `fields` to check what the link put in each field, by marker.
 
 The check looks only at the linked journey. A run of another journey that ends while the link
 opens, such as one the person finished on the page before, does not fail it.

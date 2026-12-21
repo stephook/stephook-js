@@ -430,7 +430,13 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         {},
         el('span', { class: 'tag' }, journey.id),
         stopped ? el('span', { class: 'tag off' }, 'stopped') : '',
-        ...adapters.map((adapter) => el('span', { class: 'tag' }, adapter)),
+        ...adapters.map((adapter) =>
+          el(
+            'span',
+            { class: 'tag' },
+            adapter === 'url' ? 'link' : adapter === 'webmcp' ? 'WebMCP' : adapter,
+          ),
+        ),
       ),
       toolName
         ? el(
@@ -536,10 +542,14 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     render();
   });
 
+  // The bundle often loads after the overlay opens: show its journeys when it does.
+  const unwatch = read.call(stephook).watch?.(render);
+
   if (options.open) setOpen(true);
 
   return () => {
     off();
+    unwatch?.();
     if (frame) cancelAnimationFrame(frame);
     removeEventListener('scroll', redraw, true);
     removeEventListener('resize', redraw);

@@ -279,7 +279,7 @@ export function validateJourney(value: unknown): ValidationResult {
   if (Array.isArray(value.expose) && value.expose.length > 0 && value.tool === undefined) {
     errors.push({
       path: '$.tool',
-      message: `The journey is exposed to ${value.expose.join(', ')}, so it needs \`tool: { name, description }\` for agents to find and call it.`,
+      message: `The journey is offered ${value.expose.map((each) => (each === 'url' ? 'by link' : `through ${each === 'webmcp' ? 'WebMCP' : String(each)}`)).join(' and ')}, so it needs \`tool: { name, description }\` for agents to find and call it.`,
     });
   }
 

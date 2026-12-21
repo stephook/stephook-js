@@ -4,8 +4,10 @@
  *
  * ```html
  * <script src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.1.0/dist/browser.global.js"
- *   integrity="sha384-..." crossorigin="anonymous" data-site-key="sk_live_..."></script>
+ *   integrity="sha384-..." crossorigin="anonymous" data-site-key="us1_..."></script>
  * ```
+ *
+ * In development, `data-debug` turns on `debug`, and `data-bundle-url` sets `bundleUrl`.
  *
  * `window.stephook` is the same object `@stephook/sdk/browser` exports.
  */
@@ -35,7 +37,13 @@ const stephook = createStephook({
 });
 
 const tag = document.currentScript;
-const siteKey = tag instanceof HTMLScriptElement ? tag.dataset.siteKey : undefined;
+// `data-debug` and `data-bundle-url` are for development, as `debug` and `bundleUrl` are: the
+// bundle address is read only with debug on, and only on a page on this machine.
+const { siteKey, debug, bundleUrl } = tag instanceof HTMLScriptElement ? tag.dataset : {};
 
 (globalThis as unknown as { stephook: typeof stephook }).stephook = stephook;
-stephook.init(siteKey ? { siteKey } : {});
+stephook.init({
+  ...(siteKey ? { siteKey } : {}),
+  ...(debug !== undefined && debug !== 'false' ? { debug: true } : {}),
+  ...(debug !== undefined && debug !== 'false' && bundleUrl ? { bundleUrl } : {}),
+});

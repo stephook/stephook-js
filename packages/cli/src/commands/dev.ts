@@ -220,8 +220,14 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
     ctx.out(row(index === 0 ? 'Briefs' : '', p.cyan(`${server.briefs}${slug}`))),
   );
   ctx.out('');
-  ctx.out(`  ${p.dim('Point the SDK at it, on a page on this machine:')}`);
-  ctx.out(`  ${p.cyan(`stephook.init({ bundleUrl: '${server.url}', debug: true })`)}`);
+  if (port === DEFAULT_PORT) {
+    ctx.out(
+      `  ${p.dim('Pages on localhost with your site key use it, with no change to your code.')}`,
+    );
+  } else {
+    ctx.out(`  ${p.dim('Point the SDK at it, on a page on this machine:')}`);
+    ctx.out(`  ${p.cyan(`stephook.init({ bundleUrl: '${server.url}', debug: true })`)}`);
+  }
   if (slugs.length > 0) {
     ctx.out('');
     ctx.out(`  ${p.dim('Paste a brief into an agent on this machine.')}`);

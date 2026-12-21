@@ -24,7 +24,9 @@ export function locatorOf<S>(step: StepOf<S>): MarkerRef | undefined {
   if (step.branch !== undefined) return undefined;
   const [kind] = kindsOf(step);
   const locator = (step as unknown as Record<string, Locator | PageRef>)[kind as StepKind];
-  if (typeof locator !== 'object' || locator === null) return { key: String(locator) };
+  if (typeof locator === 'string') return { key: locator };
+  // A step of no known kind, in a document not yet checked, names no element.
+  if (typeof locator !== 'object' || locator === null) return undefined;
   // A `waitFor` that waits for a page names no element.
   return 'key' in locator ? locator : undefined;
 }

@@ -9,10 +9,10 @@ const code = readFileSync(new URL('../dist/browser.global.js', import.meta.url))
 const integrity = `sha384-${createHash('sha384').update(code).digest('base64')}`;
 const CDN = 'https://cdn.jsdelivr.net/npm/@stephook/sdk@0.0.0/dist/browser.global.js';
 
-const page = (tagIntegrity: string) => `<!doctype html>
+const page = (tagIntegrity: string, attributes = '') => `<!doctype html>
 <form data-stephook-key="form"><button type="button" data-stephook-key="go">Go</button></form>
 <p data-stephook-key="finder"><input data-stephook-key="q" aria-label="Find"></p>
-<script src="${CDN}" integrity="${tagIntegrity}" crossorigin="anonymous" data-site-key="sk_test"></script>
+<script src="${CDN}" integrity="${tagIntegrity}" crossorigin="anonymous" data-site-key="sk_test"${attributes}></script>
 <script>
   window.events = [];
   if (window.stephook) {
@@ -42,9 +42,13 @@ let browser: Browser;
 beforeAll(async () => void (browser = await browserType.launch()));
 afterAll(() => browser?.close());
 
-async function open(tagIntegrity = integrity, link = '') {
+async function open(tagIntegrity = integrity, link = '', attributes = '') {
   const tab = await browser.newPage();
   const requests: { url: string; type: string }[] = [];
+  const warnings: string[] = [];
+  tab.on('console', (message) => {
+    if (message.type() === 'warning') warnings.push(message.text());
+  });
   tab.on('request', (request) =>
     requests.push({ url: request.url(), type: request.resourceType() }),
   );
@@ -58,13 +62,13 @@ async function open(tagIntegrity = integrity, link = '') {
       });
     }
     if (url === 'https://shop.example/') {
-      return route.fulfill({ body: page(tagIntegrity), contentType: 'text/html' });
+      return route.fulfill({ body: page(tagIntegrity, attributes), contentType: 'text/html' });
     }
     // The site's bundle: data, from StepHook. None exists yet for this key.
     return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } });
   });
   await tab.goto(`https://shop.example/${link}`);
-  return { tab, requests };
+  return { tab, requests, warnings };
 }
 
 describe('the script tag', () => {
@@ -96,6 +100,17 @@ describe('the script tag', () => {
     expect(await tab.evaluate(() => location.href)).toBe('https://shop.example/');
     expect(requests.filter(({ type }) => type === 'script').map(({ url }) => url)).toEqual([CDN]);
     expect(requests.filter(({ url }) => url.includes('shoes'))).toEqual([]);
+  });
+
+  it('takes debug and a local bundle address from its tag, the address only on this machine', async () => {
+    const { warnings } = await open(
+      integrity,
+      '',
+      ' data-debug data-bundle-url="http://localhost:4747/bundle.json"',
+    );
+    await expect
+      .poll(() => warnings)
+      .toContain('[stephook] bundleUrl is ignored: shop.example is not localhost.');
   });
 
   it('does not run when its file does not match the SRI hash', async () => {
