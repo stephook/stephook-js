@@ -2,7 +2,8 @@
 'stephook': minor
 ---
 
-The CLI looks and reads better at a terminal. Questions are menus you pick from with the arrow keys
+The CLI looks and reads better at a terminal. Its questions now come from @clack/prompts, bundled
+into the CLI, so `npx stephook` still installs one package. Questions are menus you pick from with the arrow keys
 (`link`, and `stephook` with no command), yes-or-no takes one key, and text questions show their
 default. Output has colour, ✔ ▲ ✖ marks, spinners while it waits, and `CREATE` and `UPDATE` lines for
 the files it writes. `--help` groups the commands, a command's `--help` lists its flags, and a typo

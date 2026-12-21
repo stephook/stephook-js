@@ -1,5 +1,5 @@
 import type { CredentialStore } from './credentials';
-import type { Prompter } from './prompt';
+import type { LiveSpinner, Prompter } from './prompt';
 
 /**
  * Everything a command touches outside its own code. The real one is made in `cli.ts`; tests pass
@@ -15,10 +15,10 @@ export interface Context {
   /** The terminal's width, when stdout is one. Long lines wrap to it; elsewhere they don't. */
   columns?: number | undefined;
   /**
-   * Where a spinner draws, when a person is watching a terminal (stderr, so pipes stay clean).
-   * Absent otherwise, and then a spinner prints only its last line.
+   * Makes a moving spinner, when a person is watching a terminal (it draws on stderr, so pipes
+   * stay clean). Absent otherwise, and then a spinner prints only its last line.
    */
-  live?: { write(chunk: string): void } | undefined;
+  live?: { spinner(): LiveSpinner } | undefined;
   out(line?: string): void;
   err(line?: string): void;
   /** Asks a question. Only called when `interactive` is true. */

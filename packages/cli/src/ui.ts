@@ -125,8 +125,6 @@ export interface Spinner {
   stop(): void;
 }
 
-const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
-
 /**
  * Shows that something is under way. In a terminal with a person watching, it spins on stderr, so
  * stdout stays clean for pipes. Anywhere else it prints nothing until it ends, then one line.
@@ -143,26 +141,16 @@ export function spinner(ctx: Context, text: string): Spinner {
       stop: () => {},
     };
   }
-  let current = text;
-  let frame = 0;
-  const draw = () => {
-    const line = `${p.cyan(FRAMES[frame % FRAMES.length]!)} ${current}`;
-    live.write(`\r\x1b[2K${line}`);
-    frame++;
-  };
-  live.write('\x1b[?25l');
-  draw();
-  const timer = setInterval(draw, 80);
-  timer.unref?.();
+  // The prompt library draws it, and clears it before our own line, so marks stay ours.
+  const spin = live.spinner();
+  spin.start(text);
+  let running = true;
   const clear = () => {
-    clearInterval(timer);
-    live.write('\r\x1b[2K\x1b[?25h');
+    if (running) spin.clear();
+    running = false;
   };
   return {
-    text: (next) => {
-      current = next;
-      draw();
-    },
+    text: (next) => spin.message(next),
     succeed: (line) => {
       clear();
       done(p.green(MARK.ok), line);

@@ -3,7 +3,7 @@ import { hostname } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { defaultStore } from './credentials';
 import { main } from './main';
-import { terminalPrompter } from './prompt';
+import { terminalPrompter, terminalSpinner } from './prompt';
 import { colorEnabled } from './ui';
 import type { Context } from './context';
 import packageJson from '../package.json' with { type: 'json' };
@@ -37,12 +37,14 @@ const ctx: Context = {
   color,
   columns: process.stdout.isTTY ? process.stdout.columns : undefined,
   live:
-    interactive && process.stderr.isTTY
-      ? { write: (chunk: string) => void process.stderr.write(chunk) }
-      : undefined,
+    interactive && process.stderr.isTTY ? { spinner: terminalSpinner(process.stderr) } : undefined,
   out: (line = '') => process.stdout.write(`${line}\n`),
   err: (line = '') => process.stderr.write(`${line}\n`),
-  prompt: terminalPrompter({ input: process.stdin, output: process.stdout, color }),
+  prompt: terminalPrompter({
+    input: process.stdin,
+    output: process.stdout,
+    errors: process.stderr,
+  }),
   fetch: globalThis.fetch,
   open: openBrowser,
   sleep: (ms) => sleep(ms),
@@ -63,10 +65,5 @@ const ctx: Context = {
       child.on('close', (code) => resolve({ code: code ?? 1, output }));
     }),
 };
-
-// Put the cursor back if the CLI is stopped while a spinner or a list has hidden it.
-process.once('exit', () => {
-  if (interactive) process.stderr.write('\x1b[?25h');
-});
 
 process.exitCode = await main(ctx, process.argv.slice(2), packageJson.version);
