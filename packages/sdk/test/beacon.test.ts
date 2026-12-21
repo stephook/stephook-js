@@ -49,6 +49,39 @@ describe('the beacon', () => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
   });
 
+  it('sends as a run ends, without waiting for the page to be left', async () => {
+    vi.useFakeTimers();
+    try {
+      const beacon = createBeacon(() => TARGET);
+      beacon.add(event());
+      beacon.add(event({ type: 'run_ended' }));
+      beacon.add(event({ type: 'link_performed' }));
+      expect(sendBeacon).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(batches().map((each) => each.length)).toEqual([3]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends what waits within five seconds, in one batch, and then rests', async () => {
+    vi.useFakeTimers();
+    try {
+      const beacon = createBeacon(() => TARGET);
+      beacon.add(event());
+      await vi.advanceTimersByTimeAsync(4_000);
+      beacon.add(event());
+      expect(sendBeacon).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(batches().map((each) => each.length)).toEqual([2]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(sendBeacon).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it(`sends a batch as soon as it holds ${BATCH_MAX_EVENTS} events`, () => {
     const beacon = createBeacon(() => TARGET);
     for (let index = 0; index < BATCH_MAX_EVENTS - 1; index++) beacon.add(event());

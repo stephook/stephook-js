@@ -1,6 +1,6 @@
 /**
- * Events on their way to StepHook, in a real browser: with a site key they leave in a batch when
- * the page is left, for the address the checked bundle names. Without a key nothing leaves. CI
+ * Events on their way to StepHook, in a real browser: with a site key they leave in a batch as a
+ * run ends or the page is left, for the address the checked bundle names. Without a key nothing leaves. CI
  * runs it in Chromium, Firefox and WebKit (`STEPHOOK_BROWSER`).
  */
 import { BATCH_MAX_BYTES, BATCH_MAX_EVENTS } from '@stephook/protocol';
@@ -115,18 +115,15 @@ const published = (rest: object = {}) =>
   emptyBundle(SITE, { version: 1, journeys: [quote as never], ...rest });
 
 describe('events on their way to StepHook', { timeout: 20_000 }, () => {
-  it('leave in one batch when the page is left, for the address the bundle names', async () => {
+  it('leave in one batch as the run ends, for the address the bundle names', async () => {
     const { walk, beacons, leave } = await visit(
       scripts.keyed!,
       await sign(published({ ingest: INGEST })),
     );
     await walk();
-    // Nothing is sent while the visit goes on and the batch is not full.
-    expect(await beacons()).toEqual([]);
-    await leave();
-
+    // The page is still there: a request sent as it goes can be lost with it.
+    await expect.poll(beacons).toHaveLength(1);
     const sent = await beacons();
-    expect(sent).toHaveLength(1);
     expect(sent[0]!.url).toBe(INGEST);
     // A string goes as text/plain, which the browser sends without asking first.
     expect(typeof sent[0]!.body).toBe('string');

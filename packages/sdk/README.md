@@ -114,7 +114,7 @@ createServer(async (incoming, outgoing) => {
 Without a site key, the SDK makes no network request, to StepHook or anyone else. Events go only
 to your `stephook.on` handlers on the page. With a site key, it fetches that site's bundle from
 StepHook: data only, never code. It then also sends its events to the address that bundle names,
-in batches of at most 50 events and 32 KB, when a batch fills and when the page is left. A test checks this in Chromium, Firefox and
+in batches of at most 50 events and 32 KB, when a run ends, when a batch fills, at most five seconds after an event and when the page is left. A test checks this in Chromium, Firefox and
 WebKit, and fails on any request the SDK makes.
 
 ## Script tag
@@ -410,9 +410,10 @@ check every event they hear against it too.
   It can hold anything, so StepHook receives its name alone, as `thrown`.
 - **The beacon** (`src/beacon.ts`) exists only with a site key. It sends events as
   `{ "events": [...] }` with `navigator.sendBeacon`, as `text/plain` so the browser asks nothing
-  first, to the `ingest` address of the checked bundle: when 50 events or 32 KB wait, when the page
-  is left, and when it is hidden. Until a bundle names an address the newest 200 events wait.
-  Nothing is retried, and nothing is sent to an address that is not `https`.
+  first, to the `ingest` address of the checked bundle: as a run ends, when 50 events or 32 KB
+  wait, five seconds after the first that waits, when the page is left, and when it is hidden. Until a bundle names an address the newest 200 events wait.
+  Nothing is retried, and nothing is sent to an address that is not `https`,
+  except on this machine.
 
 ## Site bundle
 

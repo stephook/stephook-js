@@ -16,8 +16,8 @@ With a site key, the SDK makes two kinds of request. See
 
 - One request for your site bundle.
 - Batches of journey events, to the address your site bundle names. A batch holds at most 50
-  events and 32 KB. It leaves when it is full and when the page is left. If the bundle names no
-  address, no event is sent.
+  events and 32 KB. It leaves when a run ends, when it is full, at most five seconds after its first
+  event, and when the page is left. If the bundle names no address, no event is sent.
 
 ## What a journey event holds
 

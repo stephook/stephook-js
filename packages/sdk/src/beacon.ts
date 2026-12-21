@@ -11,6 +11,8 @@ export interface Beacon {
 
 /** The most events kept while there is nowhere to send them yet. The oldest go first. */
 const WAITING = 200;
+/** The longest an event waits for others to leave with. */
+const DELAY = 5_000;
 
 /** An event as it is sent: without what was thrown, which stays on the page. */
 export function toWire(event: SentEvent): Record<string, unknown> {
@@ -23,14 +25,20 @@ export function toWire(event: SentEvent): Record<string, unknown> {
 const size = (text: string) => new TextEncoder().encode(text).length;
 
 /**
- * Sends events to StepHook in batches, when one fills and when the page is left. `target` is the
- * address the site's checked bundle names: until there is one, events wait and nothing is sent.
- * It never throws into the page, and it never asks twice.
+ * Sends events to StepHook in batches: when a run ends, when a batch fills, some seconds after an
+ * event, and when the page is left. Leaving is the last resort, not the plan: on a site whose
+ * service worker lets the request pass, the browser drops it with the page.
+ *
+ * `target` is the address the site's checked bundle names: until there is one, events wait and
+ * nothing is sent. It never throws into the page, and it never asks twice.
  */
 export function createBeacon(target: () => string | undefined): Beacon {
   let waiting: { text: string; bytes: number }[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const flush = () => {
+    clearTimeout(timer);
+    timer = undefined;
     try {
       const url = target();
       if (url === undefined) return;
@@ -74,6 +82,11 @@ export function createBeacon(target: () => string | undefined): Beacon {
         if (waiting.length > WAITING) waiting = waiting.slice(-WAITING);
         const bytes = waiting.reduce((sum, each) => sum + each.bytes + 1, 16);
         if (waiting.length >= BATCH_MAX_EVENTS || bytes >= BATCH_MAX_BYTES) flush();
+        else if (event.type === 'run_ended') {
+          // The visitor often leaves next. What the same moment still adds goes along.
+          clearTimeout(timer);
+          timer = setTimeout(flush);
+        } else timer ??= setTimeout(flush, DELAY);
       } catch {
         // An event that can't be written down is not sent.
       }
