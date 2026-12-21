@@ -50,7 +50,7 @@ export async function check(ctx: Context, options: CheckOptions): Promise<number
         ? sarif(findings, options.version)
         : format === 'prompt'
           ? prompt(findings)
-          : text(findings, checked);
+          : text(findings, checked, ctx);
   ctx.out(output);
   return findings.some((finding) => finding.level === 'error') ? 1 : 0;
 }

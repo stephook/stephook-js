@@ -59,10 +59,21 @@ async function captured(ctx: Context, run: (sub: Context) => Promise<void | numb
   const sub: Context = {
     ...ctx,
     interactive: false,
+    color: false,
+    columns: undefined,
+    live: undefined,
     out: (line = '') => void lines.push(line),
     err: (line = '') => void lines.push(line),
-    ask: async () => {
-      throw new CliError('No one can answer a question here.');
+    prompt: {
+      select: async () => {
+        throw new CliError('No one can answer a question here.');
+      },
+      confirm: async () => {
+        throw new CliError('No one can answer a question here.');
+      },
+      text: async () => {
+        throw new CliError('No one can answer a question here.');
+      },
     },
   };
   const code = (await run(sub)) ?? 0;

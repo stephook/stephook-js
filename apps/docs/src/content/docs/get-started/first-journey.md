@@ -84,4 +84,4 @@ npx stephook doctor
 ```
 
 prints a line for each part: your versions, the SDK, the config and its site key, whether you are
-signed in, and the pulled file. A `!` is something you may still need. A `✗` is broken.
+signed in, and the pulled file. A `▲` is something you may still need. A `✖` is broken.

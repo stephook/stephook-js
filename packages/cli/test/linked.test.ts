@@ -42,7 +42,7 @@ describe('stephook login', () => {
     const result = await h.run('login');
 
     expect(result.code).toBe(0);
-    expect(result.out).toContain('Your code is BCDF-GHJK');
+    expect(result.out).toContain('Your one-time code:  BCDF-GHJK');
     expect(h.opened).toEqual([`${ORIGIN}/auth/device?user_code=BCDF-GHJK`]);
     expect(api.deviceName).toBe('stephook on test-host');
     expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
@@ -71,7 +71,7 @@ describe('stephook login', () => {
     const h = await harness(api, { interactive: true });
     const result = await h.run('login');
     expect(result.code).toBe(0);
-    expect(result.out).toContain('Run `stephook link`');
+    expect(result.out).toContain('Run stephook link');
     expect(api.requests.some((r) => r.method === 'POST' && r.path === '/api/v1/sites')).toBe(false);
   });
 });
@@ -133,7 +133,7 @@ describe('stephook link', () => {
   it('writes nothing when the answer is no', async () => {
     const h = await harness(withSite(), { interactive: true });
     h.credentials.tokens.set(ORIGIN, 'shu_user');
-    h.answers.push('');
+    h.answers.push('n');
     expect((await h.run('link')).out).toContain('Nothing was written.');
     await expect(readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).rejects.toThrow();
   });
@@ -184,7 +184,7 @@ describe('stephook link', () => {
     h.credentials.tokens.set(ORIGIN, 'shu_user');
     h.answers.push('2', 'y');
     const result = await h.run('link');
-    expect(result.out).toContain('2. Other (production)  us1_xyz');
+    expect(result.out).toContain('? Which site do you want to link? Other  production');
     expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain('us1_xyz');
     expect((await h.run('link', 'us1_nope', '--yes')).err).toContain('None of your sites');
   });

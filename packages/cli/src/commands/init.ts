@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { findConfig } from '../config';
 import { CliError, type Context } from '../context';
+import { fileLine, paint, spinner } from '../ui';
 
 export const SDK = '@stephook/sdk';
 
@@ -72,6 +73,7 @@ export default {};
  * lines that start the SDK. Writes no journey file.
  */
 export async function init(ctx: Context): Promise<void> {
+  const p = paint(ctx);
   const root = ctx.cwd;
   const pkgPath = join(root, 'package.json');
   let pkg: Record<string, unknown> | undefined;
@@ -86,55 +88,78 @@ export async function init(ctx: Context): Promise<void> {
   if (pkg) {
     const installed = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) };
     if (SDK in installed) {
-      ctx.out(`${SDK} is already in package.json.`);
+      ctx.out(`${p.green('✔')} ${SDK} is already in package.json`);
     } else {
       const pm = packageManager(root);
-      ctx.out(`Installing ${SDK} with ${pm.name}…`);
-      const code = await ctx.exec(pm.name, [...pm.add, SDK], root);
-      if (code !== 0) throw new CliError(`${pm.name} could not install ${SDK}.`);
+      // With a person watching, the package manager's own output is held back behind a spinner
+      // and shown only if it fails. In CI it prints as it goes, as it always has.
+      const capture = ctx.live !== undefined;
+      const spin = spinner(ctx, `Installing ${SDK} with ${pm.name}…`);
+      const { code, output } = await ctx.exec(pm.name, [...pm.add, SDK], root, { capture });
+      if (code !== 0) {
+        spin.stop();
+        if (capture && output.trim()) ctx.err(output.trimEnd());
+        throw new CliError(`${pm.name} could not install ${SDK}.`);
+      }
+      spin.succeed(`Installed ${SDK} with ${pm.name}`);
     }
   }
 
   const existing = findConfig(root);
   if (existing) {
-    ctx.out(`Kept ${relative(root, existing) || existing}.`);
+    ctx.out(`${p.green('✔')} Kept ${relative(root, existing) || existing}`);
   } else {
     await writeFile(join(root, 'stephook.config.ts'), CONFIG);
-    ctx.out('Wrote stephook.config.ts.');
+    ctx.out(fileLine(ctx, 'CREATE', 'stephook.config.ts', Buffer.byteLength(CONFIG)));
   }
 
+  const code = (line: string) => `  ${p.cyan(line)}`;
   ctx.out('');
   if (pkg) {
     const found = framework(pkg);
-    ctx.out(
-      `Start the SDK in ${found ? `${found.where} (${found.name})` : 'the code every page runs'}:`,
-    );
+    if (found) {
+      ctx.out(p.bold(`Start the SDK (${found.name})`));
+      ctx.out(p.dim(`In ${found.where}:`));
+    } else {
+      ctx.out(p.bold('Start the SDK in the code every page runs:'));
+    }
     ctx.out('');
-    ctx.out(`  import { stephook } from '${SDK}/browser';`);
-    ctx.out("  stephook.init({ siteKey: 'YOUR_SITE_KEY' });");
+    ctx.out(code(`import { stephook } from '${SDK}/browser';`));
+    ctx.out(code("stephook.init({ siteKey: 'YOUR_SITE_KEY' });"));
     const route = found && briefRoute(found.name);
     ctx.out('');
     if (route) {
-      ctx.out(`Serve your briefs from ${route.file}:`);
+      ctx.out(p.bold(`Serve your briefs from ${route.file}:`));
       ctx.out('');
-      ctx.out(`  import { brief } from '${SDK}/server';`);
-      ctx.out(`  ${route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")}`);
+      ctx.out(code(`import { brief } from '${SDK}/server';`));
+      ctx.out(code(route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")));
     } else {
-      ctx.out(`Serve your briefs from a server route with brief() from ${SDK}/server.`);
+      ctx.out(p.bold(`Serve your briefs from a server route with brief() from ${SDK}/server.`));
     }
   } else {
-    ctx.out('No package.json here, so add the script tag to every page instead:');
+    ctx.out(p.bold('No package.json here, so add the script tag to every page instead:'));
     ctx.out('');
-    ctx.out(`  <script src="https://cdn.jsdelivr.net/npm/${SDK}@VERSION/dist/browser.global.js"`);
     ctx.out(
-      '    integrity="sha384-HASH" crossorigin="anonymous" data-site-key="YOUR_SITE_KEY"></script>',
+      code(`<script src="https://cdn.jsdelivr.net/npm/${SDK}@VERSION/dist/browser.global.js"`),
+    );
+    ctx.out(
+      code(
+        '  integrity="sha384-HASH" crossorigin="anonymous" data-site-key="YOUR_SITE_KEY"></script>',
+      ),
     );
     ctx.out('');
-    ctx.out('Pin VERSION and add its SRI hash: https://docs.stephook.com/get-started/install/');
+    ctx.out(
+      `Pin VERSION and add its SRI hash: ${p.underline('https://docs.stephook.com/get-started/install/')}`,
+    );
   }
   ctx.out('');
-  ctx.out('Next:');
-  ctx.out('  npx stephook login      get a free site key');
-  ctx.out('  npx stephook link       write it into stephook.config.ts');
-  ctx.out('  npx stephook register   tell StepHook which data-stephook-key markers you have');
+  ctx.out(p.bold('Next steps:'));
+  const steps: [string, string][] = [
+    ['npx stephook login', 'get a free site key'],
+    ['npx stephook link', 'write it into stephook.config.ts'],
+    ['npx stephook register', 'tell StepHook which data-stephook-key markers you have'],
+  ];
+  steps.forEach(([command, what], index) =>
+    ctx.out(`  ${p.dim(`${index + 1}.`)} ${p.cyan(command.padEnd(22))} ${p.dim(what)}`),
+  );
 }

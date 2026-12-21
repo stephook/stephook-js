@@ -369,6 +369,9 @@ importers:
 
   packages/cli:
     devDependencies:
+      '@clack/prompts':
+        specifier: 1.9.0
+        version: 1.9.0
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0

@@ -416,7 +416,7 @@ describe('stephook mcp', () => {
   it('register reports the markers in the code', async () => {
     const { api, call } = await connect();
     const { text } = await call('register');
-    expect(text).toContain('Registered with Demo.');
+    expect(text).toContain('Registered with Demo:');
     const sent = api.requests.find((r) => r.method === 'PUT' && r.path.endsWith('/elements'));
     const keys = (JSON.parse(sent!.body!) as { elements: { key: string }[] }).elements.map(
       (e) => e.key,
