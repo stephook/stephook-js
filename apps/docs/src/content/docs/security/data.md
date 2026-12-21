@@ -61,6 +61,10 @@ kept, and never filled.
 - **Events** are kept in your organization's region, filed by organization, site and day, as the
   page sent them. StepHook adds when it received them, and the organization and site they belong
   to. It stores no IP address and no cookie.
+- **The browser.** StepHook reads the browser's name and major version, such as Chrome 143, from
+  the `User-Agent` header that every request carries, and keeps those two with each event. The
+  name is one of Chrome, Edge, Safari, Firefox or "other". The header itself is not stored or
+  logged. The version helps tell a change in a browser from a change in your site.
 - **Raw events are deleted after 90 days.** The results your team sees are counts built from them
   by journey, version and step.
 - **Traces of failed runs.** For the newest 200 runs per site that failed, were abandoned, or
