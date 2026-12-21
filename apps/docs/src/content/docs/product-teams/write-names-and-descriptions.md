@@ -3,7 +3,7 @@ title: Write action names and descriptions
 description: How to word an action's name and description, and a brief's summary, so an agent can't misread them.
 draft: true
 sidebar:
-  order: 3
+  order: 15
 ---
 
 The only words of yours that an agent reads are an action's name and description, and a brief's title

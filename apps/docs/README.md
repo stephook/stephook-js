@@ -16,7 +16,7 @@ pnpm --filter @stephook/docs dev        # drafts included
   journey, and fails on a sample no page shows.
 - **Checks.** The build fails on a broken internal link or anchor. Vale checks the vocabulary
   (`.vale.ini`, rules in `.vale/styles`): say "journey", "catalog", "brief", "the observer" and "the WebMCP adapter"; pages
-  for product teams say "action". To run it, install [Vale](https://vale.sh) and run
+  for product teams never say "tool". To run it, install [Vale](https://vale.sh) and run
   `vale apps/docs/src/content/docs` from the repository root.
 - **Same-PR rule.** A pull request that changes `packages/*/src` or `packages/*/schema` needs a change
   under `apps/docs/src/content/docs` or `apps/docs/src/samples`, or the `no-docs-needed` label.

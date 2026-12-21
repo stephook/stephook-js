@@ -1,9 +1,7 @@
 extends: existence
-message: "This page is for product teams. Say 'action', not '%s'."
+message: "This page is for product teams. Say 'action' or 'journey', not '%s'."
 level: error
 ignorecase: true
 tokens:
-  - journey
-  - journeys
   - tool
   - tools
