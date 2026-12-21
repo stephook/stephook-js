@@ -142,8 +142,7 @@ function rulesOf(schema: JsonSchema): string {
 const cell = (text: string) =>
   plain(text)
     .trim()
-    .replace(/\\(?=\\*\|)/g, '\\\\')
-    .replace(/\|/g, '\\|');
+    .replace(/\\(?=\\*\|)|\|/g, (found) => `\\${found}`);
 
 function table(fields: Field[]): string[] {
   const rows = [
