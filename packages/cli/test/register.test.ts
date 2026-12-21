@@ -132,13 +132,12 @@ describe('stephook register', () => {
     expect(put!.body).not.toContain(h.cwd);
 
     expect(result.out).toContain('marker keys');
-    expect(result.out).toContain('New: book-now, checkout');
-    expect(result.out).toContain('Unchanged: 0');
-    expect(result.out).toContain('No longer in the source: old-button');
+    expect(result.out).toContain('+ book-now, checkout');
+    expect(result.out).toContain('0 unchanged, 1 gone');
+    expect(result.out).toContain('- old-button');
 
     const again = await h.run('register');
-    expect(again.out).toContain('Nothing new.');
-    expect(again.out).toContain('Unchanged: 10');
+    expect(again.out).toContain(': 0 new, 10 unchanged');
   });
 
   it('prints the keys and sends nothing with --dry-run, even signed out', async () => {
@@ -146,7 +145,7 @@ describe('stephook register', () => {
     const h = await project(api);
     const result = await h.run('register', '--dry-run');
     expect(result.code).toBe(0);
-    expect(result.out).toContain('plan (row)  1 file: src/Quote.tsx');
+    expect(result.out).toMatch(/plan \(row\) +src\/Quote.tsx/);
     expect(result.out).toContain('Nothing was sent');
     expect(api.requests).toEqual([]);
   });

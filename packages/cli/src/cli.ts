@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process';
 import { hostname } from 'node:os';
-import { createInterface } from 'node:readline/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { defaultStore } from './credentials';
 import { main } from './main';
+import { terminalPrompter, terminalSpinner } from './prompt';
+import { colorEnabled } from './ui';
 import type { Context } from './context';
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -23,37 +24,45 @@ function openBrowser(url: string) {
   }
 }
 
-const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !process.env.CI;
+const env = process.env;
+// A person can answer only at a real terminal: not in CI, not when piped, not in a dumb terminal.
+const interactive =
+  Boolean(process.stdin.isTTY && process.stdout.isTTY) && !env.CI && env.TERM !== 'dumb';
+const color = colorEnabled(env, Boolean(process.stdout.isTTY));
 
 const ctx: Context = {
   cwd: process.cwd(),
-  env: process.env,
+  env,
   interactive,
+  color,
+  columns: process.stdout.isTTY ? process.stdout.columns : undefined,
+  live:
+    interactive && process.stderr.isTTY ? { spinner: terminalSpinner(process.stderr) } : undefined,
   out: (line = '') => process.stdout.write(`${line}\n`),
   err: (line = '') => process.stderr.write(`${line}\n`),
-  async ask(question) {
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      return (await rl.question(question)).trim();
-    } finally {
-      rl.close();
-    }
-  },
+  prompt: terminalPrompter({
+    input: process.stdin,
+    output: process.stdout,
+    errors: process.stderr,
+  }),
   fetch: globalThis.fetch,
   open: openBrowser,
   sleep: (ms) => sleep(ms),
   credentials: await defaultStore(process.env),
   hostname: hostname(),
-  exec: (command, args, cwd) =>
+  exec: (command, args, cwd, options = {}) =>
     new Promise((resolve) => {
       // On Windows, package managers are .cmd scripts, which only a shell can start.
       const child = spawn(command, args, {
         cwd,
-        stdio: 'inherit',
+        stdio: options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
         shell: process.platform === 'win32',
       });
-      child.on('error', () => resolve(127));
-      child.on('close', (code) => resolve(code ?? 1));
+      let output = '';
+      child.stdout?.on('data', (chunk: Buffer) => (output += chunk.toString()));
+      child.stderr?.on('data', (chunk: Buffer) => (output += chunk.toString()));
+      child.on('error', () => resolve({ code: 127, output }));
+      child.on('close', (code) => resolve({ code: code ?? 1, output }));
     }),
 };
 

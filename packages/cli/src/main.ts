@@ -12,7 +12,8 @@ import { mcp } from './commands/mcp';
 import { pull } from './commands/pull';
 import { register } from './commands/register';
 import { CliError, type Context } from './context';
-import { DEFINITIONS, type CommandDefinition, type CommandName } from './definitions';
+import { DEFINITIONS, GROUPS, type CommandDefinition, type CommandName } from './definitions';
+import { closest, MARK, paint, wrap } from './ui';
 
 type Run = (
   ctx: Context,
@@ -24,7 +25,11 @@ type Run = (
 /** The code that runs each command. What each one is, in words, is in `definitions.ts`. */
 const RUN: Record<CommandName, Run> = {
   init: (ctx) => init(ctx),
-  login: (ctx) => login(ctx),
+  login: (ctx, values) =>
+    login(ctx, {
+      name: values.name as string | undefined,
+      host: values.host as string | undefined,
+    }),
   link: (ctx, values, [siteKey]) => link(ctx, { siteKey, yes: values.yes as boolean | undefined }),
   pull: (ctx, values) => pull(ctx, { drafts: values.drafts as boolean | undefined }),
   register: (ctx, values) => register(ctx, { dryRun: values['dry-run'] as boolean | undefined }),
@@ -77,23 +82,89 @@ function flags(command: Command): ParseArgsConfig['options'] {
   );
 }
 
+const DOCS = 'https://docs.stephook.com/cli/';
+
 function help(ctx: Context, version: string) {
-  ctx.out(`stephook ${version}`);
+  const p = paint(ctx);
+  ctx.out(`${p.bold('stephook')} ${p.dim(version)}  ${p.dim('·')}  the StepHook command line`);
   ctx.out();
-  ctx.out('Usage: stephook <command> [options]');
-  ctx.out();
+  ctx.out(`${p.bold('Usage')}  stephook ${p.cyan('<command>')} ${p.dim('[options]')}`);
   const width = Math.max(...Object.keys(COMMANDS).map((name) => name.length));
-  for (const [name, command] of Object.entries(COMMANDS)) {
-    ctx.out(`  ${name.padEnd(width)}  ${command.summary}`);
+  for (const group of GROUPS) {
+    ctx.out();
+    ctx.out(p.bold(group));
+    for (const [name, command] of Object.entries(COMMANDS)) {
+      if (command.group === group) ctx.out(`  ${p.cyan(name.padEnd(width))}  ${command.summary}`);
+    }
   }
   ctx.out();
-  ctx.out('Journeys are written in the StepHook dashboard. Nothing here uploads one.');
-  ctx.out('Run `stephook <command> --help` for a command, or see https://docs.stephook.com/cli/.');
+  ctx.out(p.dim('Journeys are written in the StepHook dashboard. Nothing here uploads one.'));
+  ctx.out(p.dim(`Run \`stephook <command> --help\` for a command's options, or see ${DOCS}.`));
+}
+
+/** One command's help: what it does, its arguments and its flags. */
+function commandHelp(ctx: Context, name: string, command: Command) {
+  const p = paint(ctx);
+  ctx.out(`${p.bold('Usage')}  ${command.usage}`);
+  ctx.out();
+  // The reference page's words, without its Markdown.
+  const plain = command.description
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, (_, code: string) => p.cyan(code));
+  ctx.out(wrap(plain, ctx.columns && Math.min(ctx.columns, 100)));
+  const rows: [string, string][] = [];
+  for (const arg of command.arguments ?? []) rows.push([`<${arg.name}>`, arg.description]);
+  const args = rows.length;
+  for (const [flag, option] of Object.entries(command.options ?? {})) {
+    const short = option.short ? `-${option.short}, ` : '    ';
+    const value = option.value ? ` <${option.value}>` : '';
+    rows.push([`${short}--${flag}${value}`, option.description.replace(/`([^`]+)`/g, '$1')]);
+  }
+  rows.push(['-h, --help', 'Show this help.']);
+  const width = Math.max(...rows.map(([left]) => left.length));
+  const columns = ctx.columns && Math.min(ctx.columns, 100);
+  rows.forEach(([left, right], index) => {
+    if (index === 0 && args > 0) ctx.out(`\n${p.bold('Arguments')}`);
+    if (index === args) ctx.out(`\n${p.bold('Options')}`);
+    ctx.out(`  ${p.cyan(left.padEnd(width))}  ${wrap(right, columns, width + 4)}`);
+  });
+  ctx.out();
+  ctx.out(p.dim(`More: ${DOCS}reference/#${name}`));
+}
+
+/** An error, as a person reads it: a red mark, then the message. */
+function printError(ctx: Context, message: string) {
+  const p = paint(ctx);
+  const [first = '', ...rest] = message.split('\n');
+  ctx.err(`${p.red(MARK.fail)} ${first}`);
+  for (const line of rest) ctx.err(`  ${line}`);
 }
 
 /** Runs one command line and returns the exit code. */
 export async function main(ctx: Context, argv: string[], version: string): Promise<number> {
-  const [name, ...rest] = argv;
+  let [name, ...rest] = argv;
+  if (!name && ctx.interactive) {
+    // At a terminal with no command, offer the commands as a menu, as `ng` does.
+    const p = paint(ctx);
+    ctx.out(`${p.bold('stephook')} ${p.dim(version)}`);
+    const width = Math.max(...Object.keys(COMMANDS).map((each) => each.length));
+    try {
+      name = await ctx.prompt.select(
+        'What do you want to do?',
+        Object.entries(COMMANDS)
+          .filter(([each]) => each !== 'mcp')
+          .map(([each, command]) => ({
+            label: each.padEnd(width),
+            hint: command.summary,
+            value: each,
+          })),
+      );
+    } catch (error) {
+      if (error instanceof CliError) return error.exitCode;
+      throw error;
+    }
+    rest = [];
+  }
   if (!name || name === '--help' || name === '-h' || name === 'help') {
     help(ctx, version);
     return 0;
@@ -104,7 +175,11 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
   }
   const command = COMMANDS[name];
   if (!command) {
-    ctx.err(`Unknown command: ${name}. Run \`stephook --help\` for the list.`);
+    const guess = closest(name, Object.keys(COMMANDS));
+    printError(
+      ctx,
+      `Unknown command: ${name}.${guess ? ` Did you mean \`stephook ${guess}\`?` : ''}\nRun \`stephook --help\` for the list.`,
+    );
     return 2;
   }
   let parsed: { values: Record<string, unknown>; positionals: string[] };
@@ -116,23 +191,22 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
       strict: true,
     });
   } catch (error) {
-    ctx.err(`${(error as Error).message}\nUsage: ${command.usage}`);
+    printError(ctx, `${(error as Error).message}\nUsage: ${command.usage}`);
     return 2;
   }
   if (parsed.values.help) {
-    ctx.out(`${command.summary}.`);
-    ctx.out(`Usage: ${command.usage}`);
+    commandHelp(ctx, name, command);
     return 0;
   }
   if (parsed.positionals.length > (command.positionals ?? 0)) {
-    ctx.err(`Too many arguments.\nUsage: ${command.usage}`);
+    printError(ctx, `Too many arguments.\nUsage: ${command.usage}`);
     return 2;
   }
   try {
     return (await command.run(ctx, parsed.values, parsed.positionals, version)) ?? 0;
   } catch (error) {
     if (error instanceof CliError) {
-      ctx.err(describe(error));
+      printError(ctx, describe(error));
       return error.exitCode;
     }
     throw error;

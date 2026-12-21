@@ -6,11 +6,11 @@ import { credential, DEFAULT_ORIGIN, origin } from '../api';
 import { findConfig, loadProject } from '../config';
 import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
+import { MARK, paint } from '../ui';
 import { asLocalBundle } from './dev';
 import { BUNDLE_FILE, PULL_DIR } from './pull';
 
 type Status = 'ok' | 'warn' | 'fail';
-const MARK: Record<Status, string> = { ok: '✓', warn: '!', fail: '✗' };
 
 async function versionOf(root: string, name: string): Promise<string | undefined> {
   // Look in this folder and each one above, as Node does.
@@ -183,6 +183,27 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     }
   }
 
-  for (const [status, text] of lines) ctx.out(`${MARK[status]} ${text}`);
-  return lines.some(([status]) => status === 'fail') ? 1 : 0;
+  const p = paint(ctx);
+  const marks: Record<Status, string> = {
+    ok: p.green(MARK.ok),
+    warn: p.yellow(MARK.warn),
+    fail: p.red(MARK.fail),
+  };
+  // Backticks mark a command to run: shown in colour, and kept as they are without it.
+  const commands = (text: string) =>
+    ctx.color ? text.replace(/`([^`]+)`/g, (_, command: string) => p.cyan(command)) : text;
+  for (const [status, text] of lines) ctx.out(`${marks[status]} ${commands(text)}`);
+  const failed = lines.filter(([status]) => status === 'fail').length;
+  const warned = lines.filter(([status]) => status === 'warn').length;
+  ctx.out('');
+  ctx.out(
+    p.dim(
+      failed
+        ? `${failed} failed, ${warned} worth a look. Safe to paste into an issue: no token is shown.`
+        : warned
+          ? `All set, ${warned} worth a look. Safe to paste into an issue: no token is shown.`
+          : 'All set. Safe to paste into an issue: no token is shown.',
+    ),
+  );
+  return failed ? 1 : 0;
 }

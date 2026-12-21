@@ -1,3 +1,4 @@
+import { MARK, paint, wrap } from '../ui';
 import { CHECKS, type Finding } from './rules';
 
 export const FORMATS = ['text', 'json', 'sarif', 'prompt'] as const;
@@ -11,17 +12,36 @@ function count(findings: Finding[]) {
   return { errors, warnings: findings.length - errors };
 }
 
-export function text(findings: Finding[], checked: string): string {
+/**
+ * For a person: errors first, each with a red or yellow mark, where it is and the check's id. With a
+ * terminal width the message wraps under itself; without one each finding keeps to its lines.
+ */
+export function text(
+  findings: Finding[],
+  checked: string,
+  style: { color: boolean; columns?: number | undefined } = { color: false },
+): string {
+  const p = paint(style);
   const { errors, warnings } = count(findings);
-  const lines = findings.map((finding) => {
+  const sorted = [...findings].sort(
+    (a, b) => Number(a.level === 'warn') - Number(b.level === 'warn'),
+  );
+  const lines = sorted.map((finding) => {
+    const mark = finding.level === 'error' ? p.red(MARK.fail) : p.yellow(MARK.warn);
     const at = where(finding);
-    return `${finding.level === 'error' ? 'error' : 'warn '}  ${finding.message}${at ? `\n       ${at}` : ''}  (${finding.check})`;
+    const detail = [at ? p.cyan(at) : '', p.dim(finding.check)].filter(Boolean).join('  ');
+    return `${mark} ${wrap(finding.message, style.columns, 2)}\n  ${detail}`;
   });
-  const summary =
-    findings.length === 0
-      ? `No problems in ${checked}.`
-      : `${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'} in ${checked}.`;
-  return [...lines, ...(lines.length ? [''] : []), summary].join('\n');
+  if (findings.length === 0) return `${p.green(MARK.ok)} No problems in ${checked}.`;
+  const tally = [
+    errors ? p.red(`${errors} error${errors === 1 ? '' : 's'}`) : '0 errors',
+    warnings ? p.yellow(`${warnings} warning${warnings === 1 ? '' : 's'}`) : '0 warnings',
+  ].join(', ');
+  const summary = `${errors ? p.red(MARK.fail) : p.yellow(MARK.warn)} ${tally} in ${checked}.`;
+  const tip = errors
+    ? [p.dim('  To hand them to your coding agent: stephook check --format prompt')]
+    : [];
+  return [...lines, '', summary, ...tip].join('\n');
 }
 
 export function json(findings: Finding[]): string {

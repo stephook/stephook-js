@@ -2,6 +2,7 @@ import { basename } from 'node:path';
 import { client, describe, origin, type Environment, type Me, type Site } from '../api';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
+import { MARK, paint, spinner } from '../ui';
 
 const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code';
 
@@ -93,12 +94,22 @@ export async function pollDeviceGrant(
 }
 
 async function deviceSignIn(ctx: Context): Promise<string> {
+  const p = paint(ctx);
   const grant = await startDeviceGrant(ctx);
-  ctx.out(`Your code is ${grant.userCode}. Check it matches the one in your browser.`);
-  ctx.out(`Open ${grant.url} to sign in or sign up, and approve this device.`);
+  ctx.out(`${p.dim('Your one-time code:')}  ${p.bold(p.yellow(grant.userCode))}`);
+  if (ctx.interactive) {
+    ctx.out(`${p.dim('Opened')} ${p.underline(grant.url)} ${p.dim('in your browser.')}`);
+    ctx.out(p.dim('Check the code matches, then sign in or sign up and approve this device.'));
+  } else {
+    ctx.out(`Open ${grant.url} to sign in or sign up, and approve this device.`);
+  }
   if (ctx.interactive) ctx.open(grant.completeUrl);
-  ctx.out('Waiting for approval…');
-  return (await pollDeviceGrant(ctx, grant))!;
+  const spin = spinner(ctx, 'Waiting for you to approve in the browser…');
+  try {
+    return (await pollDeviceGrant(ctx, grant))!;
+  } finally {
+    spin.stop();
+  }
 }
 
 /** Saves a token from a sign-in and returns who it acts as, and where it was saved. */
@@ -108,52 +119,81 @@ export async function saveSignIn(ctx: Context, token: string) {
   return { me, where };
 }
 
+export interface LoginOptions {
+  /** The first site's name, instead of asking. */
+  name?: string | undefined;
+  /** The first site's host, instead of asking. */
+  host?: string | undefined;
+}
+
 /** The first site of a new account: asks for its name and host, and prints its site key. */
-async function firstSite(ctx: Context, token: string, me: Me) {
+async function firstSite(ctx: Context, token: string, me: Me, options: LoginOptions) {
+  const p = paint(ctx);
   const api = client(ctx, { token, from: 'login' });
   if (me.principal.credential !== 'user_token' || me.principal.role !== 'admin') return;
   const { sites } = await api.get<{ sites: Site[] }>('/sites');
   if (sites.length > 0) {
-    ctx.out(`Your organization has ${sites.length === 1 ? 'a site' : `${sites.length} sites`}.`);
-    ctx.out('Run `stephook link` in your project to use one.');
+    ctx.out(
+      `${p.blue(MARK.info)} Your organization has ${sites.length === 1 ? 'a site' : `${sites.length} sites`}. Run ${p.cyan('stephook link')} in your project to use one.`,
+    );
     return;
   }
-  if (!ctx.interactive) {
+  const given = options.name !== undefined || options.host !== undefined;
+  if (!given && !ctx.interactive) {
     ctx.out(
-      'Your organization has no site yet. Add one in the dashboard, then run `stephook link`.',
+      `${p.blue(MARK.info)} Your organization has no site yet. Add one in the dashboard, or with \`stephook login --name <name>\`, then run \`stephook link\`.`,
     );
     return;
   }
   const project = await loadProject(ctx.cwd);
   const suggested = basename(project.root);
-  const name = (await ctx.ask(`Name your first site (${suggested}): `)) || suggested;
-  const host = await ctx.ask('The host it runs on, such as example.com (you can add it later): ');
+  let name = options.name?.trim();
+  let host = options.host?.trim();
+  if (!given) {
+    ctx.out();
+    name = await ctx.prompt.text('Name your first site', { initial: suggested });
+    host = await ctx.prompt.text('The host it runs on', {
+      hint: 'example.com, or Enter to add it later',
+    });
+  }
+  name ||= suggested;
   let created: { site: Site; environment: Environment };
+  const spin = spinner(ctx, `Adding ${name}…`);
   try {
     created = await api.send('POST', '/sites', {
       name,
       ...(host ? { allowedHosts: [host] } : {}),
     });
   } catch (error) {
+    spin.stop();
     throw new CliError(`Could not add the site.\n${describe(error)}`);
   }
-  ctx.out(`Added ${created.site.name}. Its site key is ${created.environment.siteKey}`);
-  ctx.out('The site key is public: it goes in your pages. Run `stephook link` to add it to');
-  ctx.out('stephook.config.ts.');
+  spin.succeed(
+    `Added ${created.site.name}. Its site key is ${p.bold(created.environment.siteKey)}`,
+  );
+  ctx.out(`  ${p.dim('The site key is public: it goes in your pages.')}`);
+  ctx.out(
+    `  ${p.dim('Run')} ${p.cyan('stephook link')} ${p.dim('to add it to stephook.config.ts.')}`,
+  );
 }
 
-export async function login(ctx: Context): Promise<void> {
+export async function login(ctx: Context, options: LoginOptions = {}): Promise<void> {
+  const p = paint(ctx);
   if (ctx.env.STEPHOOK_TOKEN) {
-    ctx.err('STEPHOOK_TOKEN is set, and commands use it over the sign-in saved here.');
+    ctx.err(
+      `${p.yellow(MARK.warn)} STEPHOOK_TOKEN is set, and commands use it over the sign-in saved here.`,
+    );
   }
   const token = await deviceSignIn(ctx);
   const { me, where } = await saveSignIn(ctx, token);
   const role = me.principal.credential === 'site_token' ? 'site token' : me.principal.role;
-  ctx.out(`Signed in to ${me.organization.name} as ${role}.`);
+  ctx.out(`${p.green(MARK.ok)} Signed in to ${p.bold(me.organization.name)} as ${role}.`);
   ctx.out(
-    where === 'keychain'
-      ? 'Your token is saved in the system keychain.'
-      : 'Your token is saved in a file only you can read.',
+    `  ${p.dim(
+      where === 'keychain'
+        ? 'Your token is saved in the system keychain.'
+        : 'Your token is saved in a file only you can read.',
+    )}`,
   );
-  await firstSite(ctx, token, me);
+  await firstSite(ctx, token, me, options);
 }

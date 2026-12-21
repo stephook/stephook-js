@@ -9,6 +9,7 @@ import { briefSite, DEFAULT_BRIEF_PREFIX, localBrief, type LocalBrief } from '..
 import { invalid } from '../bundle-file';
 import { forValidation } from '../check/rules';
 import { loadProject } from '../config';
+import { MARK, paint } from '../ui';
 import { CliError, type Context } from '../context';
 import { BUNDLE_FILE, PULL_DIR } from './pull';
 
@@ -207,24 +208,34 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
   }
   const briefPrefix = project.config.briefPrefix ?? DEFAULT_BRIEF_PREFIX;
   const server = await startDevServer({ file, port, briefPrefix, host: options.host });
-  ctx.out(`Serving ${relative(ctx.cwd, file) || file} at ${server.url}`);
+  const p = paint(ctx);
+  const shown = relative(ctx.cwd, file) || file;
+  const row = (label: string, value: string) =>
+    `  ${p.green(MARK.arrow)}  ${p.bold(label.padEnd(8))}${value}`;
+  ctx.out(`${p.green(MARK.ok)} Serving ${p.bold(shown)}`);
   ctx.out('');
-  ctx.out('Point the SDK at it, on a page on this machine:');
-  ctx.out(`  stephook.init({ bundleUrl: '${server.url}', debug: true })`);
-  ctx.out('');
+  ctx.out(row('Bundle', p.cyan(server.url)));
   const slugs = await briefSlugs(file);
+  slugs.forEach((slug, index) =>
+    ctx.out(row(index === 0 ? 'Briefs' : '', p.cyan(`${server.briefs}${slug}`))),
+  );
+  ctx.out('');
+  ctx.out(`  ${p.dim('Point the SDK at it, on a page on this machine:')}`);
+  ctx.out(`  ${p.cyan(`stephook.init({ bundleUrl: '${server.url}', debug: true })`)}`);
   if (slugs.length > 0) {
-    ctx.out('Briefs, to paste into an agent on this machine:');
-    for (const slug of slugs) ctx.out(`  ${server.briefs}${slug}`);
+    ctx.out('');
+    ctx.out(`  ${p.dim('Paste a brief into an agent on this machine.')}`);
     if (!options.host) {
       ctx.out(
-        "Their links go to the site's own host. Pass --host localhost:<port> for your dev server.",
+        `  ${p.dim("Their links go to the site's own host. Pass --host localhost:<port> for your dev server.")}`,
       );
     }
-    ctx.out('');
   }
-  ctx.out('Only pages on localhost can read it. Run `stephook pull` again to update it.');
-  ctx.out('Press Ctrl+C to stop.');
+  ctx.out('');
+  ctx.out(
+    `  ${p.dim('Only pages on localhost can read it. Run')} ${p.cyan('stephook pull')} ${p.dim('again to update it.')}`,
+  );
+  ctx.out(`  ${p.dim('Press')} ${p.bold('Ctrl+C')} ${p.dim('to stop.')}`);
   await (options.until ??
     new Promise<void>((resolve) => {
       process.once('SIGINT', () => resolve());

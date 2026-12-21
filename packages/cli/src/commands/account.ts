@@ -1,24 +1,34 @@
 import { client, DEFAULT_ORIGIN, mask, origin, requireCredential, type Me } from '../api';
 import type { Context } from '../context';
+import { MARK, paint } from '../ui';
 
 export async function logout(ctx: Context): Promise<void> {
+  const p = paint(ctx);
   const removed = await ctx.credentials.delete(origin(ctx));
-  ctx.out(removed ? 'Signed out: the token saved here is removed.' : 'Not signed in here.');
-  if (ctx.env.STEPHOOK_TOKEN) ctx.out('STEPHOOK_TOKEN is still set in this shell.');
+  ctx.out(
+    removed
+      ? `${p.green(MARK.ok)} Signed out: the token saved here is removed.`
+      : `${p.blue(MARK.info)} Not signed in here.`,
+  );
+  if (ctx.env.STEPHOOK_TOKEN) {
+    ctx.out(`${p.yellow(MARK.warn)} STEPHOOK_TOKEN is still set in this shell.`);
+  }
 }
 
 export async function whoami(ctx: Context): Promise<void> {
   const cred = await requireCredential(ctx);
   const me = await client(ctx, cred).get<Me>('/me');
   const { principal, organization } = me;
-  ctx.out(`Organization  ${organization.name} (${organization.plan} plan)`);
+  const p = paint(ctx);
+  const label = (text: string) => p.dim(text.padEnd(14));
+  ctx.out(`${label('Organization')}${p.bold(organization.name)} (${organization.plan} plan)`);
   if (principal.credential === 'site_token') {
-    ctx.out(`Credential    site token, scope ${principal.scope}, for one site`);
+    ctx.out(`${label('Credential')}site token, scope ${principal.scope}, for one site`);
   } else {
-    ctx.out(`Credential    user token, role ${principal.role}`);
+    ctx.out(`${label('Credential')}user token, role ${principal.role}`);
   }
   ctx.out(
-    `Token         ${mask(cred.token)} from ${cred.from === 'env' ? 'STEPHOOK_TOKEN' : 'stephook login'}`,
+    `${label('Token')}${mask(cred.token)} from ${cred.from === 'env' ? 'STEPHOOK_TOKEN' : 'stephook login'}`,
   );
-  if (origin(ctx) !== DEFAULT_ORIGIN) ctx.out(`StepHook      ${origin(ctx)}`);
+  if (origin(ctx) !== DEFAULT_ORIGIN) ctx.out(`${label('StepHook')}${origin(ctx)}`);
 }

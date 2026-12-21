@@ -13,7 +13,12 @@ export interface OptionDefinition {
   description: string;
 }
 
+/** The headings `stephook --help` lists the commands under, in order. */
+export const GROUPS = ['Set up', 'Work locally', 'Account', 'Coding agents'] as const;
+
 export interface CommandDefinition {
+  /** Which heading of `stephook --help` the command is listed under. */
+  group: (typeof GROUPS)[number];
   summary: string;
   usage: string;
   /** What the command does, for the reference page. One or two paragraphs. */
@@ -27,6 +32,7 @@ export interface CommandDefinition {
 
 export const DEFINITIONS = {
   init: {
+    group: 'Set up',
     summary: 'Install the SDK and write stephook.config.ts',
     usage: 'stephook init',
     description:
@@ -38,10 +44,25 @@ export const DEFINITIONS = {
     },
   },
   login: {
+    group: 'Set up',
     summary: 'Sign in or sign up in your browser, and add your first site',
-    usage: 'stephook login',
+    usage: 'stephook login [--name <site name>] [--host <host>]',
     description:
-      'Opens your browser to sign in or sign up, then saves a token on this machine. If your organization has no site yet, it adds one. In CI, set `STEPHOOK_TOKEN` instead.',
+      'Opens your browser to sign in or sign up, then saves a token on this machine. If your organization has no site yet, it adds one: it asks for its name and host, or takes them from `--name` and `--host`. In CI, set `STEPHOOK_TOKEN` instead.',
+    options: {
+      name: {
+        type: 'string',
+        value: 'site name',
+        description:
+          "The name of your first site, if your organization has none yet. The default is the project folder's name.",
+      },
+      host: {
+        type: 'string',
+        value: 'host',
+        description:
+          'The host your first site runs on, such as `example.com`. You can add it later in the dashboard.',
+      },
+    },
     touches: {
       reads: 'Nothing in your project',
       writes: 'A token in your keychain, or a private file in your home folder',
@@ -49,6 +70,7 @@ export const DEFINITIONS = {
     },
   },
   link: {
+    group: 'Set up',
     summary: "Write a site's key into stephook.config.ts",
     usage: 'stephook link [site key] [--yes]',
     description:
@@ -68,6 +90,7 @@ export const DEFINITIONS = {
     },
   },
   pull: {
+    group: 'Work locally',
     summary: "Write the site's published journeys to .stephook/bundle.json",
     usage: 'stephook pull [--drafts]',
     description:
@@ -86,6 +109,7 @@ export const DEFINITIONS = {
     },
   },
   register: {
+    group: 'Set up',
     summary: "Report the repository's marker keys to the linked site",
     usage: 'stephook register [--dry-run]',
     description:
@@ -103,6 +127,7 @@ export const DEFINITIONS = {
     },
   },
   check: {
+    group: 'Work locally',
     summary: 'Check the pulled journeys against the markers in your code',
     usage: 'stephook check [--file <path>] [--format text|json|sarif|prompt]',
     description:
@@ -126,6 +151,7 @@ export const DEFINITIONS = {
     },
   },
   dev: {
+    group: 'Work locally',
     summary: 'Serve the pulled journeys and briefs on this machine',
     usage: 'stephook dev [--file <path>] [--port <number>] [--host <host>]',
     description:
@@ -155,6 +181,7 @@ export const DEFINITIONS = {
     },
   },
   brief: {
+    group: 'Work locally',
     summary: 'Print a brief as the site serves it, or list the briefs',
     usage: 'stephook brief [slug] [--file <path>] [--host <host>] [--llms]',
     description:
@@ -185,6 +212,7 @@ export const DEFINITIONS = {
     },
   },
   doctor: {
+    group: 'Account',
     summary: 'Show what is set up, for you or an issue report',
     usage: 'stephook doctor [--url <site>]',
     description:
@@ -204,6 +232,7 @@ export const DEFINITIONS = {
     },
   },
   mcp: {
+    group: 'Coding agents',
     summary: 'Run a local MCP server for your coding agent',
     usage: 'stephook mcp',
     description:
@@ -216,6 +245,7 @@ export const DEFINITIONS = {
     },
   },
   whoami: {
+    group: 'Account',
     summary: 'Show who the CLI acts as',
     usage: 'stephook whoami',
     description:
@@ -227,6 +257,7 @@ export const DEFINITIONS = {
     },
   },
   logout: {
+    group: 'Account',
     summary: 'Remove the token that login saved on this machine',
     usage: 'stephook logout',
     description:

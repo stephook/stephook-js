@@ -273,18 +273,38 @@ export async function harness(api: FakeStepHook, options: { interactive?: boolea
   const executed: { command: string; args: string[]; cwd: string }[] = [];
   let out = '';
   let err = '';
+  const next = (question: string) => {
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error(`No answer scripted for: ${question}`);
+    return answer;
+  };
   const ctx: Context = {
     cwd,
     env,
     interactive: options.interactive ?? false,
+    color: false,
     out: (line = '') => void (out += `${line}\n`),
     err: (line = '') => void (err += `${line}\n`),
-    ask: async (question) => {
-      out += question;
-      const answer = answers.shift();
-      if (answer === undefined) throw new Error(`No answer scripted for: ${question}`);
-      out += `${answer}\n`;
-      return answer;
+    prompt: {
+      // A scripted answer per question: a choice's number or label, y or n, or the text typed.
+      select: async (question, choices) => {
+        const answer = next(question);
+        const chosen =
+          choices[Number(answer) - 1] ?? choices.find((c) => c.label.trim() === answer);
+        if (!chosen) throw new Error(`No choice "${answer}" for: ${question}`);
+        out += `? ${question} ${chosen.label}\n`;
+        return chosen.value;
+      },
+      confirm: async (question, initial = false) => {
+        const answer = next(question).toLowerCase();
+        out += `? ${question} ${answer}\n`;
+        return answer === '' ? initial : answer === 'y' || answer === 'yes';
+      },
+      text: async (question, textOptions = {}) => {
+        const answer = next(question);
+        out += `? ${question} ${answer}\n`;
+        return answer || textOptions.initial || '';
+      },
     },
     fetch: api.fetch,
     open: (url) => void opened.push(url),
@@ -293,7 +313,7 @@ export async function harness(api: FakeStepHook, options: { interactive?: boolea
     hostname: 'test-host',
     exec: async (command, args, cwd) => {
       executed.push({ command, args, cwd });
-      return 0;
+      return { code: 0, output: '' };
     },
   };
   const run = async (...argv: string[]): Promise<Run> => {
