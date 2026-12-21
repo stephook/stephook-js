@@ -29,8 +29,8 @@ npx stephook doctor
 ```
 
 Prints a line for each part: your Node and CLI versions, the SDK, the config and its site key,
-whether you are signed in, the pulled file, and Playwright for tests. A `!` is something you may
-still need; a `✗` is broken and makes the command fail. It warns when a journey's start page is
+whether you are signed in, the pulled file, and Playwright for tests. A `▲` is something you may
+still need; a `✖` is broken and makes the command fail. It warns when a journey's start page is
 under the path your site serves briefs on, so a brief would hide it. It makes no network request
 and never prints a token, so its output is safe to paste into an issue.
 

@@ -69,7 +69,7 @@ describe('stephook check', () => {
     expect(result.out).toContain(
       'The journey "book-visit", step "day", uses data-stephook-key="day", which is not in the source.',
     );
-    expect(result.out).toContain('(marker-missing)');
+    expect(result.out).toContain('  marker-missing');
   });
 
   it("fails when an out-of-band confirm's approved marker is not in the source", async () => {
@@ -100,7 +100,7 @@ describe('stephook check', () => {
     const result = await h.run('check');
     expect(result.code).toBe(0);
     expect(result.out).toContain('no `approved` marker');
-    expect(result.out).toContain('(bundle-advice)');
+    expect(result.out).toContain('  bundle-advice');
   });
 
   it('only warns when the marker is used by a draft, a killed or a switched-off journey', async () => {
@@ -113,7 +113,7 @@ describe('stephook check', () => {
       const h = await project(page, content);
       const result = await h.run('check');
       expect(result.code).toBe(0);
-      expect(result.out).toContain('(draft-marker-missing)');
+      expect(result.out).toContain('  draft-marker-missing');
     }
   });
 
@@ -151,14 +151,14 @@ describe('stephook check', () => {
     const h = await project(page);
     const result = await h.run('check');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('(link-secret-field)');
+    expect(result.out).toContain('  link-secret-field');
   });
 
   it('warns when links are fragments on a site that routes with #', async () => {
     const h = await project(
       `${PAGE}<script>createRouter({ history: createWebHashHistory() })</script>`,
     );
-    expect((await h.run('check')).out).toContain('(link-hash-routing)');
+    expect((await h.run('check')).out).toContain('  link-hash-routing');
   });
 
   it('takes levels from the config', async () => {
@@ -168,7 +168,7 @@ describe('stephook check', () => {
     const result = await h.run('check');
     expect(result.code).toBe(0);
     expect(result.out).not.toContain('link-click-before-confirm');
-    expect(result.out).toContain('warn   The journey "book-visit"');
+    expect(result.out).toContain('▲ The journey "book-visit"');
   });
 
   it('writes SARIF a code scanning tool can read', async () => {

@@ -17,7 +17,8 @@ organization of its own.
 
 The first time, the CLI then asks for a name for your first site and the host it runs on, such as
 `example.com`, and prints the site key. A site key is public: it goes in your pages. You can add the
-host later in the dashboard; a site needs one before its first publish.
+host later in the dashboard; a site needs one before its first publish. To answer without being
+asked, as in a script, pass them: `npx stephook login --name "My shop" --host example.com`.
 
 The CLI keeps its token in the system keychain on macOS, and on Linux where `secret-tool` is
 installed. Elsewhere it keeps it in `~/.config/stephook/credentials`, a file only you can read. The
@@ -33,8 +34,19 @@ Writes your site's key into `stephook.config.ts` in your project, after asking. 
 file, the CLI creates one that holds only `export default { siteKey: 'us1_abc123' };`. If there is
 one, it changes only its `siteKey` line, or adds that line to the default export.
 
-If you have more than one site, the CLI asks which one, or you can name it:
-`npx stephook link us1_abc123`. Pass `--yes` to skip the question in a script.
+If you have more than one site, the CLI shows them in a list to pick from with the arrow keys, or
+you can name one: `npx stephook link us1_abc123`. Pass `--yes` to skip the question in a script.
+
+## Questions, colour and scripts
+
+The CLI asks a question only when a person is at a terminal. In CI (where `CI` is set), when its
+input or output is piped, or with `TERM=dumb`, it asks nothing: every question has a flag or an
+argument that answers it, and a command that needs an answer it wasn't given stops with exit code 2
+and names the flag. Press Ctrl+C or Escape at a question to stop with nothing changed.
+
+Output is in colour only in a terminal. Set `NO_COLOR` to turn colour off, or `FORCE_COLOR=1` to
+keep it in a pipe. Spinners show only to a person at a terminal, and draw on stderr, so piped output
+stays plain. Run `npx stephook` with no command at a terminal for a menu of the commands.
 
 ## Pull journeys
 

@@ -133,7 +133,7 @@ describe('briefs in stephook check', () => {
     const result = await h.run('check');
     expect(result.code).toBe(0);
     expect(result.out).toContain('is not offered by link');
-    expect(result.out).toContain('(bundle-advice)');
+    expect(result.out).toContain('  bundle-advice');
   });
 
   it('passes a safe brief', async () => {
