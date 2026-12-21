@@ -27,8 +27,7 @@ No model key and no network call to StepHook. The tests build the app with `--mo
 also sets `window.stephook` so the Playwright helper in `@stephook/sdk/testing` can listen to it.
 They cover:
 
-- **A link.** The journey's URL with the arguments after the `#` fills the form and stops at the
-  confirm. A link never submits: the test presses the site's own button.
+- **A link.** The journey's URL with the arguments after the `#` fills the form and stops at the first button, Review. A link never presses a button: the test presses Review, then the site's own confirm button.
 - **WebMCP.** With `expose: ['webmcp']`, an agent's call fills the real form, gets
   `waiting_for_confirmation`, and gets the finished run once the person has confirmed. The SDK
   loads the official WebMCP polyfill where the browser has no WebMCP.

@@ -45,13 +45,13 @@ What the journey is for, and how a run is told to have met it.
 
 Or a response the site's server gives:
 
-| Field    |          | Holds                                                               | What it says |
-| -------- | -------- | ------------------------------------------------------------------- | ------------ |
-| `url`    | Required | Text                                                                |              |
-| `method` | Optional | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`                             |              |
-| `status` | Optional | A whole number                                                      |              |
-| `match`  | Optional | An object with `path`, `exists`, or An object with `path`, `equals` |              |
-| `report` | Optional | A list of: Text                                                     |              |
+| Field    |          | Holds                                                               | What it says                                                                                |
+| -------- | -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `url`    | Required | Text                                                                |                                                                                             |
+| `method` | Optional | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`                             |                                                                                             |
+| `status` | Optional | A whole number                                                      |                                                                                             |
+| `match`  | Optional | An object with `path`, `exists`, or An object with `path`, `equals` |                                                                                             |
+| `report` | Optional | A list of: Text                                                     | Fields of the response to send with the run: each a single value, such as an id. At most 8. |
 
 ## Steps
 

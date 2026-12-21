@@ -30,7 +30,7 @@ async function watchRuns(page: Page) {
 
 const approve = (page: Page) => page.locator('[data-stephook-key="visit-confirm-approve"]');
 
-test('a link fills the form, stops at the confirm, and the person finishes it', async ({
+test('a link fills the form, stops at the first button, and the person finishes it', async ({
   page,
 }) => {
   await provideJourneys(page, [journey] as never);
@@ -42,11 +42,26 @@ test('a link fills the form, stops at the confirm, and the person finishes it', 
       fields: { day: '2027-03-01', service: 'tyres' },
     },
   );
-  expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'visit-confirm' });
-  // A link never submits: nothing is booked until the person presses the site's own button.
+  // A link presses no button: it stops at Review, which the person presses on the page.
+  expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
   await expect(page.locator('[data-stephook-key="booked"]')).toHaveCount(0);
 
   const runs = await watchRuns(page);
+  await page.locator('[data-stephook-key="review"]').click();
+  // Nothing is booked until the person presses the site's own confirm button. A person takes a
+  // moment to read it; the test waits until the run has seen Review pressed.
+  await expect(page.locator('[data-stephook-key="booked"]')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (
+          window as unknown as { __stephookTest: { events: { type: string; stepId?: string }[] } }
+        ).__stephookTest.events.some(
+          ({ type, stepId }) => type === 'transition' && stepId === 'review',
+        ),
+      ),
+    )
+    .toBe(true);
   await approve(page).click();
   await expect(page.locator('[data-stephook-key="booked"]')).toHaveText('Booked for 2027-03-01.');
   await expect.poll(runs).toEqual([{ path: 'completed', goal: 'met' }]);

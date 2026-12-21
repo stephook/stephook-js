@@ -35,7 +35,8 @@ No model key and no network call to StepHook. The tests serve the CDN files from
 so the browser still checks the hash. They cover:
 
 - **A link.** The journey's URL with the arguments after the `#` fills the form and stops at the
-  confirm. A link never submits: the test presses the site's own button.
+  first button, Review. A link never presses a button: the test presses Review, then the site's
+  own confirm button.
 - **WebMCP.** With `expose: ['webmcp']`, an agent's call fills the real form, gets
   `waiting_for_confirmation`, and gets the finished run once the person has confirmed. The page
   loads the official WebMCP polyfill tag first, which the script tag leaves out to stay small.

@@ -163,7 +163,7 @@ A link was read and not acted on.
 
 ## `link_performed`
 
-A link did what it could, up to the first confirmation, or the first button before it that the user presses.
+A link did what it could, up to the first confirmation.
 
 | Field       | Present         | Holds                                                                                                                                                     | What it says                                                                                                             |
 | ----------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
