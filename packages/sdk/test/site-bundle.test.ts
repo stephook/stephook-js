@@ -375,6 +375,21 @@ describe('a local bundle', () => {
     expect(it.get()?.journeys).toEqual([]);
   });
 
+  it.each([
+    ['http://127.0.0.1:3031/v1/events', true],
+    ['http://localhost:5199/events', true],
+    ['https://e.stephook.com/v1/events', false],
+    ['http://127.0.0.1.example.com/v1/events', false],
+    ['not an address', false],
+  ])('sends events only to this machine: %s', async (ingest, sent) => {
+    vi.stubGlobal('location', { hostname: 'localhost' });
+    serve({ ...draft, ingest });
+    const it = client({ localUrl });
+    await it.refresh();
+    expect(it.source).toBe('local');
+    expect(it.ingest).toBe(sent ? ingest : undefined);
+  });
+
   it('is ignored on any other host, with one warning, and the signed one is used', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     serve(await sign(bundle(2)));

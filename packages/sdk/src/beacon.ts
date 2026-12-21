@@ -1,4 +1,5 @@
 import { BATCH_MAX_BYTES, BATCH_MAX_EVENTS } from '@stephook/protocol';
+import { isLoopback } from './bundle/loopback';
 import type { SentEvent } from './events';
 
 export interface Beacon {
@@ -32,7 +33,9 @@ export function createBeacon(target: () => string | undefined): Beacon {
   const flush = () => {
     try {
       const url = target();
-      if (url === undefined || !url.startsWith('https://')) return;
+      if (url === undefined) return;
+      // Plain HTTP only to this machine, where event ingest runs in development.
+      if (!url.startsWith('https://') && !isLoopback(new URL(url).hostname)) return;
       while (waiting.length > 0) {
         const batch: string[] = [];
         // The brackets and the name around the events.

@@ -90,6 +90,14 @@ describe('the beacon', () => {
     expect(batches()).toEqual([[expect.objectContaining({ type: 'run_started' })]]);
   });
 
+  it('sends over plain HTTP to this machine only', () => {
+    const local = 'http://127.0.0.1:3031/v1/events';
+    const beacon = createBeacon(() => local);
+    beacon.add(event());
+    leave();
+    expect(sendBeacon.mock.calls.map(([url]) => url)).toEqual([local]);
+  });
+
   it('never sends what was thrown, only its name', () => {
     const beacon = createBeacon(() => TARGET);
     const error = new TypeError('The value 94110 is wrong');

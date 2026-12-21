@@ -28,6 +28,9 @@ your site's signed bundle. Nobody signs a local file, so nothing else may use it
 - The server answers on `127.0.0.1` only, so nothing on your network can reach it.
 - It lets only pages on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]` read the file.
 - It reads the file again for each request, so pulling again updates your page on its next load.
+- Your page sends no events to StepHook. They stay in the browser, where `stephook.on('event', …)`
+  hears them. If the file names an `ingest` address on your own machine, a page with a site key
+  sends them there; any other address in a local file is ignored.
 
 It writes no file and makes no request to StepHook. Press Ctrl+C to stop it.
 

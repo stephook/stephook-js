@@ -48,7 +48,10 @@ export interface BundleClient {
   readonly version: number | undefined;
   /** The hash of the content of the bundle in use, once its signatures are checked. */
   readonly configHash: string | undefined;
-  /** Where the bundle in use says events go. Only a signed bundle can say. */
+  /**
+   * Where the bundle in use says events go. A local bundle, which nobody signed, can name only an
+   * address on this machine, as a local copy of event ingest has.
+   */
   readonly ingest: string | undefined;
   /**
    * Whether every journey is stopped whatever the bundle says: StepHook's global flag is on, or the
@@ -342,8 +345,10 @@ export function createBundleClient(options: BundleOptions): BundleClient {
       return current?.configHash;
     },
     get ingest() {
+      const to = current?.ingest;
       // Nothing is sent from a host the site doesn't list, or while everything is stopped.
-      return signed && !halted() ? current?.ingest : undefined;
+      if (signed) return halted() ? undefined : to;
+      return to && URL.canParse(to) && isLoopback(new URL(to).hostname) ? to : undefined;
     },
     subscribe(listener) {
       listeners.add(listener);
