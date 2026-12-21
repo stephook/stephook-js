@@ -296,6 +296,35 @@ describe('validateJourney', () => {
     );
   });
 
+  it.each(['passkey', 'out-of-band'])('refuses an optional confirm at level %s', (level) => {
+    expect(
+      errorsOf(
+        journey({ steps: [{ click: 'a' }, { confirm: 'approve', level, required: false }] }),
+      ),
+    ).toEqual([expect.objectContaining({ path: '$.steps[1].required' })]);
+  });
+
+  it('warns when a link prefills a payment that only an ask confirmation guards', () => {
+    const paying = (level?: string) =>
+      validateJourney(
+        journey({
+          intent: 'pay.order',
+          expose: ['url'],
+          start: '/pay',
+          steps: [
+            { fill: 'amount', schema: { type: 'string' } },
+            { click: 'review' },
+            { confirm: 'approve', ...(level !== undefined && { level }) },
+          ],
+        }),
+      );
+    expect(paying()).toMatchObject({
+      ok: true,
+      warnings: [{ path: '$.steps', message: expect.stringMatching(/passkey/) as string }],
+    });
+    expect(paying('passkey')).toMatchObject({ ok: true, warnings: [] });
+  });
+
   it('takes a gap on a step, and no timeout for the whole journey', () => {
     const [first, ...rest] = getQuote.steps;
     const withGap = { ...getQuote, steps: [{ ...first, maxGap: 60_000 }, ...rest] };

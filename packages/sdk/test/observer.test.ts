@@ -522,6 +522,22 @@ describe('a response goal', () => {
     expect(JSON.stringify(recorded.slice(0, -1))).not.toContain('full');
   });
 
+  it('reports a single value, cut short, and never a whole object', async () => {
+    const body = {
+      quote: { id: 'q1', owner: { email: 'ana@mail.example' } },
+      plan: 'x'.repeat(300),
+    };
+    const opened = await open(
+      ask(byFetch),
+      journey(steps, { response: { ...goal.response, report: ['plan', 'quote', 'quote.owner'] } }),
+    );
+    await opened.page.route('**/api/quotes', (route) => route.fulfill({ status: 201, json: body }));
+    await opened.page.locator('button').click();
+    const recorded = await opened.until('run_ended');
+    expect(recorded.at(-1)).toMatchObject({ report: { plan: 'x'.repeat(128) } });
+    expect(JSON.stringify(recorded)).not.toContain('ana@mail.example');
+  });
+
   it.each([
     ['an error status', 422, { quote: { id: 'a' } }],
     ['a body that does not match', 201, { quote: {} }],

@@ -41,7 +41,7 @@ handler never breaks the page or the journey.
 | `partial_fill`      | A link left values for the user to fill: their names, never the values.     |
 | `unknown_journey`   | A link named a journey the site doesn't have.                               |
 | `link_ignored`      | A link was read and not acted on.                                           |
-| `link_performed`    | A link did what it could, up to the first confirmation.                     |
+| `link_performed`    | A link did what it could, up to the first confirmation or button.           |
 | `tool_call`         | An agent called a journey's tool, and the call answered.                    |
 | `connection`        | A journey was offered as a tool through an agent interface, or couldn't be. |
 | `settings_rejected` | A site bundle failed a check. The bundle in use stays.                      |

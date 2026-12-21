@@ -78,13 +78,20 @@ const pages: Record<string, string> = {
     <label>Card <span data-stephook-key="card"><input autocomplete="cc-number"></span></label>
     <label>Code <input autocomplete="one-time-code" data-stephook-key="code"></label>`),
   '/first': `
-    <form data-stephook-key="form" action="/second">
+    <div data-stephook-key="form">
       <label>Date <input name="date" data-stephook-key="date"></label>
-      <button data-stephook-key="next">Next</button>
-    </form>`,
+      <a href="/second?from=first" data-stephook-key="next">Next</a>
+    </div>`,
   '/second': form(`
     <label>Email <input data-stephook-key="email"></label>
     <label>Member code <input data-stephook-key="member"></label>`),
+  // A link to the next page is pressed for the user. The button that saves is not.
+  '/wizard': `
+    <div data-stephook-key="form">
+      <label>Date <input data-stephook-key="date"></label>
+      <a href="/book" data-stephook-key="go">Next</a>
+      <button data-stephook-key="save" onclick="window.saved = true">Save</button>
+    </div>`,
   '/search': `
     <form data-stephook-key="form" onsubmit="event.preventDefault();
       this.outerHTML = '<p data-stephook-key=results>3 tables</p>'">
@@ -196,15 +203,28 @@ async function visit({ journey: given = journey(), settings, clock = false }: Vi
       return (field as HTMLInputElement).value;
     }, marker);
   const saved = () => page.evaluate((key) => sessionStorage.getItem(key), SAVED);
-  return { page, requests, events, heard, value, saved };
+  /** The user presses a button once the link has done `after`: a link never presses one itself. */
+  const press = async (text: string, after: string) => {
+    const done = async () => (await events('transition')).some(({ stepId }) => stepId === after);
+    await expect.poll(done, { timeout: 8000 }).toBe(true);
+    await page.getByText(text, { exact: true }).click();
+  };
+  /** The user presses Review once the link has filled the booking form. */
+  const review = (after = 'email') => press('Review', after);
+  return { page, requests, events, heard, value, saved, press, review };
 }
 
 const LINK = 'sh.journey=book-table&sh.date=2027-03-01&sh.guests=4&sh.email=ana%40mail.example';
 
 describe('a link', { timeout: 30_000 }, () => {
   it('fills the form, stops at the confirmation, and the run completes only once the user presses the button', async () => {
-    const { page, events, heard, requests } = await visit();
+    const { page, events, heard, requests, review } = await visit();
     await page.goto(`${ORIGIN}/book#${LINK}&sh.via=Example%20Agent`);
+    // The link fills the form and leaves the site's own buttons alone: Review may change something.
+    await expect.poll(async () => (await events('transition')).length).toBe(3);
+    await page.waitForTimeout(500);
+    expect(await page.getByText('Book it').count()).toBe(0);
+    await review();
     await page.getByText('Book it').waitFor();
     expect(await heard('link_performed')).toMatchObject([{ status: 'waiting_for_confirmation' }]);
     expect(await heard('partial_fill')).toEqual([
@@ -239,11 +259,11 @@ describe('a link', { timeout: 30_000 }, () => {
       isTrusted,
     ]);
     expect(steps).toEqual([
-      // The link's own input is not a person's. The press of the button is.
+      // The link's own input is not a person's. The presses of the buttons are.
       ['date', 'done', false],
       ['guests', 'done', false],
       ['email', 'done', false],
-      ['review', 'done', false],
+      ['review', 'done', true],
       ['book', 'approved', true],
     ]);
 
@@ -255,11 +275,13 @@ describe('a link', { timeout: 30_000 }, () => {
   });
 
   it('takes its names out of the address bar once read, and a reload does not run it again', async () => {
-    const { page, events, heard, value } = await visit();
+    const { page, events, heard, value, review } = await visit();
     await page.goto(`${ORIGIN}/book#${LINK}`);
+    await review();
     await page.getByText('Book it').waitFor();
     expect(await page.evaluate(() => location.href)).toBe(`${ORIGIN}/book`);
     expect(await page.evaluate(() => history.state as unknown)).toEqual({ router: 'kept' });
+    await heard('link_performed');
 
     await page.reload();
     await page.waitForTimeout(700);
@@ -269,7 +291,7 @@ describe('a link', { timeout: 30_000 }, () => {
   });
 
   it('never gets past a confirmation, also when settings say it is not required', async () => {
-    const { page, events, heard } = await visit({
+    const { page, events, heard, review } = await visit({
       settings: { confirm: { book: { required: false } } },
     });
     // The page before saves the bundle, so the page with the link starts on it.
@@ -278,6 +300,7 @@ describe('a link', { timeout: 30_000 }, () => {
       .poll(() => page.evaluate(() => Object.keys(localStorage).length), { timeout: 5000 })
       .toBeGreaterThan(0);
     await page.goto(`${ORIGIN}/book#${LINK}`);
+    await review();
     await page.getByText('Book it').waitFor();
     expect(await heard('link_performed')).toMatchObject([{ status: 'waiting_for_confirmation' }]);
     await page.waitForTimeout(500);
@@ -288,28 +311,31 @@ describe('a link', { timeout: 30_000 }, () => {
   it('reads both shapes, and leaves the anchor or the route of the site as it was', async () => {
     const anchor = await visit();
     await anchor.page.goto(`${ORIGIN}/book#top&${LINK}`);
+    await anchor.review();
     await anchor.page.getByText('Book it').waitFor();
     expect(await anchor.page.evaluate(() => location.hash)).toBe('#top');
 
     // A site that routes with `#`: the page is the route inside the hash.
     const route = await visit();
     await route.page.goto(`${ORIGIN}/#/book?tab=2&${LINK}`);
+    await route.review();
     await route.page.getByText('Book it').waitFor();
     expect(await route.page.evaluate(() => location.href)).toBe(`${ORIGIN}/#/book?tab=2`);
     expect(await route.heard('run_started')).toMatchObject([{ channel: 'url' }]);
   });
 
   it('runs when the address bar gets a link later', async () => {
-    const { page, heard } = await visit();
+    const { page, heard, review } = await visit();
     await page.goto(`${ORIGIN}/book`);
     await page.evaluate((link) => (location.hash = link), LINK);
+    await review();
     await page.getByText('Book it').waitFor();
     expect(await heard('link_performed')).toMatchObject([{ status: 'waiting_for_confirmation' }]);
     expect(await page.evaluate(() => location.hash)).toBe('');
   });
 
   it('fills what is right and leaves the rest to the user, then goes on', async () => {
-    const { page, events, heard, value } = await visit();
+    const { page, events, heard, value, review } = await visit();
     await page.goto(
       `${ORIGIN}/book#sh.journey=book-table&sh.date=2027-03-01&sh.guests=zz9&sh.colour=crimson`,
     );
@@ -321,10 +347,11 @@ describe('a link', { timeout: 30_000 }, () => {
     await page.waitForTimeout(300);
     expect(await page.getByText('Book it').count()).toBe(0);
 
-    // The user does the two the link could not. The link then does the next step.
+    // The user does the two the link could not, then presses Review.
     await page.getByLabel('Guests').selectOption('2');
     await page.getByLabel('Email').fill('ana@mail.example');
     await page.getByLabel('Email').blur();
+    await review();
     await page.getByText('Book it').waitFor();
     const steps = async () => (await events('transition')).map(({ stepId }) => stepId);
     await expect.poll(steps).toEqual(['date', 'guests', 'email', 'review']);
@@ -370,8 +397,8 @@ describe('a link', { timeout: 30_000 }, () => {
     }
   });
 
-  it('runs a journey that changes nothing to its end', async () => {
-    const { page, heard } = await visit({
+  it('runs a journey that changes nothing to its end, once the user presses its button', async () => {
+    const { page, heard, press } = await visit({
       journey: journey({
         intent: 'search.reservation',
         start: '/search',
@@ -380,12 +407,49 @@ describe('a link', { timeout: 30_000 }, () => {
       }),
     });
     await page.goto(`${ORIGIN}/search#sh.journey=book-table&sh.date=2027-03-01`);
+    expect(await heard('link_performed')).toMatchObject([{ status: 'waiting_for_confirmation' }]);
+    await press('Search', 'date');
     expect(await heard('run_ended')).toMatchObject([{ path: 'completed', goal: 'met' }]);
-    expect(await heard('link_performed')).toMatchObject([{ status: 'completed', goal: 'met' }]);
+  });
+
+  it('presses a link to another page of the site, never a button, whatever the link comes from', async () => {
+    const saving = await visit({
+      journey: journey({
+        start: '/wizard',
+        steps: [
+          { fill: 'date', schema: { type: 'string' } },
+          { click: 'save' },
+          { confirm: 'book' },
+        ],
+      }),
+    });
+    await saving.page.goto(`${ORIGIN}/wizard#sh.journey=book-table&sh.date=2027-03-01`);
+    await expect.poll(() => saving.value('date')).toBe('2027-03-01');
+    await saving.page.waitForTimeout(700);
+    expect(await saving.page.evaluate(() => (window as { saved?: boolean }).saved)).toBeUndefined();
+
+    const going = await visit({
+      journey: journey({
+        start: '/wizard',
+        steps: [
+          { fill: 'date', schema: { type: 'string' } },
+          { click: 'go' },
+          { id: 'booking', waitFor: { url: '/book' } },
+          { fill: 'email', schema: { type: 'string' } },
+          { click: 'review' },
+          { confirm: 'book' },
+        ],
+      }),
+    });
+    await going.page.goto(
+      `${ORIGIN}/wizard#sh.journey=book-table&sh.date=2027-03-01&sh.email=ana%40mail.example`,
+    );
+    await going.page.waitForURL(`${ORIGIN}/book`);
+    await expect.poll(() => going.value('email'), { timeout: 8000 }).toBe('ana@mail.example');
   });
 
   it('fills the pages that follow, and keeps nothing once it is done', async () => {
-    const { page, heard, value, saved } = await visit({
+    const { page, heard, value, saved, review } = await visit({
       journey: journey({
         start: '/first',
         steps: [
@@ -404,6 +468,7 @@ describe('a link', { timeout: 30_000 }, () => {
     await page.goto(
       `${ORIGIN}/first#sh.journey=book-table&sh.date=2027-03-01&sh.email=ana%40mail.example&sh.member=s3cret`,
     );
+    // Next is a link to another page of the site, so the link follows it.
     await page.waitForURL(`${ORIGIN}/second?*`);
     await expect.poll(() => value('email'), { timeout: 8000 }).toBe('ana@mail.example');
     // The value for the later page crossed in the tab's storage. The secret one never did.
@@ -412,9 +477,10 @@ describe('a link', { timeout: 30_000 }, () => {
     expect(await value('member')).toBe('');
     expect(await heard('partial_fill')).toMatchObject([{ ignored: ['member'] }]);
 
-    // The user types the one the link left, and the link goes on to the confirmation.
+    // The user types the one the link left and presses Review, and the run goes on.
     await page.getByLabel('Member code').fill('s3cret');
     await page.getByLabel('Member code').blur();
+    await review('member');
     await page.getByText('Book it').waitFor();
     await expect.poll(async () => (await saved()) ?? '').not.toContain('ana@mail.example');
     await page.getByText('Book it').click();
@@ -510,8 +576,9 @@ describe('a link to a journey that takes an id from a catalog', { timeout: 30_00
     page.evaluate(() => (window as unknown as { picked?: string }).picked ?? null);
 
   it('picks the row whose data-stephook-value is the id', async () => {
-    const { page, heard } = await visit({ journey: salon });
+    const { page, heard, review } = await visit({ journey: salon });
     await page.goto(`${ORIGIN}/salon#sh.journey=book-table&sh.service=haircut`);
+    await review('service');
     await page.getByText('Book it').waitFor();
     expect(await chosen(page)).toBe('haircut');
     expect(await heard('link_performed')).toMatchObject([{ status: 'waiting_for_confirmation' }]);
@@ -529,7 +596,7 @@ describe('a link to a journey that takes an id from a catalog', { timeout: 30_00
   });
 
   it('leaves the choice to the user when no row has the id, then goes on', async () => {
-    const { page, events, heard } = await visit({ journey: salon });
+    const { page, events, heard, review } = await visit({ journey: salon });
     await page.goto(`${ORIGIN}/salon#sh.journey=book-table&sh.service=massage`);
     await expect
       .poll(async () => (await heard('partial_fill')).at(-1))
@@ -539,6 +606,7 @@ describe('a link to a journey that takes an id from a catalog', { timeout: 30_00
     expect(await page.getByText('Book it').count()).toBe(0);
 
     await page.getByLabel('Haircut colour').check();
+    await review('service');
     await page.getByText('Book it').waitFor();
     expect(await chosen(page)).toBe('colour');
     // No event says which id the link had, or which the user picked.

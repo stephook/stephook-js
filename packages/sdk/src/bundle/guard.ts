@@ -28,6 +28,8 @@ export function isBundle(value: unknown): value is SiteBundle {
     (value.version as number) > 0 &&
     isText(value.configHash) &&
     isText(value.ingest) &&
+    // A text here would make the host check a search inside it.
+    (value.allowedHosts === undefined || isList(value.allowedHosts, isName)) &&
     isList(
       value.journeys,
       (journey) => isObject(journey) && isName(journey.id) && Array.isArray(journey.steps),

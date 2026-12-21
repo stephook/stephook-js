@@ -26,6 +26,7 @@ import {
   fill,
   find,
   holds,
+  isNavigation,
   isSecret,
   isShown,
   NotAControl,
@@ -237,6 +238,15 @@ class Performance {
         // The run moved while the page was getting ready: a person may be helping. Look again.
         if (pacer.moves !== moves) continue;
         if (blocked) return this.#failed(blocked.kind, blocked.message, step);
+        if (link && kind === 'click' && !isNavigation(find(markOf(state))!)) {
+          // A link never presses a button that may change something, from whatever site it came.
+          // It stops here as at a confirmation: the user reviews the page and presses it.
+          memory.waited = run;
+          return this.#result({
+            status: 'waiting_for_confirmation',
+            message: `The link stops at "${step}": the user presses it on the page.`,
+          });
+        }
         // A field that came late, or on a later page, can turn out to take a secret.
         if (link && kind !== 'click' && spare(step)) {
           link.left({ missing: [], invalid: [], sensitive: [step], unknown: 0 }, this.#runId());

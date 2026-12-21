@@ -83,7 +83,10 @@ const response = z.strictObject({
       }),
     ])
     .optional(),
-  report: z.array(words).optional(),
+  report: described(
+    z.array(words).max(8),
+    'Fields of the response to send with the run: each a single value, such as an id. At most 8.',
+  ).optional(),
 });
 
 export const doneByMarker = marked;

@@ -55,5 +55,9 @@ asks nothing the user must check. A run then goes on past it, and `perform` does
 link still stops at it, whatever settings say. Settings are the only way: no argument, option or
 code on the page skips a confirmation.
 
+Only an `ask` confirmation can be made optional. A `passkey` or `out-of-band` step is one only the
+account holder can pass, so it stops every run: validation refuses settings or a journey that mark
+one as not required, and the SDK ignores such a setting in an older bundle.
+
 Each answer is a `confirm` [event](/sdk/events/) with the level and whether the user approved,
 declined, or left it until the run went stale.

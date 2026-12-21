@@ -61,6 +61,21 @@ describe('the resolver', () => {
     expect(resolver(off).confirmRequired('share')).toEqual({ value: false, source: 'settings' });
   });
 
+  it('never lets settings make a passkey or out-of-band confirmation optional', () => {
+    const layers = (bundle: SiteBundle) => ({ bundle: () => bundle, variant: () => undefined });
+    for (const level of ['passkey', 'out-of-band'] as const) {
+      const held = {
+        ...journey,
+        steps: [...journey.steps, { confirm: 'holder', level }],
+      } as JourneyData;
+      const off = file({ 'get-quote': { confirm: { holder: { required: false } } } });
+      expect(createResolver(held, layers(off)).confirmRequired('holder')).toEqual({
+        value: true,
+        source: 'default',
+      });
+    }
+  });
+
   it('asks for a confirmation it does not know', () => {
     expect(resolver().confirmRequired('missing').value).toBe(true);
   });

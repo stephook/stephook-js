@@ -1,7 +1,8 @@
 /**
  * Watches the page's own requests for a journey's response goal. `fetch` and `XMLHttpRequest` are
  * wrapped only while a journey with such a goal is attached. Bodies are read here and stay here:
- * only whether the goal was met, and the fields named in `report`, go further.
+ * only whether the goal was met, and the fields named in `report`, go further. A reported field is a
+ * single value, cut to 128 characters, and only from the site's own hosts: never a whole object.
  */
 import type { ResponseGoal } from '@stephook/protocol';
 
@@ -41,7 +42,30 @@ function isFor(goal: ResponseGoal, url: string, method: string): boolean {
   );
 }
 
-function judge({ status, match, report }: ResponseGoal, actual: number, body: unknown): GoalEvent {
+/** The longest text one reported field carries, as the event format allows. */
+const REPORT_TEXT = 128;
+
+/** A field worth reporting: a string, cut short, a number, a boolean or null. Never an object. */
+function scalar(value: unknown): string | number | boolean | null | undefined {
+  if (typeof value === 'string') return value.slice(0, REPORT_TEXT);
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value === 'boolean' || value === null) return value;
+  return undefined;
+}
+
+/** A response from the page's own host, or one under it, such as `api.` of the site. */
+function isOwn(url: string): boolean {
+  const { hostname } = new URL(url, document.baseURI);
+  const own = location.hostname.replace(/^www\./, '');
+  return hostname === location.hostname || hostname === own || hostname.endsWith(`.${own}`);
+}
+
+function judge(
+  { status, match, report }: ResponseGoal,
+  actual: number,
+  body: unknown,
+  url: string,
+): GoalEvent {
   const ok = status === undefined ? actual >= 200 && actual < 300 : actual === status;
   if (!ok) return { type: 'goal.failed' };
   if (match) {
@@ -52,8 +76,8 @@ function judge({ status, match, report }: ResponseGoal, actual: number, body: un
         : (value !== undefined && value !== null) === (match.exists ?? true);
     if (!met) return { type: 'goal.failed' };
   }
-  if (report === undefined) return { type: 'goal.met' };
-  const fields = report.map((path) => [path, read(body, path)] as const);
+  if (report === undefined || !isOwn(url)) return { type: 'goal.met' };
+  const fields = report.slice(0, 8).map((path) => [path, scalar(read(body, path))] as const);
   return {
     type: 'goal.met',
     report: Object.fromEntries(fields.filter(([, value]) => value !== undefined)),
@@ -74,7 +98,7 @@ async function answered(url: string, method: string, status: number, body: () =>
           // Not JSON, or cut short: no field of it exists.
         }
       }
-      watch.found(judge(goal, status, content));
+      watch.found(judge(goal, status, content, url));
     } catch (error) {
       watch.report(error);
     }

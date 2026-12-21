@@ -36,8 +36,10 @@ export interface InitOptions {
   /** Journeys for tests and local work. A site's own journeys come from StepHook, by its key. */
   journeys?: readonly JourneyData[];
   /**
-   * For development: where `stephook dev` serves a bundle from this machine. It is used, unsigned,
-   * only with `debug` on and on a page that is on localhost; anywhere else it is ignored.
+   * For development: where `stephook dev` serves a bundle from this machine, when it isn't the
+   * default `http://127.0.0.1:4319/bundle.json`. It is used, unsigned, only with `debug` on and on
+   * a page that is on localhost; anywhere else it is ignored. A localhost page with a site key asks
+   * the default address first, debug or not, and says so in the console when it uses that bundle.
    */
   bundleUrl?: string;
   /** For development: checks each journey before it runs, and logs errors and warnings to the console. */

@@ -10,6 +10,9 @@ const UPSTREAM_TIMEOUT = 5000;
 /** The most briefs kept, found or not, so that made-up addresses can't fill the memory. */
 const KEPT = 256;
 
+/** The longest brief served. A longer answer is treated as no answer, so memory stays bounded. */
+const BRIEF_MAX = 64 * 1024;
+
 export interface BriefOptions {
   /** The site's key. */
   siteKey: string;
@@ -67,7 +70,9 @@ async function ask(url: string, key: string, last: Kept | undefined): Promise<Ke
       return keep(key, { text: undefined, etag: undefined, at: Date.now() });
     }
     if (response.status !== 200) return undefined;
+    if (Number(response.headers.get('Content-Length') ?? 0) > BRIEF_MAX) return undefined;
     const text = await response.text();
+    if (text.length > BRIEF_MAX) return undefined;
     return keep(key, { text, etag: response.headers.get('ETag') ?? undefined, at: Date.now() });
   } catch {
     return undefined;

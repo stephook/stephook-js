@@ -5,6 +5,7 @@ import { stepKinds, type JourneyData, type Step, type StepData, type StepKind } 
 import { kindsOf } from '../walk';
 import { metaSchema } from './meta';
 import {
+  adviseLink,
   adviseSteps,
   checkLinkRules,
   checkRules,
@@ -296,7 +297,9 @@ export function validateJourney(value: unknown): ValidationResult {
   }
 
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, journey: journey as unknown as JourneyData, warnings: adviseSteps(out.steps) };
+  const linked = Array.isArray(value.expose) && value.expose.includes('url');
+  const warnings = [...adviseSteps(out.steps), ...(linked ? adviseLink(value, out.steps) : [])];
+  return { ok: true, journey: journey as unknown as JourneyData, warnings };
 }
 
 /**

@@ -27,6 +27,20 @@ describe('brief()', () => {
       globalThis.fetch = real;
     }
   });
+
+  it('treats a brief longer than 64 KB as no answer', async () => {
+    const real = globalThis.fetch;
+    globalThis.fetch = () => Promise.resolve(new Response('x'.repeat(65 * 1024), { status: 200 }));
+    clearBriefs();
+    try {
+      const response = await brief(new Request('https://salon.example/steps/book'), {
+        siteKey: 'use1_abc',
+      });
+      expect(response.status).toBe(502);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
 });
 
 /** The built package (`pnpm build` first), as a plain script. */

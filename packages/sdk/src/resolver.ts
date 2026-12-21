@@ -55,8 +55,12 @@ const own = <T>(record: Record<string, T> | undefined, key: string): T | undefin
 /** Every lever of one journey. The observer and the adapters read levers only through this. */
 export function createResolver(journey: JourneyData, layers: Layers): Resolver {
   const confirms = new Map<string, boolean>();
+  /** Confirmations only the account holder can pass. Settings never make one optional. */
+  const holderOnly = new Set<string>();
   for (const step of walkSteps(journey.steps)) {
-    if (step.confirm !== undefined) confirms.set(stepId(step), step.required ?? true);
+    if (step.confirm === undefined) continue;
+    confirms.set(stepId(step), step.required ?? true);
+    if ((step.level ?? 'ask') !== 'ask') holderOnly.add(stepId(step));
   }
   const settings = () => own(layers.bundle()?.settings.journeys, journey.id);
   const rule = () => {
@@ -98,7 +102,9 @@ export function createResolver(journey: JourneyData, layers: Layers): Resolver {
     },
     confirmRequired(step) {
       const set = own(settings()?.confirm, step)?.required;
-      if (set !== undefined) return { value: set, source: 'settings' };
+      if (set !== undefined && !(set === false && holderOnly.has(step))) {
+        return { value: set, source: 'settings' };
+      }
       // A step the journey doesn't have: asking is the safe answer.
       return { value: confirms.get(step) ?? true, source: 'default' };
     },

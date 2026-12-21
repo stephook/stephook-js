@@ -50,6 +50,7 @@ describe('the bundle client', () => {
     expect(entry.imports).toEqual([]);
     expect(entry.moduleIds.join()).not.toMatch(/verify|keys/);
     expect(chunks.map((each) => each.name)).toContain('verify');
-    expect(size(entry.code)).toBeLessThanOrEqual(2 * 1024);
+    // 2 KB, plus room for the allowedHosts shape check (Dec 2026 security review).
+    expect(size(entry.code)).toBeLessThanOrEqual(2100);
   });
 });

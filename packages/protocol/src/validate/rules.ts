@@ -67,6 +67,12 @@ export function checkRules(steps: LocatedStep[]): ValidationError[] {
           "Only an out-of-band confirm waits for an `approved` marker. Set `level: 'out-of-band'`, or remove `approved`.",
       });
     }
+    if (step.required === false && step.level !== undefined && step.level !== 'ask') {
+      errors.push({
+        path: `${path}.required`,
+        message: `Only the account holder can pass a ${step.level} confirmation, so it can't be optional. Remove \`required: false\`, or use \`level: 'ask'\`.`,
+      });
+    }
     const readType = step.read !== undefined ? step.schema?.type : undefined;
     if (readType !== undefined && !READ_TYPES.includes(readType)) {
       errors.push({
@@ -131,4 +137,28 @@ export function checkLinkRules(
     });
   }
   return errors;
+}
+
+/** Intents that move money or change who can get into an account: a prefilled link is risky. */
+const SENSITIVE = /^(pay\.|(create|change|cancel)\.account\b)/;
+
+/**
+ * What is valid but worth fixing in a journey offered by link. A link fills a form for the user to
+ * submit, so a link someone else wrote can prefill a payee, an amount or an address, and count on
+ * the user pressing the familiar button. A journey that moves money or changes an account should
+ * ask for more than a glance.
+ */
+export function adviseLink(journey: { intent?: unknown }, steps: LocatedStep[]): ValidationError[] {
+  if (typeof journey.intent !== 'string' || !SENSITIVE.test(journey.intent)) return [];
+  const fills = steps.some(({ step }) => step.fill !== undefined || step.choose !== undefined);
+  const strong = steps.some(
+    ({ step }) => step.confirm !== undefined && step.level !== undefined && step.level !== 'ask',
+  );
+  if (!fills || strong) return [];
+  return [
+    {
+      path: '$.steps',
+      message: `A link fills this journey's form for the user to submit, and a link can come from anyone. For ${journey.intent}, give the confirmation \`level: 'passkey'\` or \`'out-of-band'\`, or offer it without a link.`,
+    },
+  ];
 }

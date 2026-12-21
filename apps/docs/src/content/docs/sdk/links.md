@@ -42,15 +42,33 @@ Values use standard URL encoding. Write a space as `%20`. Some chat apps cut a l
 - **A link never submits.** It does the journey's steps as far as the first `confirm` and stops
   there, for good. This holds even when settings say that confirmation is not required. Only the
   user presses your button.
+- **A link presses only links to another page of your site.** A `click` step on an `<a href>` with
+  your page's origin, outside a form, is done for the user. Any other button, such as Review, Next
+  or Search, may change something, so the link stops there as it does at a confirmation: the user
+  presses it, and the run goes on as they use the page. A link from another site can't press your
+  buttons. Values for fields after that button are left for the user.
 - **A journey that changes something needs a `confirm` to be offered by link.** Validation rejects
   one without it, and the SDK leaves such a link alone. A journey that changes nothing, such as a
-  search or a price check, may run to its end.
+  search or a price check, needs no confirmation; the link still stops at its first button.
 - **A link never fills a password, a payment detail or a one-time code.** The SDK tells these
-  fields from your page: `type="password"`, and `autocomplete` values that start with `cc-` or are
-  `current-password`, `new-password` or `one-time-code`. A value for such a field is dropped, and
+  fields from your page: `type="password"`, `autocomplete` values that start with `cc-` or are
+  `current-password`, `new-password` or `one-time-code`, and a `name` or `id` such as
+  `card_number`, `cvv`, `iban` or `sort_code`. A value for such a field is dropped, and
   the user types it. Passwords, payment details and one-time codes should never be put in a link.
 - **A link runs only on the page the journey starts on,** and only in your own page: a page inside
   another site's frame reads no link.
+
+## A link can come from anyone
+
+Anyone can write a link to your page: an agent the user trusts, or someone who wants the user to
+press your button with their values in the form. The link can't press it for them, but it can fill
+in a payee, an amount or a delivery address and count on a quick glance.
+
+- A journey that moves money or changes an account should use a `confirm` with `level: 'passkey'`
+  or `'out-of-band'`, so a glance is not enough. Validation warns when a `pay.` or `account`
+  journey offered by link has only an `ask` confirmation.
+- Don't take a payee, a bank account or a delivery address from a link. Let the user pick it on the
+  page.
 
 ## Values that are missing or wrong
 

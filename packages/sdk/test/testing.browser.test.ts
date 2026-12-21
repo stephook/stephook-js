@@ -392,15 +392,15 @@ describe('confirmation levels', { timeout: 30_000 }, () => {
 describe('openJourneyLink', { timeout: 30_000 }, () => {
   const link = `${ORIGIN}/book#sh.journey=book-visit&sh.day=2027-03-01`;
 
-  it('fills the form and stops at the first confirmation, which it never presses', async () => {
+  it('fills the form and stops at the first button, which it never presses', async () => {
     const page = await open('/other');
     const opened = await openJourneyLink(page, link, { fields: { day: '2027-03-01' } });
     expect(opened).toMatchObject({
       journey: 'book-visit',
-      stoppedAt: 'visit-confirm',
+      stoppedAt: 'review',
       left: { missing: [], invalid: [], ignored: [], unknown: 0 },
     });
-    expect(await page.locator('[data-stephook-key=visit-confirm]').isVisible()).toBe(true);
+    expect(await page.locator('[data-stephook-key=visit-confirm]').count()).toBe(0);
     expect(await page.locator('[data-stephook-key=booked]').count()).toBe(0);
   });
 
@@ -416,7 +416,7 @@ describe('openJourneyLink', { timeout: 30_000 }, () => {
       );
     });
     const opened = await openJourneyLink(page, link, { fields: { day: '2027-03-01' } });
-    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'visit-confirm' });
+    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
   });
 
   it('fails with the field when the form was not filled as expected', async () => {
@@ -457,7 +457,7 @@ describe('provideJourneys', { timeout: 30_000 }, () => {
         fields: { day: '2027-03-01' },
       },
     );
-    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'visit-confirm' });
+    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
     // A page opened after the call is given them too.
     const fresh = await browser.newPage();
     await provideJourneys(fresh, journeys);

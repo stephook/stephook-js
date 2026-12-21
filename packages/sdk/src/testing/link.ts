@@ -15,7 +15,10 @@ export interface LinkOptions {
 /** What opening a link did. */
 export interface LinkRun {
   journey: string;
-  /** The step the link stopped at: the first `confirm`. */
+  /**
+   * The step the link stopped at: the first `confirm`, or the first `click` before it on a button
+   * rather than a link to another page of the site, which the user presses.
+   */
   stoppedAt?: string;
   /** The names of the arguments the link left for the user. Never values. */
   left: { missing: string[]; invalid: string[]; ignored: string[]; unknown: number };
@@ -28,7 +31,8 @@ const fail = (message: string): never => {
 
 /**
  * Opens a journey link, and checks that the page was filled and that the run stopped at the first
- * `confirm` without pressing it. It never answers the confirmation: a link never submits.
+ * `confirm`, or at a button before it, without pressing it. It never presses either: a link never
+ * submits.
  *
  * The page must expose the SDK as `window.stephook` (the script tag does). The helper listens
  * before the page's own code runs, so nothing from the start of the page is missed.

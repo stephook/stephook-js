@@ -1,7 +1,9 @@
 /**
  * A run in progress, kept in `sessionStorage` so it goes on after a page load. One per journey and
- * per tab. It holds the run's state and no value anyone typed. Nothing here ever throws into the
- * page: storage that is full, blocked or holds something else is treated as empty.
+ * per tab. It holds the run's state and no value anyone typed. A run a link started also holds the
+ * link's values that are still to fill on a later page, never a secret one, for at most
+ * `LINK_KEEP`. Nothing here ever throws into the page: storage that is full, blocked or holds
+ * something else is treated as empty.
  */
 import type { PerformChannel } from '@stephook/protocol';
 import type { RunSnapshot } from '../engine';
@@ -10,6 +12,8 @@ import type { RunKeep } from '../seams';
 const PREFIX = 'stephook.run.';
 /** A saved run is dropped after a day, or after the journey's longest gap if that is longer. */
 const KEEP = 86_400_000;
+/** A link's values cross to the next pages for 10 minutes. After that the user fills the rest. */
+const LINK_KEEP = 600_000;
 
 /** A click that may have taken the visitor to the next page before the page could show it. */
 export interface SavedClick {
@@ -63,7 +67,13 @@ export function loadRun(journeyId: string, longestGap: number): SavedRun | undef
       isRecord(keep.confirm) &&
       typeof snapshot.activeAt === 'number' &&
       snapshot.status === 'active';
-    if (isWhole && Date.now() - snapshot.activeAt < Math.max(KEEP, longestGap)) return saved;
+    if (isWhole && Date.now() - snapshot.activeAt < Math.max(KEEP, longestGap)) {
+      if (keep.link !== undefined && Date.now() - snapshot.activeAt >= LINK_KEEP) {
+        delete keep.link;
+        saveRun(journeyId, saved);
+      }
+      return saved;
+    }
   } catch {
     // Not ours, or cut short.
   }

@@ -25,6 +25,11 @@ function problem(value: unknown, schema: JsonSchema): string | undefined {
     if (number < minimum) return `must be at least ${minimum}`;
     if (number > maximum) return `must be at most ${maximum}`;
   }
+  // A pattern typed in the dashboard runs on what a link or an agent sends: never on a long text,
+  // so a pattern that backtracks badly can't hang the page.
+  if (pattern !== undefined && text.length > PATTERN_INPUT_MAX) {
+    return `must have at most ${PATTERN_INPUT_MAX} characters`;
+  }
   if (pattern !== undefined && !new RegExp(pattern, 'u').test(text)) {
     return `must match the pattern ${pattern}`;
   }
@@ -32,6 +37,9 @@ function problem(value: unknown, schema: JsonSchema): string | undefined {
   if (text.length > maxLength) return `must have at most ${maxLength} characters`;
   return undefined;
 }
+
+/** The longest value a schema's `pattern` is tried on. */
+const PATTERN_INPUT_MAX = 1024;
 
 export type Args = Record<string, unknown>;
 

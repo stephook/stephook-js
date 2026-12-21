@@ -130,14 +130,37 @@ const isText = (element: Element): element is HTMLInputElement | HTMLTextAreaEle
     ));
 
 /**
+ * Whether pressing the element only goes to another page of this site: a link with an `href` on
+ * the same origin, not inside a form. A link presses only these by itself. Any other button may
+ * change something, so the user presses it.
+ */
+export function isNavigation(element: Element): boolean {
+  const anchor = element.closest('a[href]');
+  if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute('download')) return false;
+  if (element !== anchor && element.closest('button, input, form') !== null) return false;
+  try {
+    const url = new URL(anchor.href, location.href);
+    return url.origin === location.origin && /^https?:$/.test(url.protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** A field's name or id that says it takes a payment detail, though its `autocomplete` doesn't. */
+const PAYMENT_NAME = /card.?(number|num|no)|cvv|cvc|csc|iban|sort.?code|account.?number/i;
+
+/**
  * Whether the field is for a password, a payment detail or a one-time code, by what the page says
- * of it. A link never fills one.
+ * of it: its type, its `autocomplete`, or a name or id such as `card_number`, `cvv` or `iban`. A
+ * link never fills one.
  */
 export function isSecret(element: Element): boolean {
   const field = element.matches('input') ? element : (element.querySelector('input') ?? element);
+  const named = `${field.getAttribute('name') ?? ''} ${field.id}`;
   return (
     (field as HTMLInputElement).type === 'password' ||
-    /\b(cc-|(current|new)-password|one-time-code)/.test(field.getAttribute('autocomplete') ?? '')
+    /\b(cc-|(current|new)-password|one-time-code)/.test(field.getAttribute('autocomplete') ?? '') ||
+    PAYMENT_NAME.test(named)
   );
 }
 

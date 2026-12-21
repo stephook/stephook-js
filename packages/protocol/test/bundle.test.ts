@@ -293,6 +293,26 @@ describe('validateBundle', () => {
     },
   );
 
+  it('refuses settings that make a passkey or out-of-band confirm optional', () => {
+    const held = journeys.map((journey) =>
+      journey.id === 'buy-policy'
+        ? {
+            ...journey,
+            steps: [...journey.steps, { confirm: 'holder', level: 'passkey' as const }],
+          }
+        : journey,
+    );
+    const file = bundle({
+      journeys: held,
+      settings: { journeys: { 'buy-policy': { confirm: { holder: { required: false } } } } },
+    });
+    expect(errorsOf(file).map(({ path }) => path)).toEqual([
+      '$.settings.journeys.buy-policy.confirm.holder',
+    ]);
+    file.settings.journeys['buy-policy']!.confirm!.holder = { required: true };
+    expect(errorsOf(file)).toEqual([]);
+  });
+
   it('warns about settings and kills for what the bundle lacks', () => {
     const file = settings({ confirm: { 'checkout-email': { required: false } } });
     file.settings.journeys['not-published'] = { enabled: false };

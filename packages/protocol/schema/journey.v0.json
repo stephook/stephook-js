@@ -156,11 +156,13 @@
                       ]
                     },
                     "report": {
+                      "maxItems": 8,
                       "type": "array",
                       "items": {
                         "type": "string",
                         "minLength": 1
-                      }
+                      },
+                      "description": "Fields of the response to send with the run: each a single value, such as an id. At most 8."
                     }
                   },
                   "required": [
