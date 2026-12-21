@@ -4,7 +4,7 @@ import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
 import { scanMarkers } from '../markers/scan';
 import { linkedSite } from '../site';
-import { count, MARK, paint, spinner, wrap } from '../ui';
+import { clean, count, MARK, paint, spinner, wrap } from '../ui';
 
 /** What StepHook keeps per key: the first 20 files, as its elements list shows. */
 export const MAX_SOURCES = 20;
@@ -61,7 +61,7 @@ export async function register(ctx: Context, options: { dryRun?: boolean | undef
   let name: string;
   try {
     const { site } = await linkedSite(api, project);
-    name = site.name ?? 'the site';
+    name = clean(site.name ?? 'the site');
     const elements = scan.keys.map(({ key, repeats, sources }) => ({
       key,
       repeats,

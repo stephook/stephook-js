@@ -30,6 +30,8 @@ export class FakeStepHook {
   /** What `/auth/device/token` answers, in turn, before it approves. */
   pending: string[] = ['authorization_pending'];
   deviceName: string | undefined;
+  /** Where the sign-in page is said to be. StepHook's own origin unless a test changes it. */
+  verificationOrigin: string | undefined;
   elements = new Map<string, { key: string; inLastReport: boolean }[]>();
   /** Draft documents by `<siteId>/<kind>/<id>`, with their revision. */
   drafts = new Map<string, { body: unknown; revision: number; origin: string }>();
@@ -77,8 +79,8 @@ export class FakeStepHook {
       return this.json(200, {
         device_code: 'device-secret',
         user_code: 'BCDF-GHJK',
-        verification_uri: `${url.origin}/auth/device`,
-        verification_uri_complete: `${url.origin}/auth/device?user_code=BCDF-GHJK`,
+        verification_uri: `${this.verificationOrigin ?? url.origin}/auth/device`,
+        verification_uri_complete: `${this.verificationOrigin ?? url.origin}/auth/device?user_code=BCDF-GHJK`,
         expires_in: 600,
         interval: 5,
       });

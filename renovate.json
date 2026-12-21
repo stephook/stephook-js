@@ -15,6 +15,12 @@
       "groupName": "dev tooling"
     },
     {
+      "description": "What the CLI bundles into what it ships gets its own pull request, apart from dev tooling, so a security fix in it is not buried",
+      "matchFileNames": ["packages/cli/package.json"],
+      "matchPackageNames": ["@clack/**", "@modelcontextprotocol/**", "zod"],
+      "groupName": "CLI bundled dependencies"
+    },
+    {
       "description": "Keep the Playwright package and its browsers on one version",
       "matchPackageNames": ["playwright", "@playwright/test"],
       "groupName": "playwright"

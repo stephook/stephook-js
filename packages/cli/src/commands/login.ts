@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 import { client, describe, origin, type Environment, type Me, type Site } from '../api';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
-import { MARK, paint, spinner } from '../ui';
+import { clean, MARK, paint, spinner } from '../ui';
 
 const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code';
 
@@ -42,11 +42,27 @@ export interface DeviceGrant {
   expiresAt: number;
 }
 
+/** Whether the address is on the API's own origin, over https or on this machine. */
+function isOwnPage(ctx: Context, address: string): boolean {
+  try {
+    const url = new URL(address);
+    return url.origin === new URL(origin(ctx)).origin;
+  } catch {
+    return false;
+  }
+}
+
 /** Starts the device authorization grant (RFC 8628): the person approves this device. */
 export async function startDeviceGrant(ctx: Context): Promise<DeviceGrant> {
   const start = await post(ctx, '/device/code', { device_name: `stephook on ${ctx.hostname}` });
   if (!start.ok) throw new CliError('StepHook could not start a sign-in. Try again shortly.');
   const grant = start.body as unknown as DeviceCode;
+  // The CLI opens these in a browser, so they must be StepHook's own sign-in pages.
+  for (const address of [grant.verification_uri, grant.verification_uri_complete]) {
+    if (address !== undefined && !isOwnPage(ctx, address)) {
+      throw new CliError(`StepHook sent a sign-in address on another site: ${clean(address)}`);
+    }
+  }
   return {
     deviceCode: grant.device_code,
     userCode: grant.user_code,
@@ -169,7 +185,7 @@ async function firstSite(ctx: Context, token: string, me: Me, options: LoginOpti
     throw new CliError(`Could not add the site.\n${describe(error)}`);
   }
   spin.succeed(
-    `Added ${created.site.name}. Its site key is ${p.bold(created.environment.siteKey)}`,
+    `Added ${clean(created.site.name)}. Its site key is ${p.bold(created.environment.siteKey)}`,
   );
   ctx.out(`  ${p.dim('The site key is public: it goes in your pages.')}`);
   ctx.out(
@@ -187,7 +203,7 @@ export async function login(ctx: Context, options: LoginOptions = {}): Promise<v
   const token = await deviceSignIn(ctx);
   const { me, where } = await saveSignIn(ctx, token);
   const role = me.principal.credential === 'site_token' ? 'site token' : me.principal.role;
-  ctx.out(`${p.green(MARK.ok)} Signed in to ${p.bold(me.organization.name)} as ${role}.`);
+  ctx.out(`${p.green(MARK.ok)} Signed in to ${p.bold(clean(me.organization.name))} as ${role}.`);
   ctx.out(
     `  ${p.dim(
       where === 'keychain'

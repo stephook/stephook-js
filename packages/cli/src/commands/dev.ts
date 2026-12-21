@@ -111,6 +111,12 @@ export function startDevServer(options: {
     }
   };
   const respond = async (req: IncomingMessage, res: ServerResponse) => {
+    // A page whose own name points at this machine (DNS rebinding) would be same-origin with this
+    // server. Only a request for this machine by its own name is answered.
+    if (!isLocalHost(req.headers.host)) {
+      res.writeHead(421, { 'content-type': 'text/plain' }).end('Only this machine can ask.\n');
+      return;
+    }
     const origin = req.headers.origin;
     if (origin && isLoopbackOrigin(origin)) {
       res.setHeader('access-control-allow-origin', origin);
@@ -242,4 +248,11 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
       process.once('SIGTERM', () => resolve());
     }));
   await server.close();
+}
+
+/** Whether a `Host` header names this machine: localhost, 127.0.0.1 or [::1], with any port. */
+export function isLocalHost(host: string | undefined): boolean {
+  if (host === undefined) return false;
+  const name = host.replace(/:\d+$/, '').toLowerCase();
+  return name === 'localhost' || name === '127.0.0.1' || name === '[::1]';
 }

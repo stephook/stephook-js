@@ -1,6 +1,8 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { findConfig } from '../src/config';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
 const BUNDLE = {
@@ -63,6 +65,16 @@ describe('stephook login', () => {
     expect(result.code).toBe(1);
     expect(result.err).toContain('denied');
     expect(h.credentials.tokens.size).toBe(0);
+    expect(h.opened).toEqual([]);
+  });
+
+  it('refuses a sign-in address on another site, and opens nothing', async () => {
+    const api = new FakeStepHook();
+    api.verificationOrigin = 'https://evil.example';
+    const h = await harness(api, { interactive: true });
+    const result = await h.run('login');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('sign-in address on another site');
     expect(h.opened).toEqual([]);
   });
 
@@ -273,5 +285,18 @@ describe('the command line', () => {
     const result = await h.run('pull', '--force');
     expect(result.code).toBe(2);
     expect(result.err).toContain('Usage: stephook pull');
+  });
+});
+
+describe('finding the config', () => {
+  it('stops at the home folder, and never reads one from a folder above it', async () => {
+    const top = await mkdtemp(join(tmpdir(), 'stephook-config-'));
+    const home = join(top, 'home');
+    const project = join(home, 'project');
+    await mkdir(project, { recursive: true });
+    await writeFile(join(top, 'stephook.config.ts'), 'export default {};\n');
+    expect(findConfig(project, home)).toBeUndefined();
+    await writeFile(join(home, 'stephook.config.ts'), 'export default {};\n');
+    expect(findConfig(project, home)).toBe(join(home, 'stephook.config.ts'));
   });
 });

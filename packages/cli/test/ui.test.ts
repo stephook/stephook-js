@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closest, colorEnabled, paint, strip, wrap } from '../src/ui';
+import { clean, closest, colorEnabled, paint, strip, wrap } from '../src/ui';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
 describe('terminal output', () => {
@@ -12,6 +12,10 @@ describe('terminal output', () => {
     expect(colorEnabled({ FORCE_COLOR: '0' }, true)).toBe(false);
     expect(paint({ color: false }).red('x')).toBe('x');
     expect(strip(paint({ color: true }).red('x'))).toBe('x');
+  });
+
+  it('drops control characters from text StepHook sends, keeping tabs and new lines', () => {
+    expect(clean('Shop\x1b]0;pwned\x07 site\tA\nB\u009b')).toBe('Shop]0;pwned site\tA\nB');
   });
 
   it('wraps under a hanging indent only when it knows the width', () => {

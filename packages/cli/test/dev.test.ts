@@ -1,7 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { asLocalBundle, dev, isLoopbackOrigin, startDevServer } from '../src/commands/dev';
+import {
+  asLocalBundle,
+  dev,
+  isLocalHost,
+  isLoopbackOrigin,
+  startDevServer,
+} from '../src/commands/dev';
 import { FakeStepHook, harness } from './fake';
 
 const DRAFT = {
@@ -18,6 +24,39 @@ const DRAFT = {
 };
 
 describe('stephook dev', () => {
+  it('answers only a request for this machine by its own name, against DNS rebinding', async () => {
+    expect(
+      ['localhost:4319', '127.0.0.1:4319', '[::1]:4319', 'LOCALHOST'].map(isLocalHost),
+    ).toEqual([true, true, true, true]);
+    expect(
+      ['attacker.example:4319', 'localhost.attacker.example', undefined].map(isLocalHost),
+    ).toEqual([false, false, false]);
+    const h = await harness(new FakeStepHook());
+    const file = join(h.cwd, 'bundle.json');
+    await writeFile(file, JSON.stringify(DRAFT));
+    const server = await startDevServer({ file, port: 0 });
+    try {
+      const { request } = await import('node:http');
+      const status = await new Promise<number | undefined>((resolve, reject) => {
+        const url = new URL(server.url);
+        request(
+          {
+            host: '127.0.0.1',
+            port: url.port,
+            path: url.pathname,
+            headers: { host: 'attacker.example' },
+          },
+          (response) => resolve(response.statusCode),
+        )
+          .on('error', reject)
+          .end();
+      });
+      expect(status).toBe(421);
+    } finally {
+      await server.close();
+    }
+  });
+
   it('serves the pulled file, read again on each request, to pages on this machine only', async () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');

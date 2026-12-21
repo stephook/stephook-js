@@ -1,4 +1,5 @@
 import { CliError, type Context } from './context';
+import { clean } from './ui';
 
 export const DEFAULT_ORIGIN = 'https://app.stephook.com';
 
@@ -116,7 +117,7 @@ export function client(ctx: Context, cred: Credential): Client {
     throw new ApiError(
       response.status,
       error.code ?? `http_${response.status}`,
-      error.message ?? `StepHook answered ${response.status}.`,
+      clean(error.message ?? `StepHook answered ${response.status}.`),
       Array.isArray(error.issues) ? error.issues : [],
     );
   };
@@ -131,7 +132,7 @@ export function describe(error: unknown): string {
   if (!(error instanceof ApiError) || error.issues.length === 0) return (error as Error).message;
   const lines = error.issues.map((issue) => {
     const where = issue.path.length ? `${issue.path.join('.')}: ` : '';
-    return `  ${where}${issue.message} (${issue.code})`;
+    return clean(`  ${where}${issue.message} (${issue.code})`);
   });
   return [error.message, ...lines].join('\n');
 }

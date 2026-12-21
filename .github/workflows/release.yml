@@ -86,7 +86,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Trusted publishing needs npm 11.5.1 or later, and staged publishing needs 11.15.0.
-      - run: npm install --global "npm@>=11.15.0"
+      - run: npm install --global npm@11.15.0
       - id: changesets
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
@@ -104,7 +104,10 @@ jobs:
           echo "$PUBLISHED" | jq -r '.[] | "\(.name)@\(.version)"' | while read -r tag; do
             dir=$(pnpm --silent --filter "${tag%@*}" exec pwd)
             file="sbom-$(echo "${tag%@*}" | tr '/@' '--' | sed 's/^-//').cdx.json"
-            (cd "$dir" && pnpm --silent sbom --sbom-format cyclonedx --prod) > "$file"
+            # The CLI bundles dev dependencies into what it ships, so its SBOM lists them too.
+            prod=--prod
+            [ "${tag%@*}" = stephook ] && prod=
+            (cd "$dir" && pnpm --silent sbom --sbom-format cyclonedx $prod) > "$file"
             gh release upload "$tag" "$file" --clobber
           done
         env:

@@ -60,6 +60,18 @@ export const MARK = {
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+
+/**
+ * Text from StepHook or another member of the organization, made safe to print: control
+ * characters (escape sequences that could retitle the terminal, hide lines or fake a link) are
+ * dropped. Tabs and new lines stay.
+ */
+export function clean(text: string): string {
+  return text.replace(CONTROL, '');
+}
+
 /** The text with its colour codes taken out. */
 export function strip(text: string): string {
   return text.replace(ANSI, '');

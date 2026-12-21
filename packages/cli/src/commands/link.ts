@@ -2,7 +2,7 @@ import { relative } from 'node:path';
 import { client, requireCredential, type Environment, type Me } from '../api';
 import { isSiteKey, loadProject, writeSiteKey } from '../config';
 import { CliError, type Context } from '../context';
-import { fileLine, MARK, paint, spinner } from '../ui';
+import { clean, fileLine, MARK, paint, spinner } from '../ui';
 import { sitesWithEnvironments } from '../site';
 
 export interface LinkOptions {
@@ -43,7 +43,7 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
     chosen = await ctx.prompt.select(
       'Which site do you want to link?',
       choices.map((choice) => ({
-        label: `${(choice.name ?? 'Site').padEnd(width)}  ${choice.environment.name}`,
+        label: `${clean(choice.name ?? 'Site').padEnd(width)}  ${clean(choice.environment.name)}`,
         hint: choice.environment.siteKey,
         value: choice,
       })),
@@ -71,6 +71,6 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   await writeSiteKey(project, siteKey);
   ctx.out(fileLine(ctx, project.configPath ? 'UPDATE' : 'CREATE', file));
   ctx.out(
-    `${p.green(MARK.ok)} Linked ${p.bold(chosen.name ?? 'the site')} (${chosen.environment.name}): ${file} has ${siteKey}.`,
+    `${p.green(MARK.ok)} Linked ${p.bold(clean(chosen.name ?? 'the site'))} (${clean(chosen.environment.name)}): ${file} has ${siteKey}.`,
   );
 }

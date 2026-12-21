@@ -1,6 +1,6 @@
 import { client, DEFAULT_ORIGIN, mask, origin, requireCredential, type Me } from '../api';
 import type { Context } from '../context';
-import { MARK, paint } from '../ui';
+import { clean, MARK, paint } from '../ui';
 
 export async function logout(ctx: Context): Promise<void> {
   const p = paint(ctx);
@@ -21,7 +21,9 @@ export async function whoami(ctx: Context): Promise<void> {
   const { principal, organization } = me;
   const p = paint(ctx);
   const label = (text: string) => p.dim(text.padEnd(14));
-  ctx.out(`${label('Organization')}${p.bold(organization.name)} (${organization.plan} plan)`);
+  ctx.out(
+    `${label('Organization')}${p.bold(clean(organization.name))} (${organization.plan} plan)`,
+  );
   if (principal.credential === 'site_token') {
     ctx.out(`${label('Credential')}site token, scope ${principal.scope}, for one site`);
   } else {

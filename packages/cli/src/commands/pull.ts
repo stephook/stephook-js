@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { ApiError, client, enc, requireCredential, type Client } from '../api';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
-import { count, fileLine, MARK, paint, spinner, type Paint, type Spinner } from '../ui';
+import { clean, count, fileLine, MARK, paint, spinner, type Paint, type Spinner } from '../ui';
 import { linkedSite } from '../site';
 
 export const PULL_DIR = '.stephook';
@@ -110,7 +110,7 @@ async function pullWith(
 
   const what = options.drafts ? 'the draft' : `version ${bundle.version}`;
   spin.succeed(
-    `Pulled ${what} of ${p.bold(site.name ?? 'the site')} (${environment.name}): ${count(bundle.journeys.length, 'journey')}, ` +
+    `Pulled ${what} of ${p.bold(clean(site.name ?? 'the site'))} (${clean(environment.name)}): ${count(bundle.journeys.length, 'journey')}, ` +
       `${count(bundle.catalogs.length, 'catalog')}, ${count(bundle.briefs.length, 'brief')}.`,
   );
   const shown = relative(ctx.cwd, file) || file;

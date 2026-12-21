@@ -86,11 +86,14 @@ const run: Run = (command, args, input) =>
     child.stdin.end(input);
   });
 
+/** macOS's own tool, by its full path: a `security` earlier on PATH could be anyone's. */
+const SECURITY = '/usr/bin/security';
+
 /** The macOS keychain, through the `security` tool. */
 export function macKeychain(exec: Run = run): CredentialStore {
   return {
     async get(origin) {
-      const { ok, stdout } = await exec('security', [
+      const { ok, stdout } = await exec(SECURITY, [
         'find-generic-password',
         '-s',
         SERVICE,
@@ -104,7 +107,7 @@ export function macKeychain(exec: Run = run): CredentialStore {
       if (!/^[\w.-]+$/.test(token) || /["\\\n]/.test(origin)) throw new Error('unexpected token');
       // `security -i` reads commands from standard input, so the token is never an argument.
       const { ok } = await exec(
-        'security',
+        SECURITY,
         ['-i'],
         `add-generic-password -U -s ${SERVICE} -a "${origin}" -l "StepHook CLI" -w ${token}\n`,
       );
@@ -112,13 +115,7 @@ export function macKeychain(exec: Run = run): CredentialStore {
       return 'keychain';
     },
     async delete(origin) {
-      const { ok } = await exec('security', [
-        'delete-generic-password',
-        '-s',
-        SERVICE,
-        '-a',
-        origin,
-      ]);
+      const { ok } = await exec(SECURITY, ['delete-generic-password', '-s', SERVICE, '-a', origin]);
       return ok;
     },
   };
