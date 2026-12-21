@@ -556,7 +556,8 @@ export function observeJourney(
           return true;
         }
         const waited = held !== undefined || now - clicked.at > HOLD;
-        if (nextIsUsable(id) || (nextLooks(id) && (waited || nextShows(id)))) {
+        // Something after it was answered: a dialog can open and close between two looks.
+        if (passed || nextIsUsable(id) || (nextLooks(id) && (waited || nextShows(id)))) {
           click = undefined;
           send({ type: 'done', step: id }, 'done', clicked);
           return true;

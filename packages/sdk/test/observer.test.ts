@@ -387,6 +387,31 @@ describe('a confirmation', () => {
     await expect.poll(story).toEqual(['name done', `sure ${status}`, ...rest]);
   });
 
+  // The site opens and closes its dialog faster than the run looks at the page.
+  it.each([
+    ['No', 'declined', ['= declined unknown']],
+    ['Yes', 'approved', []],
+  ])('counts when %s is pressed as soon as the dialog opens', async (answer, status, rest) => {
+    const { page: tab, story } = await open(
+      `<div data-stephook-key="form"><button data-stephook-key="buy">Buy</button></div>
+       <dialog data-stephook-key="sure"><button data-stephook-key="sure-approve">Yes</button>
+       <button data-stephook-key="sure-decline">No</button></dialog>
+       <script>
+         const dialog = document.querySelector('dialog');
+         document.querySelector('[data-stephook-key=buy]').onclick = () => dialog.showModal();
+         dialog.onclick = () => dialog.close();
+       </script>`,
+      journey([{ click: 'buy' }, { confirm: 'sure' }]),
+    );
+    await tab.evaluate((label) => {
+      const press = (text: string) =>
+        [...document.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
+      press('Buy');
+      press(label);
+    }, answer);
+    await expect.poll(story).toEqual(['buy done', `sure ${status}`, ...rest]);
+  });
+
   describe('out of band', () => {
     const away = [
       { fill: 'name', schema: text },
