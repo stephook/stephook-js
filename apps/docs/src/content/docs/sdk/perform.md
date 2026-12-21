@@ -78,7 +78,7 @@ Every run records what drove it. The channel is in every event of the run, such 
 | --------- | ------------------------------------------------------------------------------- |
 | `page`    | Nobody performed it: a person, or an agent that uses the page as a person does. |
 | `webmcp`  | An agent that called the journey's tool.                                        |
-| `url`     | A link. Not built yet.                                                          |
+| `url`     | A [link](/sdk/links/) that filled the page.                                     |
 | `bot`     | Code on the page that called `perform`.                                         |
 | `test`    | A test.                                                                         |
 

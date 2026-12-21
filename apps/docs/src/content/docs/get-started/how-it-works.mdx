@@ -1,0 +1,102 @@
+---
+title: How StepHook works
+description: 'Why agents should use your page as it is, the one journey behind every way in, and who owns which part.'
+draft: true
+sidebar:
+  order: 1
+---
+
+import { Code } from '@astrojs/starlight/components';
+import bookVisit from '../../../samples/book-visit.journey.json?raw';
+
+Every interface will ship a way for agents to use it, and that way will mirror the interface people
+already use. StepHook is built on that bet. An agent doing a task on your site should do it through
+your real page: the same fields, the same buttons, the same confirmations a person sees. Nothing is
+built beside your page for agents only.
+
+StepHook lets your product team decide, without a release, what agents can do on your site, and
+learn where they fail.
+
+## Who owns what
+
+1. **Your developers add markers.** A [marker](/sdk/markers/) is a `data-stephook-key` attribute
+   on an element of your page, like a feature flag's call in your code. Markers and the SDK install
+   are the only parts of StepHook in your code.
+2. **Your product team writes journeys.** A journey is data: the steps a person takes on the page,
+   built on your markers in StepHook. No journey is written in your repository.
+3. **The SDK runs them.** It loads your site's journeys, watches the page, and performs a journey
+   when a link or an agent asks for it. It acts on your real page, so the user sees what happens.
+
+## One journey
+
+A journey lists the steps of one task, each on a marked element. Here is a journey that books a
+visit to a shop:
+
+<Code code={bookVisit} lang="json" title="book-visit" />
+
+There are seven kinds of step: `fill`, `choose`, `click`, `waitFor`, `confirm`, `branch` and
+`read`. There is no step that runs code, so a journey can only do what a person can do on the page.
+See [journeys](/sdk/journeys/).
+
+A journey has one user. It never says whether a person or an agent walks it. At a `confirm`, it
+always stops for the user to press your own button, here the one marked `book-button`.
+
+## One function behind every way in
+
+Whatever the way in, the SDK calls one function, [`perform`](/sdk/perform/). It checks the
+arguments against the journey's schemas, then fills and clicks your marked elements as a person
+would, and stops at every confirmation. No argument skips one.
+
+Your application code never calls `perform`. The ways in do:
+
+- **A [link](/sdk/links/)** works with any agent today. The agent writes a link to the journey's
+  start page with its values after the `#`, such as
+  `/visit#sh.journey=book-visit&sh.service=haircut&sh.visit-date=2027-02-04`. The user opens it,
+  sees your page filled in, and presses your button. A link never gets past the first confirmation.
+- **WebMCP** is experimental. Where the product team turns it on, the SDK offers a journey to
+  agents in the browser as a WebMCP tool. The tool fills and clicks the same page.
+
+An agent finds out which journeys exist from a [brief](/reference/briefs/): a short page of plain
+Markdown on your own domain, which you serve with one route. Tests can call `perform` too, through
+[`@stephook/sdk/testing`](/sdk/testing/).
+
+## One observer
+
+The [observer](/sdk/observer/) follows every run of a journey on the page, whoever acts: a
+person, an agent using the page like a person, a link or a WebMCP tool call. It listens to the
+page and never changes it. Each run ends with a path (`completed`, `declined`, `abandoned` or
+`failed`) and a goal (`met`, `not_met` or `unknown`), tagged with the channel that drove it. See
+[goals and run results](/sdk/goals/).
+
+## Changes without a release
+
+With a site key, the SDK gets everything about your journeys from one signed file that StepHook
+serves: the [site bundle](/sdk/settings/). It holds the journeys, catalogs, briefs and their
+settings. When your product team publishes, your pages pick up the change without a release of
+your app. They can:
+
+- turn a journey on or off, or choose its ways in;
+- change the name and description agents read about its tool;
+- stop one journey, or every journey on the site, with a [kill switch](/security/kill-switches/).
+
+The bundle is data, never code. The SDK checks its signatures before using it. See
+[bundle signing](/security/settings-signing/).
+
+## Learn where agents fail
+
+The SDK raises [events](/sdk/events/) on the page for every step and every run. With a site key,
+it also sends them to StepHook, which shows your product team how each journey does by version
+and where runs fail. StepHook can pass the events on to PostHog or Amplitude. An event never holds
+what a person typed or what the page showed.
+
+Without a site key, nothing leaves the page: the events go only to the handlers you add.
+
+## Next
+
+- [What runs where](/get-started/architecture/): the parts in your page, on your server and in
+  StepHook, and the trust boundary between them.
+- [Journeys, catalogs and briefs](/get-started/concepts/): the model, page by page.
+- [Glossary](/reference/glossary/): the words these pages use.
+- [Browsers and agents](/reference/browsers-and-agents/): where the SDK runs, and how it tells
+  agents from people.
+- [Install the SDK](/get-started/install/).
