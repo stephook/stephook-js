@@ -46,6 +46,17 @@ own button. The SDK doesn't press it.
 | The person               | Approve what a journey asks them to                                             |
 | The agent                | Nothing beyond what the page already allows a visitor                           |
 
-## What this page doesn't cover
+## StepHook's own service
 
-How StepHook's own service is run, and its hosting regions, aren't part of this draft.
+- **Sign-in** is by email address with a password or a passkey, with an optional authenticator app
+  as a second factor.
+- **Roles.** Each member of an organization is an `admin`, an `editor` or a `viewer`. StepHook
+  records who changed each element and journey draft.
+- **Tenants are kept apart** by organization id on every record and query, with the database's
+  row-level security as a second guard.
+- **Encryption.** TLS in transit, and AWS-managed encryption at rest.
+- **Event ingest** keeps a batch only when it comes from one of the site's allowed hosts. It answers
+  every batch the same way, so a page can't learn which site keys exist.
+
+Each organization's data stays in the region it chose. See
+[regions and subprocessors](/security/regions/).

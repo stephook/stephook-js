@@ -31,6 +31,8 @@ for an answer. If your policy blocks the host, the events are lost and the page 
 A site without a build can load the runtime with a script tag from a public npm CDN. Allow that CDN
 in `script-src`, and add the Subresource Integrity hash for the version you pin.
 
-## Planned
+## Briefs
 
-Fetching briefs isn't built yet. This page will list any further hosts when it is.
+Your [brief route](/sdk/serve-briefs/) fetches a brief's text from `cdn.stephook.com` on your
+server, not in the browser, so it needs nothing in your Content Security Policy. If your server
+limits outgoing requests, allow `https://cdn.stephook.com`.

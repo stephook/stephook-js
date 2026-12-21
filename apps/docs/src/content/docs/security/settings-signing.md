@@ -55,3 +55,9 @@ The rest needs nothing from you:
 when `debug` is on and the page itself is on your machine: `localhost`, a name that ends in
 `.localhost`, `127.0.0.1` or `::1`. On any other host it ignores the local bundle, warns once in the
 console, and loads the signed one.
+
+## Planned
+
+The SDK's checks are built and on npm. StepHook's side, which signs each bundle when your team
+publishes, ships with publishing from the dashboard. This page will then say how the signing keys
+are kept and rotated.

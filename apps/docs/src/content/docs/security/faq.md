@@ -1,0 +1,89 @@
+---
+title: Security review FAQ
+description: Short answers to the questions security questionnaires ask most, each with a link to the detail.
+draft: true
+sidebar:
+  order: 7
+---
+
+Short answers for security reviewers. Each one says whether it is built or planned, and links to
+the page with the detail.
+
+## The code on our pages
+
+**Does StepHook run its own code on our pages?** No. The SDK is code you choose: you bundle
+`@stephook/sdk` from npm, or load the one-file build from a public npm CDN with a pinned version and
+a Subresource Integrity hash. StepHook serves only data. See the [security model](/security/model/).
+
+**Can StepHook change what our visitors see?** No. The SDK shows no interface of its own, adds no
+text, and acts only on the elements a journey's steps name with your markers.
+
+**Is the SDK open source?** Yes, under the Apache License 2.0. You can read and build it from its
+[repository](https://github.com/stephook/stephook-js). Packages
+are published from GitHub Actions with npm provenance, and each release has an SBOM.
+
+**What if StepHook's servers were compromised?** An attacker could not send code to your pages,
+because the SDK runs no code from StepHook. To change what a journey does, they would also need
+StepHook's signing keys: the SDK checks two signatures on every bundle with public keys that ship
+inside it. A journey can only fill, choose, click, wait, confirm, branch and read on your marked
+elements, and it always stops for the user at a confirmation. See
+[bundle signing](/security/settings-signing/).
+
+## What agents can do
+
+**Can an agent do more through StepHook than a person can?** No. A journey uses only your visible
+page. There is no step that runs code or calls your APIs.
+
+**Can an agent complete a payment or other change without the user?** No. A journey stops at every
+`confirm` step until the user presses your own control. A [link](/sdk/links/) never gets past the
+first confirmation, and never carries a password, payment details or a one-time code.
+
+**Does StepHook block or trap bots?** No. It estimates whether a visitor is an agent, for results
+only, and never sets traps. Your own firewall stays in charge of who may reach your site.
+
+## Data
+
+**Does StepHook collect what our users type?** No. Events describe where a journey is, never the
+values in it. See [data collected](/security/data/).
+
+**Does the SDK set cookies?** No. It keeps the state of a run in the tab's `sessionStorage` and a
+copy of your bundle in `localStorage`, and sends neither anywhere.
+
+**Does StepHook store IP addresses?** Events are stored without them. The firewall in front of
+event ingest sees the address of each request, to limit how many one address may send.
+
+**How long are events kept?** Raw events are deleted after 90 days. See
+[data collected](/security/data/).
+
+**Where is our data?** In the region your organization chose at sign-up. See
+[regions and subprocessors](/security/regions/).
+
+**Can we use StepHook without sending anything?** Yes. Without a site key, the SDK makes no network
+request at all. See [working offline](/guides/offline/).
+
+## StepHook's service
+
+**How do people sign in to StepHook?** With an email address and a password or a passkey, and
+optionally an authenticator app as a second factor.
+
+**Who in our organization can change journeys?** Members have one of three roles: `admin`,
+`editor` or `viewer`. Viewers can only read. StepHook records who changed each element and each
+journey draft, and when.
+
+**How are tenants kept apart?** Every record carries its organization's id, every query is scoped to
+it, and the database enforces the same rule with row-level security as a second guard.
+
+**Is data encrypted?** Yes, in transit with TLS and at rest with AWS-managed encryption.
+
+**How do we stop everything quickly?** With a kill switch: one journey or the whole site, without a
+release. The SDK already obeys them; switching them from the dashboard comes with publishing. See
+[kill switches](/security/kill-switches/).
+
+## Planned
+
+- Publishing from the dashboard, which signs and serves the bundle, is being built.
+- An audit log you can view, and approvals before a publish.
+
+StepHook has no SOC 2 or ISO 27001 report today.
+
+To report a vulnerability, see [report a vulnerability](/security/report/).

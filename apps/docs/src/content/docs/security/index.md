@@ -16,6 +16,10 @@ page says what is built today and marks what is planned.
 - **Data collected.** What a journey event holds, and what never leaves the page.
 - **Kill switches.** How to stop one journey, or all of them, and what happens when the bundle can't
   be fetched.
+- **Regions and subprocessors.** Where your organization's data is kept, what is global, and which
+  companies process it.
+- **Review FAQ.** Short answers to common security questionnaire items.
+- **Report a vulnerability.** How to tell us about a security problem privately.
 
 Internal runbooks and operating details aren't published. To ask a question this section doesn't
 answer, or to report a vulnerability, follow the policy in

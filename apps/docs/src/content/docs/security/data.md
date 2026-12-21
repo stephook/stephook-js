@@ -56,7 +56,22 @@ kept, and never filled.
   error's message can quote anything, so StepHook receives only its name, such as `TypeError`.
 - **A page's content,** other than what a `read` step returns to the agent that asked for it.
 
+## What StepHook stores
+
+- **Events** are kept in your organization's region, filed by organization, site and day, as the
+  page sent them. StepHook adds when it received them, and the organization and site they belong
+  to. It stores no IP address and no cookie.
+- **Raw events are deleted after 90 days.** The results your team sees are counts built from them
+  by journey, version and step.
+- **Traces of failed runs.** For the newest 200 runs per site that failed, were abandoned, or
+  completed without meeting their goal, StepHook keeps a copy of the run's events for 30 days, so
+  your team can see where it stopped. The copy keeps only named fields: ids, kinds of error, step
+  and argument names, durations and the goal's `report` fields.
+- **Your analytics.** If your organization adds PostHog or Amplitude as a destination, StepHook
+  sends them the same events with your key. Nothing is sent to them otherwise.
+
+A batch from a host that isn't one of your site's allowed hosts is dropped and not stored.
+
 ## Planned
 
-The SDK can send events, but StepHook doesn't store them yet. When it does, this page will say
-what is stored, for how long, and where.
+How long results are kept, and deleting an organization's data on request from the dashboard.
