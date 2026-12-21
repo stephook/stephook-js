@@ -1,5 +1,6 @@
 import type { CredentialStore } from './credentials';
 import type { LiveSpinner, Prompter } from './prompt';
+import type { TelemetrySender } from './telemetry';
 
 /**
  * Everything a command touches outside its own code. The real one is made in `cli.ts`; tests pass
@@ -29,6 +30,8 @@ export interface Context {
   sleep(ms: number): Promise<void>;
   credentials: CredentialStore;
   hostname: string;
+  /** Where anonymous usage telemetry goes. Absent when this build has none, and in tests. */
+  telemetry?: TelemetrySender | undefined;
   /**
    * Runs a program in `cwd` and returns its exit code. It shares the terminal, unless `capture` is
    * set: then its output is collected and returned instead, to show only if it fails.

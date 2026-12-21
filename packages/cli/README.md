@@ -17,6 +17,7 @@ npx stephook brief    # prints a brief as your site serves it
 npx stephook doctor   # what is set up, safe to paste into an issue
 npx stephook whoami
 npx stephook logout
+npx stephook telemetry # whether anonymous usage data is sent; enable or disable
 ```
 
 Journeys are written in the StepHook dashboard, never in your repository, so no command uploads
@@ -25,6 +26,12 @@ one. `pull` is the only command that writes data, and pulled files are never com
 
 The CLI calls StepHook only when a command asks for it. It has no dependencies beyond Node 22.18 or
 later.
+
+The CLI can send anonymous usage data, though this version sends none yet: the command, the names
+of its flags, how long it took and how it ended, and the CLI, Node and OS versions. Never paths,
+code, keys, tokens or flag values. It is off in CI. Turn it off with `npx stephook telemetry
+disable`, `STEPHOOK_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1`. Every field is listed at
+https://docs.stephook.com/cli/telemetry/.
 
 Documentation: https://docs.stephook.com/cli/
 

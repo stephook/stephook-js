@@ -11,8 +11,10 @@ import { login } from './commands/login';
 import { mcp } from './commands/mcp';
 import { pull } from './commands/pull';
 import { register } from './commands/register';
+import { telemetry } from './commands/telemetry';
 import { CliError, type Context } from './context';
 import { DEFINITIONS, GROUPS, type CommandDefinition, type CommandName } from './definitions';
+import { recordCommand } from './telemetry';
 import { closest, MARK, paint, wrap } from './ui';
 
 type Run = (
@@ -57,6 +59,7 @@ const RUN: Record<CommandName, Run> = {
   mcp: (ctx, _values, _positionals, version) => mcp(ctx, version),
   whoami: (ctx) => whoami(ctx),
   logout: (ctx) => logout(ctx),
+  telemetry: (ctx, _values, [action]) => telemetry(ctx, action),
 };
 
 interface Command extends CommandDefinition {
@@ -202,6 +205,25 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
     printError(ctx, `Too many arguments.\nUsage: ${command.usage}`);
     return 2;
   }
+  const started = Date.now();
+  const code = await runCommand(ctx, command, parsed, version);
+  await recordCommand(ctx, {
+    command: name,
+    // Only the names of the flags given, never their values.
+    flags: Object.keys(parsed.values).sort(),
+    durationMs: Date.now() - started,
+    exitCode: code,
+    cliVersion: version,
+  });
+  return code;
+}
+
+async function runCommand(
+  ctx: Context,
+  command: Command,
+  parsed: { values: Record<string, unknown>; positionals: string[] },
+  version: string,
+): Promise<number> {
   try {
     return (await command.run(ctx, parsed.values, parsed.positionals, version)) ?? 0;
   } catch (error) {

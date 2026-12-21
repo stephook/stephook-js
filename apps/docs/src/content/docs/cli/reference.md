@@ -21,20 +21,21 @@ Three things hold for every command:
 
 Every command takes `--help` (`-h`). `stephook --version` prints the version.
 
-| Command                 | What it does                                                  |
-| ----------------------- | ------------------------------------------------------------- |
-| [`init`](#init)         | Install the SDK and write stephook.config.ts.                 |
-| [`login`](#login)       | Sign in or sign up in your browser, and add your first site.  |
-| [`link`](#link)         | Write a site's key into stephook.config.ts.                   |
-| [`pull`](#pull)         | Write the site's published journeys to .stephook/bundle.json. |
-| [`register`](#register) | Report the repository's marker keys to the linked site.       |
-| [`check`](#check)       | Check the pulled journeys against the markers in your code.   |
-| [`dev`](#dev)           | Serve the pulled journeys and briefs on this machine.         |
-| [`brief`](#brief)       | Print a brief as the site serves it, or list the briefs.      |
-| [`doctor`](#doctor)     | Show what is set up, for you or an issue report.              |
-| [`mcp`](#mcp)           | Run a local MCP server for your coding agent.                 |
-| [`whoami`](#whoami)     | Show who the CLI acts as.                                     |
-| [`logout`](#logout)     | Remove the token that login saved on this machine.            |
+| Command                   | What it does                                                  |
+| ------------------------- | ------------------------------------------------------------- |
+| [`init`](#init)           | Install the SDK and write stephook.config.ts.                 |
+| [`login`](#login)         | Sign in or sign up in your browser, and add your first site.  |
+| [`link`](#link)           | Write a site's key into stephook.config.ts.                   |
+| [`pull`](#pull)           | Write the site's published journeys to .stephook/bundle.json. |
+| [`register`](#register)   | Report the repository's marker keys to the linked site.       |
+| [`check`](#check)         | Check the pulled journeys against the markers in your code.   |
+| [`dev`](#dev)             | Serve the pulled journeys and briefs on this machine.         |
+| [`brief`](#brief)         | Print a brief as the site serves it, or list the briefs.      |
+| [`doctor`](#doctor)       | Show what is set up, for you or an issue report.              |
+| [`mcp`](#mcp)             | Run a local MCP server for your coding agent.                 |
+| [`whoami`](#whoami)       | Show who the CLI acts as.                                     |
+| [`telemetry`](#telemetry) | See or change whether the CLI sends anonymous usage data.     |
+| [`logout`](#logout)       | Remove the token that login saved on this machine.            |
 
 ## `init`
 
@@ -210,6 +211,20 @@ stephook whoami
 | ----------------------- | ------- | -------- |
 | Nothing in your project | Nothing | StepHook |
 
+## `telemetry`
+
+The CLI sends anonymous usage data: the command, the names of the flags used, how long it took, how it ended, and the CLI, Node and OS versions. Never paths, code, site keys, tokens or flag values. `status` says whether it is on and why, `disable` turns it off on this machine and `enable` turns it back on. It is off in CI, and `STEPHOOK_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1` turn it off anywhere. See [telemetry](https://docs.stephook.com/cli/telemetry/).
+
+```sh
+stephook telemetry [status|enable|disable]
+```
+
+- `action`: `status` (the default), `enable` or `disable`.
+
+| Reads                                                        | Writes                                                         | Network |
+| ------------------------------------------------------------ | -------------------------------------------------------------- | ------- |
+| Your telemetry choice, in telemetry.json in your home folder | telemetry.json in your home folder, for `enable` and `disable` | Nothing |
+
 ## `logout`
 
 Removes the token that `login` saved on this machine. It leaves `STEPHOOK_TOKEN` alone, because that is set outside the CLI.
@@ -254,7 +269,9 @@ turn a check `off`, under `checks` in `stephook.config.ts`.
 
 ## Environment variables
 
-| Variable           | What it does                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `STEPHOOK_TOKEN`   | A token from the dashboard. It wins over a saved sign-in, and it is how CI signs in.  |
-| `STEPHOOK_API_URL` | Use another StepHook address, such as staging. It must be https, except on localhost. |
+| Variable                      | What it does                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `STEPHOOK_TOKEN`              | A token from the dashboard. It wins over a saved sign-in, and it is how CI signs in.          |
+| `STEPHOOK_API_URL`            | Use another StepHook address, such as staging. It must be https, except on localhost.         |
+| `STEPHOOK_TELEMETRY_DISABLED` | Set to `1` to send no anonymous usage data. In CI, where it is off, set it to `0` to send it. |
+| `DO_NOT_TRACK`                | Set to `1` to send no anonymous usage data, as with `STEPHOOK_TELEMETRY_DISABLED=1`.          |

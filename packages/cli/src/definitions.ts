@@ -256,6 +256,19 @@ export const DEFINITIONS = {
       network: 'StepHook',
     },
   },
+  telemetry: {
+    group: 'Account',
+    summary: 'See or change whether the CLI sends anonymous usage data',
+    usage: 'stephook telemetry [status|enable|disable]',
+    description:
+      'The CLI sends anonymous usage data: the command, the names of the flags used, how long it took, how it ended, and the CLI, Node and OS versions. Never paths, code, site keys, tokens or flag values. `status` says whether it is on and why, `disable` turns it off on this machine and `enable` turns it back on. It is off in CI, and `STEPHOOK_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1` turn it off anywhere. See [telemetry](https://docs.stephook.com/cli/telemetry/).',
+    arguments: [{ name: 'action', description: '`status` (the default), `enable` or `disable`.' }],
+    touches: {
+      reads: 'Your telemetry choice, in telemetry.json in your home folder',
+      writes: 'telemetry.json in your home folder, for `enable` and `disable`',
+      network: 'Nothing',
+    },
+  },
   logout: {
     group: 'Account',
     summary: 'Remove the token that login saved on this machine',
@@ -294,5 +307,15 @@ export const ENVIRONMENT = [
     name: 'STEPHOOK_API_URL',
     description:
       'Use another StepHook address, such as staging. It must be https, except on localhost.',
+  },
+  {
+    name: 'STEPHOOK_TELEMETRY_DISABLED',
+    description:
+      'Set to `1` to send no anonymous usage data. In CI, where it is off, set it to `0` to send it.',
+  },
+  {
+    name: 'DO_NOT_TRACK',
+    description:
+      'Set to `1` to send no anonymous usage data, as with `STEPHOOK_TELEMETRY_DISABLED=1`.',
   },
 ] as const;
