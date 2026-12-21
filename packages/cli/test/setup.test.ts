@@ -46,7 +46,7 @@ describe('stephook init', () => {
     await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
     const result = await h.run('init');
     expect(h.executed).toEqual([]);
-    expect(result.out).toContain('Kept stephook.config.ts.');
+    expect(result.out).toMatch(/KEEP +stephook\.config\.ts/);
     expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain('us1_abc');
   });
 

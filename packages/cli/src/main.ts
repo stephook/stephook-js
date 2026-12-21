@@ -11,8 +11,9 @@ import { login } from './commands/login';
 import { mcp } from './commands/mcp';
 import { pull } from './commands/pull';
 import { register } from './commands/register';
-import { CliError, type Context } from './context';
+import { choose, CliError, type Context } from './context';
 import { DEFINITIONS, type CommandDefinition, type CommandName } from './definitions';
+import { errStyle, inline, style } from './style';
 
 type Run = (
   ctx: Context,
@@ -77,23 +78,107 @@ function flags(command: Command): ParseArgsConfig['options'] {
   );
 }
 
+/** The commands in the order of the work, as help and the menu group them. */
+const GROUPS: [heading: string, names: CommandName[]][] = [
+  ['Set up a project', ['init', 'login', 'link', 'register']],
+  ['Work with journeys', ['pull', 'check', 'dev', 'brief']],
+  ['Help and account', ['doctor', 'mcp', 'whoami', 'logout']],
+];
+
 function help(ctx: Context, version: string) {
-  ctx.out(`stephook ${version}`);
+  ctx.out(`${style.bold('stephook')} ${style.dim(version)}`);
   ctx.out();
-  ctx.out('Usage: stephook <command> [options]');
-  ctx.out();
+  ctx.out(`Usage: ${style.code('stephook <command> [options]')}`);
   const width = Math.max(...Object.keys(COMMANDS).map((name) => name.length));
-  for (const [name, command] of Object.entries(COMMANDS)) {
-    ctx.out(`  ${name.padEnd(width)}  ${command.summary}`);
+  const listed = new Set<string>();
+  for (const [heading, names] of GROUPS) {
+    ctx.out();
+    ctx.out(style.heading(heading));
+    for (const name of names) {
+      listed.add(name);
+      ctx.out(`  ${style.code(name.padEnd(width))}  ${COMMANDS[name]!.summary}`);
+    }
+  }
+  // A command added to `definitions.ts` and not yet to a group still shows.
+  const rest = Object.keys(COMMANDS).filter((name) => !listed.has(name));
+  if (rest.length) {
+    ctx.out();
+    for (const name of rest)
+      ctx.out(`  ${style.code(name.padEnd(width))}  ${COMMANDS[name]!.summary}`);
   }
   ctx.out();
-  ctx.out('Journeys are written in the StepHook dashboard. Nothing here uploads one.');
-  ctx.out('Run `stephook <command> --help` for a command, or see https://docs.stephook.com/cli/.');
+  ctx.out(style.dim('Journeys are written in the StepHook dashboard. Nothing here uploads one.'));
+  ctx.out(
+    inline(
+      `Run \`stephook <command> --help\` for a command, or see ${style.code('https://docs.stephook.com/cli/')}.`,
+    ),
+  );
+}
+
+/** At a terminal, `stephook` on its own offers the commands as a menu. */
+async function menu(ctx: Context, version: string): Promise<string | undefined> {
+  ctx.out(`${style.bold('stephook')} ${style.dim(version)}`);
+  // `mcp` is started by a coding agent, not from a menu.
+  const choices = GROUPS.flatMap(([heading, names]) =>
+    names
+      .filter((name) => name !== 'mcp')
+      .map((name) => ({
+        value: name as string,
+        name: `${name.padEnd(9)} ${style.dim(COMMANDS[name]!.summary)}`,
+        group: heading,
+      })),
+  );
+  choices.push({
+    value: '--help',
+    name: `help      ${style.dim('Every command, and how to get help with each')}`,
+    group: 'Help and account',
+  });
+  return choose(ctx, 'What do you want to do?', choices);
+}
+
+/** The command a mistyped name was most likely meant to be, if one is close. */
+export function closest(name: string): string | undefined {
+  const distance = (a: string, b: string) => {
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let previous = row[0]!;
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const above = row[j]!;
+        row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+        previous = above;
+      }
+    }
+    return row[b.length]!;
+  };
+  const [best] = Object.keys(COMMANDS)
+    .map((candidate) => ({ candidate, d: distance(name, candidate) }))
+    .sort((a, b) => a.d - b.d);
+  return best && best.d <= 2 ? best.candidate : undefined;
+}
+
+/** A failure the person can act on: a red mark on its first line, the rest as written. */
+function fail(ctx: Context, message: string) {
+  const [first = '', ...rest] = message.split('\n');
+  ctx.err(`${errStyle.bad('✖')} ${inline(first, errStyle.code)}`);
+  for (const line of rest) ctx.err(inline(line, errStyle.code));
 }
 
 /** Runs one command line and returns the exit code. */
 export async function main(ctx: Context, argv: string[], version: string): Promise<number> {
-  const [name, ...rest] = argv;
+  let [name, ...rest] = argv;
+  if (!name && ctx.interactive && ctx.prompts) {
+    try {
+      name = await menu(ctx, version);
+    } catch (error) {
+      if (error instanceof CliError) {
+        fail(ctx, error.message);
+        return error.exitCode;
+      }
+      throw error;
+    }
+    rest = [];
+  }
   if (!name || name === '--help' || name === '-h' || name === 'help') {
     help(ctx, version);
     return 0;
@@ -104,7 +189,11 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
   }
   const command = COMMANDS[name];
   if (!command) {
-    ctx.err(`Unknown command: ${name}. Run \`stephook --help\` for the list.`);
+    const meant = closest(name);
+    fail(
+      ctx,
+      `Unknown command: ${name}.${meant ? ` Did you mean \`stephook ${meant}\`?` : ''}\nRun \`stephook --help\` for the list.`,
+    );
     return 2;
   }
   let parsed: { values: Record<string, unknown>; positionals: string[] };
@@ -116,23 +205,34 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
       strict: true,
     });
   } catch (error) {
-    ctx.err(`${(error as Error).message}\nUsage: ${command.usage}`);
+    fail(ctx, `${(error as Error).message}\nUsage: ${errStyle.code(command.usage)}`);
     return 2;
   }
   if (parsed.values.help) {
     ctx.out(`${command.summary}.`);
-    ctx.out(`Usage: ${command.usage}`);
+    ctx.out(`Usage: ${style.code(command.usage)}`);
+    const options = Object.entries(command.options ?? {});
+    if (options.length) {
+      ctx.out();
+      ctx.out(style.heading('Options'));
+      const flag = ([option, { short, value }]: (typeof options)[number]) =>
+        `${short ? `-${short}, ` : '    '}--${option}${value ? ` <${value}>` : ''}`;
+      const width = Math.max(...options.map((each) => flag(each).length));
+      for (const each of options) {
+        ctx.out(`  ${style.code(flag(each).padEnd(width))}  ${each[1].description}`);
+      }
+    }
     return 0;
   }
   if (parsed.positionals.length > (command.positionals ?? 0)) {
-    ctx.err(`Too many arguments.\nUsage: ${command.usage}`);
+    fail(ctx, `Too many arguments.\nUsage: ${errStyle.code(command.usage)}`);
     return 2;
   }
   try {
     return (await command.run(ctx, parsed.values, parsed.positionals, version)) ?? 0;
   } catch (error) {
     if (error instanceof CliError) {
-      ctx.err(describe(error));
+      fail(ctx, describe(error));
       return error.exitCode;
     }
     throw error;

@@ -5,6 +5,7 @@ import { ApiError, client, enc, requireCredential } from '../api';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
 import { linkedSite } from '../site';
+import { mark, style } from '../style';
 
 export const PULL_DIR = '.stephook';
 export const BUNDLE_FILE = 'bundle.json';
@@ -85,9 +86,11 @@ export async function pull(ctx: Context, options: { drafts?: boolean | undefined
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
   const what = options.drafts ? 'the draft' : `version ${bundle.version}`;
   ctx.out(
-    `Pulled ${what} of ${site.name ?? 'the site'} (${environment.name}): ${count(bundle.journeys.length, 'journey')}, ` +
+    `${mark.ok()} Pulled ${what} of ${site.name ?? 'the site'} (${environment.name}): ${count(bundle.journeys.length, 'journey')}, ` +
       `${count(bundle.catalogs.length, 'catalog')}, ${count(bundle.briefs.length, 'brief')}.`,
   );
-  ctx.out(`Wrote ${relative(ctx.cwd, file) || file}.`);
-  if (ignored) ctx.out('Added .stephook/ to .gitignore: pulled files are never committed.');
+  ctx.out(`  Wrote ${style.code(relative(ctx.cwd, file) || file)}.`);
+  if (ignored) {
+    ctx.out(style.dim('  Added .stephook/ to .gitignore: pulled files are never committed.'));
+  }
 }

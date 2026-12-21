@@ -30,7 +30,7 @@ export const DEFINITIONS = {
     summary: 'Install the SDK and write stephook.config.ts',
     usage: 'stephook init',
     description:
-      'Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.',
+      'Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account. At a terminal it asks one thing, your framework, and only when `package.json` names none it knows; in a script it asks nothing. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.',
     touches: {
       reads: 'package.json and the lock file',
       writes: 'stephook.config.ts, and the SDK in your dependencies if it is missing',

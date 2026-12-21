@@ -34,6 +34,7 @@
     "check:package": "publint --strict"
   },
   "devDependencies": {
+    "@inquirer/prompts": "^10.0.1",
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/server": "2.6.0",
     "@stephook/protocol": "workspace:*",

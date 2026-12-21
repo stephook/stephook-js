@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { findConfig } from '../config';
-import { CliError, type Context } from '../context';
+import { choose, CliError, type Context } from '../context';
+import { mark, style } from '../style';
 
 export const SDK = '@stephook/sdk';
 
@@ -86,41 +87,44 @@ export async function init(ctx: Context): Promise<void> {
   if (pkg) {
     const installed = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) };
     if (SDK in installed) {
-      ctx.out(`${SDK} is already in package.json.`);
+      ctx.out(`${mark.ok()} ${SDK} is already in package.json.`);
     } else {
       const pm = packageManager(root);
-      ctx.out(`Installing ${SDK} with ${pm.name}…`);
+      ctx.out(style.dim(`Installing ${SDK} with ${pm.name}…`));
       const code = await ctx.exec(pm.name, [...pm.add, SDK], root);
       if (code !== 0) throw new CliError(`${pm.name} could not install ${SDK}.`);
+      ctx.out(`${mark.ok()} Installed ${SDK}.`);
     }
   }
 
   const existing = findConfig(root);
   if (existing) {
-    ctx.out(`Kept ${relative(root, existing) || existing}.`);
+    ctx.out(`${mark.kept()} ${relative(root, existing) || existing}`);
   } else {
     await writeFile(join(root, 'stephook.config.ts'), CONFIG);
-    ctx.out('Wrote stephook.config.ts.');
+    ctx.out(`${mark.created()} stephook.config.ts (${Buffer.byteLength(CONFIG)} bytes)`);
   }
 
   ctx.out('');
   if (pkg) {
-    const found = framework(pkg);
+    const found = framework(pkg) ?? (await pickFramework(ctx));
     ctx.out(
-      `Start the SDK in ${found ? `${found.where} (${found.name})` : 'the code every page runs'}:`,
+      `${style.bold('Start the SDK')} in ${found ? `${found.where} (${found.name})` : 'the code every page runs'}:`,
     );
     ctx.out('');
-    ctx.out(`  import { stephook } from '${SDK}/browser';`);
-    ctx.out("  stephook.init({ siteKey: 'YOUR_SITE_KEY' });");
+    ctx.out(style.code(`  import { stephook } from '${SDK}/browser';`));
+    ctx.out(style.code("  stephook.init({ siteKey: 'YOUR_SITE_KEY' });"));
     const route = found && briefRoute(found.name);
     ctx.out('');
     if (route) {
-      ctx.out(`Serve your briefs from ${route.file}:`);
+      ctx.out(`${style.bold('Serve your briefs')} from ${route.file}:`);
       ctx.out('');
-      ctx.out(`  import { brief } from '${SDK}/server';`);
-      ctx.out(`  ${route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")}`);
+      ctx.out(style.code(`  import { brief } from '${SDK}/server';`));
+      ctx.out(style.code(`  ${route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")}`));
     } else {
-      ctx.out(`Serve your briefs from a server route with brief() from ${SDK}/server.`);
+      ctx.out(
+        `${style.bold('Serve your briefs')} from a server route with brief() from ${SDK}/server.`,
+      );
     }
   } else {
     ctx.out('No package.json here, so add the script tag to every page instead:');
@@ -133,8 +137,25 @@ export async function init(ctx: Context): Promise<void> {
     ctx.out('Pin VERSION and add its SRI hash: https://docs.stephook.com/get-started/install/');
   }
   ctx.out('');
-  ctx.out('Next:');
-  ctx.out('  npx stephook login      get a free site key');
-  ctx.out('  npx stephook link       write it into stephook.config.ts');
-  ctx.out('  npx stephook register   tell StepHook which data-stephook-key markers you have');
+  ctx.out(style.heading('Next'));
+  ctx.out(`  ${style.code('npx stephook login   ')}   get a free site key`);
+  ctx.out(`  ${style.code('npx stephook link    ')}   write it into stephook.config.ts`);
+  ctx.out(
+    `  ${style.code('npx stephook register')}   tell StepHook which data-stephook-key markers you have`,
+  );
+}
+
+/**
+ * When `package.json` names no framework the docs cover, a person at a terminal picks one, so the
+ * lines below fit their project. Nothing is asked anywhere else: a script or an agent gets the
+ * general lines.
+ */
+async function pickFramework(ctx: Context): Promise<{ name: string; where: string } | undefined> {
+  if (!ctx.interactive || !ctx.prompts) return undefined;
+  const picked = await choose(ctx, 'Which framework does this site use?', [
+    ...FRAMEWORKS.map(([, name, where]) => ({ value: name, name, description: where })),
+    { value: '', name: 'Something else', description: 'the code every page runs' },
+  ]);
+  const found = FRAMEWORKS.find(([, name]) => name === picked);
+  return found ? { name: found[1], where: found[2] } : undefined;
 }

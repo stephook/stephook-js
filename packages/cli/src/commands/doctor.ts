@@ -8,9 +8,14 @@ import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
 import { asLocalBundle } from './dev';
 import { BUNDLE_FILE, PULL_DIR } from './pull';
+import { inline, style } from '../style';
 
 type Status = 'ok' | 'warn' | 'fail';
-const MARK: Record<Status, string> = { ok: '✓', warn: '!', fail: '✗' };
+const MARK: Record<Status, () => string> = {
+  ok: () => style.ok('✓'),
+  warn: () => style.warn('!'),
+  fail: () => style.bad('✗'),
+};
 
 async function versionOf(root: string, name: string): Promise<string | undefined> {
   // Look in this folder and each one above, as Node does.
@@ -183,6 +188,6 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     }
   }
 
-  for (const [status, text] of lines) ctx.out(`${MARK[status]} ${text}`);
+  for (const [status, text] of lines) ctx.out(`${MARK[status]()} ${inline(text)}`);
   return lines.some(([status]) => status === 'fail') ? 1 : 0;
 }

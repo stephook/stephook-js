@@ -1,7 +1,8 @@
 import { relative } from 'node:path';
 import { client, requireCredential, type Environment, type Me } from '../api';
 import { isSiteKey, loadProject, writeSiteKey } from '../config';
-import { CliError, confirm, type Context } from '../context';
+import { choose, CliError, confirm, type Context } from '../context';
+import { cmd, mark, style } from '../style';
 import { sitesWithEnvironments } from '../site';
 
 export interface LinkOptions {
@@ -31,12 +32,18 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   } else if (!ctx.interactive) {
     throw new CliError('You have more than one site. Name one: `stephook link <site key>`.', 2);
   } else {
-    choices.forEach((choice, index) => {
-      const label = `${choice.name ?? 'Site'} (${choice.environment.name})`;
-      ctx.out(`  ${index + 1}. ${label}  ${choice.environment.siteKey}`);
-    });
-    const answer = Number(await ctx.ask(`Which site? (1-${choices.length}) `));
-    chosen = choices[answer - 1];
+    const width = Math.max(
+      ...choices.map((choice) => `${choice.name ?? 'Site'} (${choice.environment.name})`.length),
+    );
+    const key = await choose(
+      ctx,
+      'Which site is this project?',
+      choices.map((choice) => ({
+        value: choice.environment.siteKey,
+        name: `${`${choice.name ?? 'Site'} (${choice.environment.name})`.padEnd(width)}  ${style.dim(choice.environment.siteKey)}`,
+      })),
+    );
+    chosen = choices.find((choice) => choice.environment.siteKey === key);
     if (!chosen) throw new CliError('No site chosen.');
   }
 
@@ -45,7 +52,7 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   const project = await loadProject(ctx.cwd);
   const file = relative(ctx.cwd, project.configPath ?? `${project.root}/stephook.config.ts`);
   if (project.config.siteKey === siteKey) {
-    ctx.out(`Already linked: ${file} has ${siteKey}.`);
+    ctx.out(`${mark.ok()} Already linked: ${style.code(file)} has ${siteKey}.`);
     return;
   }
   if (!options.yes) {
@@ -53,13 +60,14 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
       throw new CliError(`This writes ${siteKey} to ${file}. Pass --yes to allow it.`, 2);
     }
     const what = project.configPath ? `Set siteKey in ${file}` : `Create ${file}`;
-    if (!(await confirm(ctx, `${what} to ${siteKey}?`))) {
+    if (!(await confirm(ctx, `${what} to ${siteKey}?`, Boolean(ctx.prompts)))) {
       ctx.out('Nothing was written.');
       return;
     }
   }
   await writeSiteKey(project, siteKey);
   ctx.out(
-    `Linked ${chosen.name ?? 'the site'} (${chosen.environment.name}): ${file} has ${siteKey}.`,
+    `${mark.ok()} Linked ${style.bold(chosen.name ?? 'the site')} (${chosen.environment.name}): ${style.code(file)} has ${siteKey}.`,
   );
+  ctx.out(style.dim(`  Next: run ${cmd('stephook register')} to send your markers.`));
 }
