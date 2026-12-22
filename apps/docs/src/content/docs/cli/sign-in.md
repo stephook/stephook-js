@@ -22,7 +22,13 @@ asked, as in a script, pass them: `npx stephook login --name "My shop" --host ex
 
 The CLI keeps its token in the system keychain on macOS, and on Linux where `secret-tool` is
 installed. Elsewhere it keeps it in `~/.config/stephook/credentials`, a file only you can read. The
-token lasts 90 days and acts with your role in your organization. The CLI never prints it in full.
+CLI never prints it in full.
+
+The token lasts 30 days. It can read your organization's sites, report markers and save drafts, as
+far as your role allows, and add a site if you are an admin. It can never publish, turn a journey
+off, or change members, tokens, site settings or exports, whatever your role: those are done in the
+dashboard. So approve a sign-in only when you ran `stephook login` yourself, and deny a link or a
+code someone else sent you.
 
 ## Link a site
 
@@ -68,11 +74,12 @@ CI, pull at the start of each run and let the runner throw the file away.
 CI signs in with a site token instead of `login`. An admin makes one in the dashboard, under the
 site's settings, with the scope the job needs:
 
-| Scope      | Lets the job                                               |
-| ---------- | ---------------------------------------------------------- |
-| `read`     | Pull.                                                      |
-| `register` | Pull, and report the markers in your code.                 |
-| `publish`  | All of that, and publish, roll back and turn journeys off. |
+| Scope      | Lets the job                                                 |
+| ---------- | ------------------------------------------------------------ |
+| `read`     | Pull what is published.                                      |
+| `drafts`   | Pull what is published, and the draft, to test it.           |
+| `register` | Pull what is published, and report the markers in your code. |
+| `publish`  | All of that, and publish, roll back and turn journeys off.   |
 
 Store it as a secret named `STEPHOOK_TOKEN`. The CLI uses it over any saved sign-in. A site token
 acts on its own site only, so the job needs no `stephook.config.ts` to pull its production journeys:

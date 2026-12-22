@@ -63,7 +63,7 @@ Keep the dashboard address each save returns. A journey you save starts switched
 
 Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs `npx stephook pull --drafts`, `npx stephook check` and the tests. The pull reads its token from the environment variable `STEPHOOK_TOKEN`, which the job takes from the CI's secrets.
 
-Tell the developer to make a site token with scope `read` in the StepHook dashboard and to save it as the secret `STEPHOOK_TOKEN` themselves. You never see it. Check that `.stephook/` is in `.gitignore`.
+Tell the developer to make a site token with scope `drafts` in the StepHook dashboard and to save it as the secret `STEPHOOK_TOKEN` themselves. You never see it. Check that `.stephook/` is in `.gitignore`.
 
 ## 7. Hand over
 

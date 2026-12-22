@@ -46,11 +46,12 @@ Neither one needs journeys in your code. They are written in StepHook and served
 A token lets your build run `stephook pull` for this site. It can never edit a draft or change
 settings. Choose what it may do when you create it:
 
-| Scope        | What the token may do                 |
-| ------------ | ------------------------------------- |
-| **Read**     | Pull the site's published data.       |
-| **Register** | Read, and report the site's elements. |
-| **Publish**  | Read, report elements, and publish.   |
+| Scope           | What the token may do                                  |
+| --------------- | ------------------------------------------------------ |
+| **Read**        | Pull the site's published data.                        |
+| **Read drafts** | Read, and pull the draft, to test it before a publish. |
+| **Register**    | Read, and report the site's elements.                  |
+| **Publish**     | Read, report elements, and publish.                    |
 
 When you choose **Create token**, the page shows the token once. Copy it into your build's secrets
 before you leave: it cannot be shown again, and nothing in the page can recover it. Never put it

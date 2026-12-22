@@ -34,8 +34,9 @@ StepHook remembers the choice in this browser only, so each of your computers ca
 
 ## Sign out a command line
 
-Each time you run `stephook login`, your organization gets a sign-in for that machine. It lasts 90
-days. Open **Account** and find **Command-line sign-ins** to see yours: the machine's name, when
+Each time you run `stephook login`, your organization gets a sign-in for that machine. It lasts 30
+days. It can read, register elements and save drafts, and it can never publish or change members
+or settings, whatever your role. Open **Account** and find **Command-line sign-ins** to see yours: the machine's name, when
 you signed in and when it was last used. Choose **Sign out** and confirm to end one, for example
 if you lost the machine. It stops working within a minute.
 

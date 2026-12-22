@@ -146,7 +146,7 @@ export interface Me {
         credential: 'site_token';
         tokenId: string;
         siteId: string;
-        scope: 'read' | 'register' | 'publish';
+        scope: 'read' | 'drafts' | 'register' | 'publish';
       };
   permissions: string[];
   organization: { id: string; name: string; plan: string; limits: { sites: number } };
