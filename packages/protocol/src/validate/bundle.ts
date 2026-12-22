@@ -163,6 +163,10 @@ export const bundleSchema = z.strictObject({
     'Names the content, whatever the release.',
   ),
   publishedAt: z.iso.datetime(),
+  expiresAt: described(
+    z.iso.datetime(),
+    'When the bundle stops counting. Every signed bundle has one.',
+  ).optional(),
   allowedHosts: described(z.array(z.string().min(1)), 'The hosts the site runs on.').optional(),
   ingest: described(z.url({ protocol: /^https$/ }), 'Where pages send their events.').optional(),
   journeys: z.array(journeySchema),

@@ -14,6 +14,7 @@ export const emptyBundle = (site: string, rest: Partial<SiteBundle> = {}): SiteB
   version: 1,
   configHash: '0'.repeat(64),
   publishedAt: '2027-01-01T00:00:00Z',
+  expiresAt: '2999-01-01T00:00:00Z',
   // The host that the browser tests serve their pages from.
   allowedHosts: ['shop.example'],
   journeys: [],

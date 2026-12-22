@@ -30,6 +30,7 @@ const bundle = (version: number, rest: Partial<SiteBundle> = {}): SiteBundle => 
   version,
   configHash: 'ab'.repeat(32),
   publishedAt: '2026-12-14T12:00:00Z',
+  expiresAt: '2999-01-01T00:00:00Z',
   allowedHosts: ['shop.example'],
   journeys: [],
   catalogs: [],
@@ -44,13 +45,16 @@ const sign = (file: unknown, keys = current) => signBundle(JSON.stringify(file),
 
 const FLAGS = 'https://cdn.stephook.com/v1/flags.json';
 const fetched = vi.fn<typeof fetch>();
-/** Serves the bundle. The global flag file is not found unless a test serves it. */
+/**
+ * Serves the bundle. The global flag file is not found unless a test serves it: signed when it is
+ * given as what the flag says, as it is when it is given as the text of the file.
+ */
 const serve = (body: unknown, flags?: unknown) =>
   fetched.mockImplementation(async (url) =>
     url === FLAGS
       ? flags === undefined
         ? new Response('', { status: 404 })
-        : new Response(typeof flags === 'string' ? flags : JSON.stringify(flags))
+        : new Response(typeof flags === 'string' ? flags : JSON.stringify(await sign(flags)))
       : new Response(JSON.stringify(body)),
   );
 /** The requests for the bundle, without the one for the global flag. */
@@ -188,6 +192,8 @@ describe('a bundle it rejects', () => {
     ['signed by an unknown key', 'unknown_key', () => sign(bundle(9), stranger)],
     ['for another site', 'wrong_site', () => sign(bundle(9, { site: 'sk_other' }))],
     ['with a lower version', 'rollback', () => sign(bundle(4))],
+    ['past its time', 'rollback', () => sign(bundle(9, { expiresAt: '2026-12-21T00:00:00Z' }))],
+    ['with no time it is signed until', 'rollback', () => sign(omit(bundle(9), 'expiresAt'))],
     ['of the wrong shape', 'bad_shape', () => sign(bundle(9, { killed: 'no' as never }))],
     ['not signed at all', 'bad_shape', async () => bundle(9)],
     [
@@ -691,6 +697,7 @@ describe("StepHook's global flag", () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
     serve(await sign(bundle(1, { ingest: 'https://e.stephook.com/v1/events' })), {
       killed: true,
+      version: 3,
     });
     const it = client();
     const listener = vi.fn();
@@ -699,31 +706,46 @@ describe("StepHook's global flag", () => {
     expect(fetched.mock.calls.map(([url]) => url)).toContain(FLAGS);
     expect(timeout).toHaveBeenCalledWith(1000);
     expect([it.halted(), it.ingest]).toEqual([true, undefined]);
-    expect(localStorage.getItem(FLAG)).toBe('true');
+    expect(localStorage.getItem(FLAG)).toBe('true 3');
     expect(listener).toHaveBeenCalled();
   });
 
   it('lets journeys run once it is off again, and saves that', async () => {
-    localStorage.setItem(FLAG, 'true');
-    serve(await sign(bundle(1)), { killed: false });
+    localStorage.setItem(FLAG, 'true 3');
+    serve(await sign(bundle(1)), { killed: false, version: 4 });
     const it = client();
     expect(it.halted()).toBe(true);
     await it.refresh();
     expect(it.halted()).toBe(false);
-    expect(localStorage.getItem(FLAG)).toBe('false');
+    expect(localStorage.getItem(FLAG)).toBe('false 4');
   });
 
   it.each([
-    ['not found', undefined],
-    ['not JSON', '{'],
-    ['the wrong shape', { killed: 'yes' }],
+    ['not found', async () => undefined],
+    ['not JSON', async () => '{'],
+    ['the wrong shape', async () => ({ killed: 'yes', version: 4 })],
+    ['not signed', async () => JSON.stringify({ killed: false, version: 4 })],
+    [
+      'signed by an unknown key',
+      async () => JSON.stringify(await sign({ killed: false, version: 4 }, stranger)),
+    ],
+    ['older than the one it saw', async () => ({ killed: false, version: 2 })],
+    ['a bundle in its place', async () => bundle(4)],
   ])('when %s, keeps the last answer this browser saw', async (_, flags) => {
-    localStorage.setItem(FLAG, 'true');
-    serve(await sign(bundle(1)), flags);
+    localStorage.setItem(FLAG, 'true 3');
+    serve(await sign(bundle(1)), await flags());
     const it = client();
     await it.refresh();
     expect(it.halted()).toBe(true);
-    expect(localStorage.getItem(FLAG)).toBe('true');
+    expect(localStorage.getItem(FLAG)).toBe('true 3');
+  });
+
+  it('takes the answer an earlier release of the SDK saved, which had no version', async () => {
+    localStorage.setItem(FLAG, 'true');
+    serve(await sign(bundle(1)));
+    const it = client();
+    await it.refresh();
+    expect(it.halted()).toBe(true);
   });
 
   it('when it cannot be read and was never seen, carries on', async () => {
@@ -746,10 +768,43 @@ describe("StepHook's global flag", () => {
 
   it('is not asked for without a site key, nor for a local bundle', async () => {
     vi.stubGlobal('location', { hostname: 'localhost' });
-    serve(bundle(1), { killed: true });
+    serve(bundle(1), { killed: true, version: 1 });
     const it = client({ siteKey: undefined, localUrl: 'http://localhost:4319/bundle.json' });
     await it.refresh();
     expect(fetched.mock.calls.map(([url]) => url)).not.toContain(FLAGS);
     expect(it.halted()).toBe(false);
+  });
+});
+
+describe('a bundle past the time it was signed for', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is not used from the saved copy, so nothing runs until a new one comes', async () => {
+    save(await sign(bundle(3, { expiresAt: '2026-12-21T00:00:00Z', ...killed })));
+    fetched.mockRejectedValue(new TypeError('offline'));
+    const it = client();
+    await it.refresh();
+    expect([it.source, it.get()]).toEqual(['defaults', undefined]);
+  });
+
+  it('stops everything on a page that was left open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T00:00:00Z') });
+    serve(await sign(bundle(1, { expiresAt: '2026-12-29T00:00:00Z' })));
+    const it = client();
+    await it.refresh();
+    expect(it.halted()).toBe(false);
+    vi.setSystemTime(new Date('2026-12-29T00:00:01Z'));
+    expect(it.halted()).toBe(true);
+    serve(await sign(bundle(1, { expiresAt: '2027-01-05T00:00:00Z' })));
+    await it.refresh();
+    expect([it.version, it.halted()]).toEqual([1, false]);
+  });
+
+  it('never applies to a local bundle, which nobody signed', async () => {
+    vi.stubGlobal('location', { hostname: 'localhost' });
+    serve(omit(bundle(1), 'expiresAt'));
+    const it = client({ siteKey: undefined, localUrl: 'http://localhost:4319/bundle.json' });
+    await it.refresh();
+    expect([it.source, it.halted()]).toEqual(['local', false]);
   });
 });

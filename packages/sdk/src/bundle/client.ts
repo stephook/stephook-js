@@ -20,7 +20,10 @@ export type RejectReason =
   | 'unverifiable'
   /** The bundle is for another site. */
   | 'wrong_site'
-  /** Its version is lower than one already applied. */
+  /**
+   * It is older than a page may use: its version is lower than one already applied, or it is past
+   * the time it was signed for, or names no such time.
+   */
   | 'rollback';
 
 export interface BundleOptions {
@@ -76,10 +79,14 @@ const FLAG_TIMEOUT = 1_000;
 const FLAG_KEY = 'stephook:flags';
 
 /**
- * Whether StepHook has stopped everything, when the flag file can't be read (slow, blocked or not
- * valid): the last answer this browser saw, or carry on if it never saw one.
+ * Whether StepHook has stopped everything, when the flag file can't be read (slow, blocked, not
+ * signed by StepHook or older than one already seen): the last answer this browser saw, or carry on
+ * if it never saw one.
  */
 export const unreadableFlag = (saved: boolean | undefined): boolean => saved ?? false;
+
+/** Whether a signed bundle still counts. One without the time counts as past it. */
+const fresh = (bundle: SiteBundle) => Date.parse(bundle.expiresAt!) > Date.now();
 
 /** Whether the bundle stops a journey: it then has no tool and is not observed. */
 export function isStopped(bundle: SiteBundle | undefined, journeyId: string): boolean {
@@ -185,16 +192,25 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     return !signed || bundle.site === siteKey ? bundle : 'wrong_site';
   };
 
-  /** The bundle in a file, fetched or saved, or why it can't be used. */
-  async function open(text: string): Promise<SiteBundle | RejectReason> {
-    if (!signed) return check(parse(text));
+  /** What StepHook signed in a file, or why nobody can say it did. */
+  async function signedIn(text: string): Promise<{ payload: unknown } | RejectReason> {
     try {
       const { verifyBundle } = await import('./verify');
       const result = await verifyBundle(parse(text), publicKeys);
-      return 'rejected' in result ? result.rejected : check(parse(result.payload));
+      return 'rejected' in result ? result.rejected : { payload: parse(result.payload) };
     } catch {
       return 'unverifiable';
     }
+  }
+
+  /** The bundle in a file, fetched or saved, or why it can't be used. */
+  async function open(text: string): Promise<SiteBundle | RejectReason> {
+    if (!signed) return check(parse(text));
+    const file = await signedIn(text);
+    if (typeof file === 'string') return file;
+    const bundle = check(file.payload);
+    // An old bundle is as genuine as today's, so each is signed for a few days only.
+    return typeof bundle === 'string' || fresh(bundle) ? bundle : 'rollback';
   }
 
   let current: SiteBundle | undefined;
@@ -205,8 +221,11 @@ export function createBundleClient(options: BundleOptions): BundleClient {
   let applied: string | undefined;
   let refreshing: Promise<void> | undefined;
 
-  /** Whether StepHook has stopped everything, by its global flag. Only with a signed bundle. */
-  const flag = signed && url ? readSaved(FLAG_KEY) : undefined;
+  /**
+   * Whether StepHook has stopped everything, by its global flag. Only with a signed bundle. Saved
+   * as the answer, then the version of the flag that gave it.
+   */
+  const [flag, flagVersion] = ((signed && url && readSaved(FLAG_KEY)) || '').split(' ');
   const lastFlag = unreadableFlag(flag ? flag === 'true' : undefined);
   let killedAll = lastFlag;
   /** The host check warns once a page. */
@@ -307,13 +326,19 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     tell();
   }
 
-  /** Reads StepHook's global flag, beside the bundle. A flag can only stop, so it is not signed. */
+  /**
+   * Reads StepHook's global flag, beside the bundle. It is signed as a bundle is, and its version
+   * only goes up: a file that anyone else wrote, or an old one, can't lift a stop. A bundle is no
+   * flag, since what it has under `killed` is not a yes or a no.
+   */
   async function loadFlag(): Promise<void> {
-    const read = (parse((await download(`${CDN}/flags.json`, FLAG_TIMEOUT)) ?? '') as Flags)
-      ?.killed;
-    const readable = typeof read === 'boolean';
-    if (readable) write(FLAG_KEY, String(read));
-    const killed = readable ? read : lastFlag;
+    const text = await download(`${CDN}/flags.json`, FLAG_TIMEOUT);
+    const file = text === undefined ? text : await signedIn(text);
+    const flags = (typeof file === 'object' ? file.payload : file) as Flags | undefined;
+    // An answer saved without a version, as earlier releases did, is older than any.
+    const readable = typeof flags?.killed === 'boolean' && flags.version >= (+flagVersion! || 0);
+    if (readable) write(FLAG_KEY, `${flags.killed} ${flags.version}`);
+    const killed = readable ? flags.killed : lastFlag;
     if (killed === killedAll) return;
     killedAll = killed;
     tell();
@@ -329,7 +354,8 @@ export function createBundleClient(options: BundleOptions): BundleClient {
       warned = true;
       console.warn(`[stephook] ${host} is not an allowed host: no journey runs.`);
     }
-    return killedAll || foreign;
+    // A page left open runs nothing once the bundle it holds is past its time.
+    return killedAll || foreign || (signed && !!current && !fresh(current));
   }
 
   return {

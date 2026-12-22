@@ -39,8 +39,12 @@ StepHook can stop every journey on every site at once. The SDK reads a small fil
 `https://cdn.stephook.com/v1/flags.json`, at the same time as your bundle, and waits for it at most
 one second. Your page never waits for it: journeys start as usual and stop if the answer says so.
 
-If the file can't be read (slow, blocked or not valid), the SDK uses the last answer this browser
-saw. If it never saw one, journeys run.
+StepHook signs the file with the keys that sign your bundle, and the file has a version that only
+goes up. A file that someone else wrote can't lift a stop. Neither can an old file that says "carry
+on".
+
+If the file can't be read (slow, blocked, not signed by StepHook, or older than one the browser has
+seen), the SDK uses the last answer this browser saw. If it never saw one, journeys run.
 
 On the page itself, a journey whose markers are missing fails its step, and the SDK raises an event
 for it.
@@ -51,8 +55,12 @@ The page carries on, and the safe side wins:
 
 - **Can't fetch it** (offline, blocked, or too slow). The SDK keeps the last good bundle saved in
   the browser. With none saved, it runs no journey.
-- **Fails a check** (wrong signature, wrong site, or an older release than the one in use). The SDK
-  ignores it and keeps what it has. It raises a `settings_rejected` event with the reason.
+- **Fails a check** (wrong signature, wrong site, an older release than the one in use, or past
+  the time it was signed for). The SDK ignores it and keeps what it has. It raises a
+  `settings_rejected` event with the reason. A bundle past its time has the reason `rollback`, as
+  an older release has.
+- **Past its time.** StepHook signs a bundle for a few days. Once they are over, the SDK stops
+  using it, saved or in use, and runs no journey until a new bundle arrives.
 - **Saved copy not yet checked.** Until the SDK has checked its signatures again, the saved copy can
   only stop journeys. It can't bring one, turn one on or change text.
 

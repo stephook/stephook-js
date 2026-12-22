@@ -349,6 +349,7 @@ export function findBriefCommands(text: string): string[];
 // @public
 export interface Flags {
     killed: boolean;
+    version: number;
 }
 
 // @public (undocumented)
@@ -882,6 +883,7 @@ export interface SiteBundle {
     configHash: string;
     // (undocumented)
     environment: string;
+    expiresAt?: string;
     ingest?: string;
     // (undocumented)
     journeys: JourneyData[];

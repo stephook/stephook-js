@@ -23,9 +23,15 @@ journeys do.
 - The bundle names its site, so a bundle signed for another site is rejected.
 - Each release has a higher number than the last. The SDK rejects a bundle older than the one it
   has. Going back to earlier content is a new release with a higher number.
+- StepHook signs each bundle for a few days (`expiresAt`) and signs it again before they are over.
+  The SDK rejects a bundle past that time, or without one. A browser that has never seen your site
+  can't be given a bundle from months ago in place of today's.
 
 If a bundle fails any check, the page carries on with the last good one saved in the browser. With
-none saved, it runs no journey.
+none saved, it runs no journey. The saved copy counts until its own time is over. Then it runs no
+journey until a new bundle arrives. The same holds for a page that is left open past that time.
+
+The check uses the visitor's clock. On a device whose clock is days ahead, no journey runs.
 
 The saved copy keeps its signatures, and the SDK checks them again on every page. Until it has, the
 saved copy can only stop journeys. It brings no journey, and a script that edits the copy can't

@@ -84,7 +84,10 @@ export type RejectReason = 'bad_shape' |
 'unverifiable' |
 /** The bundle is for another site. */
 'wrong_site' |
-/** Its version is lower than one already applied. */
+/**
+* It is older than a page may use: its version is lower than one already applied, or it is past
+* the time it was signed for, or names no such time.
+*/
 'rollback';
 
 // @public (undocumented)

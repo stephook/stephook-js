@@ -18,6 +18,13 @@ export interface SiteBundle {
   /** Names the content, whatever the release: the same journeys and settings have the same hash. */
   configHash: string;
   publishedAt: string;
+  /**
+   * When the bundle stops counting. StepHook signs each bundle for a few days and signs it again
+   * before they are over, so a copy from long ago can't be served in place of today's. Every bundle
+   * StepHook signs has one, and a page uses no signed bundle without it or past it. A local bundle,
+   * which nobody signed, needs none.
+   */
+  expiresAt?: string;
   /** The hosts the site runs on. */
   allowedHosts?: string[];
   /** Where pages send their events. */
@@ -30,12 +37,18 @@ export interface SiteBundle {
 }
 
 /**
- * StepHook's global flag, served beside every site's bundle as `flags.json`. It can only stop, so it
- * is not signed: a page that can't read it uses the last answer it saw.
+ * StepHook's global flag, served beside every site's bundle as `flags.json`, signed as a bundle is:
+ * the file is a `SignedBundle` whose payload is this. A page that can't read it, or can't check it,
+ * uses the last answer it saw.
  */
 export interface Flags {
   /** Stops every journey on every site. */
   killed: boolean;
+  /**
+   * Goes up each time the flag changes. A page never goes back to a lower one, so an old file that
+   * said "carry on" can't lift a stop the page has seen.
+   */
+  version: number;
 }
 
 /** What is stopped at once, whatever the settings say. */
@@ -67,7 +80,10 @@ export interface Brief {
   journeys: string[];
 }
 
-/** A site bundle as it is served: the exact bytes that were signed, and their signatures. */
+/**
+ * A site bundle as it is served: the exact bytes that were signed, and their signatures. The global
+ * flag is served the same way.
+ */
 export interface SignedBundle {
   /** The bundle's bytes, in base64url. */
   payload: string;

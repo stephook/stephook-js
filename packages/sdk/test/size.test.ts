@@ -50,7 +50,8 @@ describe('the bundle client', () => {
     expect(entry.imports).toEqual([]);
     expect(entry.moduleIds.join()).not.toMatch(/verify|keys/);
     expect(chunks.map((each) => each.name)).toContain('verify');
-    // 2 KB, plus room for the allowedHosts shape check (Dec 2026 security review).
-    expect(size(entry.code)).toBeLessThanOrEqual(2100);
+    // 2 KB, plus room for what the Dec 2026 security review added: the allowedHosts shape check,
+    // the time a bundle is signed for and the signed global flag.
+    expect(size(entry.code)).toBeLessThanOrEqual(2250);
   });
 });

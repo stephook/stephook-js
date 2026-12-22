@@ -95,6 +95,7 @@ describe('validateBundle', () => {
     ['a fractional version', bundle({ version: 1.5 }), '$.version'],
     ['a version in text', bundle({ version: '42' }), '$.version'],
     ['a bad date', bundle({ publishedAt: 'today' }), '$.publishedAt'],
+    ['a bad time to count until', bundle({ expiresAt: 'next week' }), '$.expiresAt'],
     ['a hash that is not one', bundle({ configHash: 'latest' }), '$.configHash'],
     ['an address for events without HTTPS', bundle({ ingest: 'http://e.example/' }), '$.ingest'],
     ['no kill state', omit(bundle(), 'killed'), '$.killed'],

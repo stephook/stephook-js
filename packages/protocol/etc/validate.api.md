@@ -50,6 +50,7 @@ export const bundleSchema: z.ZodObject<{
     allowedHosts: z.ZodOptional<z.ZodArray<z.ZodString>>;
     configHash: z.ZodString;
     environment: z.ZodString;
+    expiresAt: z.ZodOptional<z.ZodISODateTime>;
     ingest: z.ZodOptional<z.ZodURL>;
     publishedAt: z.ZodISODateTime;
     site: z.ZodString;
@@ -11745,11 +11746,11 @@ export type ValidationResult = {
 
 // Warnings were encountered during analysis:
 //
-// dist/validate.d.ts:505:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:514:3 - (ae-forgotten-export) The symbol "Catalog" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:11668:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:11675:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:11686:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:506:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:515:3 - (ae-forgotten-export) The symbol "Catalog" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:11669:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:11676:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:11687:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
 
 // (No @packageDocumentation comment for this package)
 
