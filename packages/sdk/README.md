@@ -98,16 +98,20 @@ createServer(async (incoming, outgoing) => {
 
 - **The slug** is the last part of the path. With `prefix: '/steps'`, only `/steps/<slug>` is a
   brief. Without a prefix, any path of two parts is, and the second is the slug.
-- **The text** comes from `https://cdn.stephook.com/v1/<siteKey>/briefs/<slug>`, and is kept in
-  memory for `ttlSeconds` (60 by default). After that StepHook is asked again with `If-None-Match`.
-  `endpoint` names another place to fetch from, for tests and local development.
-- **If StepHook can't be reached** or answers with an error, the last good copy is served. With no
-  copy, the answer is `502`.
+- **The text** is written from your site's signed bundle,
+  `https://cdn.stephook.com/v1/<siteKey>/bundle.json`. Its signatures are checked as a page checks
+  them, so nobody between StepHook and your server can change what agents read on your domain. The
+  bundle is kept in memory for `ttlSeconds` (60 by default). After that StepHook is asked again
+  with `If-None-Match`. `endpoint` names another place to fetch from, for tests and local
+  development; only an address on your own machine may serve a brief nobody signed.
+- **If StepHook can't be reached**, answers with an error or serves a bundle that fails a check,
+  the last good bundle is used until the time it was signed for is over. With no bundle to use,
+  the answer is `502`.
 - **Answers:** `200` as `text/plain; charset=utf-8` with `Cache-Control`, the `ETag` and
   `X-Content-Type-Options: nosniff`; `304` when the reader's `If-None-Match` matches; `404` for a
   path that is no brief, or a brief that is unknown or switched off; `405` for a method other than
   `GET` and `HEAD`. It never throws.
-- At most 256 briefs are kept, found or not, so made-up addresses can't fill the memory.
+- One bundle is kept for each site key, so made-up addresses can't fill the memory.
 
 ## Privacy
 
