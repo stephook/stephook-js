@@ -33,10 +33,12 @@ const html = (script: string) => `<!doctype html>
 let browser: Browser;
 let script: string;
 let sign: (bundle: unknown) => Promise<string>;
+let signFlag: (flags: unknown) => Promise<string>;
 
 beforeAll(async () => {
   const signer = await createSigner();
   sign = signer.sign;
+  signFlag = signer.signFlag;
   const { output } = await build({
     input: 'page',
     plugins: [
@@ -216,7 +218,7 @@ describe('what stops everything', { timeout: 20_000 }, () => {
 
   it("runs nothing while StepHook's global flag is on, and again once it is off", async () => {
     const { page, cdn, walk, events, ended } = await visit(await sign(published(1)));
-    cdn.flags = await sign({ killed: true, version: 2 });
+    cdn.flags = await signFlag({ killed: true, version: 2 });
     await page.goto(`${ORIGIN}/`);
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('stephook:flags')))
@@ -234,7 +236,7 @@ describe('what stops everything', { timeout: 20_000 }, () => {
     expect(await events()).toEqual([]);
 
     // An old file that said "carry on" lifts nothing, and neither does one nobody signed.
-    cdn.flags = await sign({ killed: false, version: 1 });
+    cdn.flags = await signFlag({ killed: false, version: 1 });
     await page.reload();
     await walk();
     await page.waitForTimeout(300);
@@ -245,7 +247,7 @@ describe('what stops everything', { timeout: 20_000 }, () => {
     await page.waitForTimeout(300);
     expect(await events()).toEqual([]);
 
-    cdn.flags = await sign({ killed: false, version: 3 });
+    cdn.flags = await signFlag({ killed: false, version: 3 });
     await page.reload();
     await walk();
     await expect.poll(ended).toMatchObject([{ journeyId: 'get-quote', path: 'completed' }]);

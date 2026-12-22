@@ -39,9 +39,9 @@ StepHook can stop every journey on every site at once. The SDK reads a small fil
 `https://cdn.stephook.com/v1/flags.json`, at the same time as your bundle, and waits for it at most
 one second. Your page never waits for it: journeys start as usual and stop if the answer says so.
 
-StepHook signs the file with the keys that sign your bundle, and the file has a version that only
-goes up. A file that someone else wrote can't lift a stop. Neither can an old file that says "carry
-on".
+StepHook signs the file as it signs your bundle, with keys kept for this file alone, and the file
+has a version that only goes up. A file that someone else wrote can't lift a stop. Neither can an
+old file that says "carry on".
 
 If the file can't be read (slow, blocked, not signed by StepHook, or older than one the browser has
 seen), the SDK uses the last answer this browser saw. If it never saw one, journeys run.

@@ -14,10 +14,17 @@ const SAVED = `stephook:bundle:${SITE}`;
 let current: BundleSigningKey[];
 let next: BundleSigningKey[];
 let stranger: BundleSigningKey[];
+/** The keys of the global flag, which are not a bundle's. */
+let flagger: BundleSigningKey[];
+let flagKeys: BundlePublicKey[];
 let publicKeys: BundlePublicKey[];
 
 beforeAll(async () => {
-  const [a, b, c] = await Promise.all(['current', 'next', 'stranger'].map(createBundleKeys));
+  const [a, b, c, d] = await Promise.all(
+    ['current', 'next', 'stranger', 'flag'].map(createBundleKeys),
+  );
+  flagger = d!.signingKeys;
+  flagKeys = d!.publicKeys;
   current = a!.signingKeys;
   next = b!.signingKeys;
   stranger = c!.signingKeys;
@@ -54,7 +61,9 @@ const serve = (body: unknown, flags?: unknown) =>
     url === FLAGS
       ? flags === undefined
         ? new Response('', { status: 404 })
-        : new Response(typeof flags === 'string' ? flags : JSON.stringify(await sign(flags)))
+        : new Response(
+            typeof flags === 'string' ? flags : JSON.stringify(await sign(flags, flagger)),
+          )
       : new Response(JSON.stringify(body)),
   );
 /** The requests for the bundle, without the one for the global flag. */
@@ -80,7 +89,7 @@ const save = (file: unknown) => localStorage.setItem(SAVED, JSON.stringify(file)
 
 function client(options: BundleOptions = {}) {
   const onRejected = vi.fn();
-  const made = createBundleClient({ siteKey: SITE, publicKeys, onRejected, ...options });
+  const made = createBundleClient({ siteKey: SITE, publicKeys, flagKeys, onRejected, ...options });
   return Object.assign(made, { onRejected });
 }
 
@@ -190,6 +199,7 @@ describe('a bundle it rejects', () => {
       },
     ],
     ['signed by an unknown key', 'unknown_key', () => sign(bundle(9), stranger)],
+    ["signed by the global flag's key", 'unknown_key', () => sign(bundle(9), flagger)],
     ['for another site', 'wrong_site', () => sign(bundle(9, { site: 'sk_other' }))],
     ['with a lower version', 'rollback', () => sign(bundle(4))],
     ['past its time', 'rollback', () => sign(bundle(9, { expiresAt: '2026-12-21T00:00:00Z' }))],
@@ -728,6 +738,10 @@ describe("StepHook's global flag", () => {
     [
       'signed by an unknown key',
       async () => JSON.stringify(await sign({ killed: false, version: 4 }, stranger)),
+    ],
+    [
+      "signed by a bundle's key",
+      async () => JSON.stringify(await sign({ killed: false, version: 4 })),
     ],
     ['older than the one it saw', async () => ({ killed: false, version: 2 })],
     ['a bundle in its place', async () => bundle(4)],

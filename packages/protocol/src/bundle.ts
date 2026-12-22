@@ -37,9 +37,9 @@ export interface SiteBundle {
 }
 
 /**
- * StepHook's global flag, served beside every site's bundle as `flags.json`, signed as a bundle is:
- * the file is a `SignedBundle` whose payload is this. A page that can't read it, or can't check it,
- * uses the last answer it saw.
+ * StepHook's global flag, served beside every site's bundle as `flags.json`, signed as a bundle is
+ * but with keys of its own: the file is a `SignedBundle` whose payload is this. A page that can't
+ * read it, or can't check it, uses the last answer it saw.
  */
 export interface Flags {
   /** Stops every journey on every site. */

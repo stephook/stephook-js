@@ -35,6 +35,8 @@ export interface BundleOptions {
   localUrl?: string | undefined;
   /** The keys that sign the site's bundle, in place of StepHook's. For tests. */
   publicKeys?: readonly BundlePublicKey[] | undefined;
+  /** The keys that sign StepHook's global flag, in place of StepHook's. For tests. */
+  flagKeys?: readonly BundlePublicKey[] | undefined;
   /** Called once per reason. */
   onRejected?: ((reason: RejectReason) => void) | undefined;
   /** Called with an error that a callback threw. */
@@ -192,11 +194,16 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     return !signed || bundle.site === siteKey ? bundle : 'wrong_site';
   };
 
-  /** What StepHook signed in a file, or why nobody can say it did. */
-  async function signedIn(text: string): Promise<{ payload: unknown } | RejectReason> {
+  /** What StepHook signed in a file, a bundle or the global flag, or why nobody can say it did. */
+  async function signedIn(
+    text: string,
+    flag?: boolean,
+  ): Promise<{ payload: unknown } | RejectReason> {
     try {
-      const { verifyBundle } = await import('./verify');
-      const result = await verifyBundle(parse(text), publicKeys);
+      const { verifyBundle, verifyFlags } = await import('./verify');
+      const result = await (flag
+        ? verifyFlags(parse(text), options.flagKeys)
+        : verifyBundle(parse(text), publicKeys));
       return 'rejected' in result ? result.rejected : { payload: parse(result.payload) };
     } catch {
       return 'unverifiable';
@@ -327,13 +334,13 @@ export function createBundleClient(options: BundleOptions): BundleClient {
   }
 
   /**
-   * Reads StepHook's global flag, beside the bundle. It is signed as a bundle is, and its version
-   * only goes up: a file that anyone else wrote, or an old one, can't lift a stop. A bundle is no
-   * flag, since what it has under `killed` is not a yes or a no.
+   * Reads StepHook's global flag, beside the bundle. It is signed as a bundle is, with keys of its
+   * own, and its version only goes up: a file that anyone else wrote, or an old one, can't lift a
+   * stop.
    */
   async function loadFlag(): Promise<void> {
     const text = await download(`${CDN}/flags.json`, FLAG_TIMEOUT);
-    const file = text === undefined ? text : await signedIn(text);
+    const file = text === undefined ? text : await signedIn(text, true);
     const flags = (typeof file === 'object' ? file.payload : file) as Flags | undefined;
     // An answer saved without a version, as earlier releases did, is older than any.
     const readable = typeof flags?.killed === 'boolean' && flags.version >= (+flagVersion! || 0);

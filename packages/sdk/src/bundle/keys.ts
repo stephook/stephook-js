@@ -12,3 +12,10 @@ export interface BundlePublicKey {
  * bundle is rejected as `unknown_key`, and pages run only what their own code registers.
  */
 export const stephookKeys: readonly BundlePublicKey[] = [];
+
+/**
+ * The keys that sign StepHook's global flag. They are not the bundles' keys: whoever may switch the
+ * flag can sign no bundle with them, and a bundle can't pass as a flag. Empty until the production
+ * keys exist: every flag file is then unreadable, and a page carries on.
+ */
+export const stephookFlagKeys: readonly BundlePublicKey[] = [];

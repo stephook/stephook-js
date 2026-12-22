@@ -1,7 +1,7 @@
 /** Loaded only when a signed bundle arrives, so it and its keys stay out of the core. */
 import type { SignedBundle } from '@stephook/protocol';
 import { fromBase64Url } from './base64url';
-import { stephookKeys, type BundlePublicKey } from './keys';
+import { stephookFlagKeys, stephookKeys, type BundlePublicKey } from './keys';
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -110,3 +110,7 @@ export async function verifyBundle(
   if (!checked) throw new Error('This browser supports none of the algorithms.');
   return { payload: new TextDecoder().decode(message) };
 }
+
+/** Checks StepHook's global flag as a bundle is checked, with the flag's own keys. */
+export const verifyFlags = (file: unknown, keys = stephookFlagKeys): Promise<Verified> =>
+  verifyBundle(file, keys);
