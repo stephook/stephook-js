@@ -39,6 +39,16 @@ change your tools' text, turn off a confirmation or block a later bundle.
 
 Web Crypto needs HTTPS, so on a page without it a bundle is never used.
 
+## Briefs
+
+A [brief](/reference/briefs/) is text that agents read on your own domain, so it gets the same
+protection. The [`brief()` function](/sdk/serve-briefs/) on your server fetches the signed bundle,
+runs the checks above, and writes the brief from it. It serves nothing from a bundle that fails
+one.
+
+A static host that rewrites to StepHook's address can't check a signature. It passes on what
+that address answers.
+
 ## Post-quantum ready
 
 ES256 is secure against today's computers, but a large enough quantum computer could forge its

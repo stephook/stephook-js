@@ -20,9 +20,10 @@ A [brief](/reference/briefs/) is served on your own domain, at a path you choose
 `/steps/book`. A short address on your domain is the point: someone can give it to their agent
 with a request. So a brief is never served from a StepHook address, and never by a redirect.
 
-StepHook holds the text. One function serves it: `brief(request, options)` from
-`@stephook/sdk/server`. It takes a standard `Request` and returns a standard `Response`, so it
-works in any framework that has them. Add one route and you are done.
+One function serves it: `brief(request, options)` from `@stephook/sdk/server`. It fetches your
+site's signed bundle from StepHook, checks its signatures as a page does, and writes the brief from
+it. It takes a standard `Request` and returns a standard `Response`, so it works in any framework
+that has them and has Web Crypto. Add one route and you are done.
 
 ## Add the route
 
@@ -36,8 +37,8 @@ Put the route where your briefs should be. With the folder names below, they are
 
 <Code code={remix} lang="ts" title="Remix or React Router: app/routes/steps.$slug.ts" />
 
-The route fetches your published briefs from StepHook. To use it while you develop, before anything
-is published, see [try it before you publish](#try-it-before-you-publish).
+The route writes your published briefs. To use it while you develop, before anything is published,
+see [try it before you publish](#try-it-before-you-publish).
 
 In Hono, a worker, or anywhere your own code picks the route, pass the prefix:
 
@@ -87,8 +88,10 @@ On Amazon S3 behind CloudFront, add `cdn.stephook.com` as a second origin and a 
 changes the path from `/steps/<slug>` to `/v1/<site key>/briefs/<slug>`. S3 on its own can only
 redirect, so it needs CloudFront in front of it.
 
-A rewrite serves whatever StepHook has. It keeps no copy of its own, so while StepHook can't be
-reached, the brief can't be read.
+A rewrite serves whatever StepHook's address answers. It keeps no copy of its own, so while StepHook
+can't be reached, the brief can't be read. It also checks no signature: your host passes the text
+on as it gets it. The `brief()` function does check, so prefer it wherever your host can run a
+function, such as an edge function.
 
 ## Options
 
@@ -96,8 +99,8 @@ reached, the brief can't be read.
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `siteKey`    | Your site's key, such as `us1_abc123`: the one `link` wrote into `stephook.config.ts`. Needed.                |
 | `prefix`     | The path your briefs are under, such as `/steps`. Without it, the last part of any two-part path is the slug. |
-| `ttlSeconds` | How long a brief is served before StepHook is asked again. Defaults to 60.                                    |
-| `endpoint`   | Where briefs are fetched from. For tests, and for [trying briefs locally](#try-it-before-you-publish).        |
+| `ttlSeconds` | How long the bundle is kept before StepHook is asked again. Defaults to 60.                                   |
+| `endpoint`   | Where the bundle is fetched from. For tests, and for [trying briefs locally](#try-it-before-you-publish).     |
 
 ## What it answers
 
@@ -107,17 +110,26 @@ reached, the brief can't be read.
 | `304`  | The reader's `If-None-Match` names the copy it would get.                      |
 | `404`  | The path is no brief, or the brief is unknown or switched off.                 |
 | `405`  | The method is not `GET` or `HEAD`.                                             |
-| `502`  | StepHook can't be reached and there is no copy to serve.                       |
+| `502`  | There is no bundle it can use: StepHook can't be reached and there is no copy. |
 
-- **It keeps each brief in memory** for a minute, then asks StepHook again with the `ETag` it has.
-- **If StepHook can't be reached,** it serves the last copy it got. A server that has just started
-  has no copy, and answers `502` until StepHook is back.
-- **A brief that is switched off stops being served** the next time StepHook is asked, within a
-  minute. The copy from before is dropped.
+- **It serves only what StepHook signed.** It checks the bundle's signatures with the keys inside
+  the SDK, that the bundle is for your site key, that it is not past the time it was signed for,
+  and that it is no older than the one it has. See [Bundle signing](/security/settings-signing/).
+  A bundle that fails a check is ignored.
+- **It keeps the bundle in memory** for a minute, then asks StepHook again with the `ETag` it has.
+  One bundle holds all your briefs.
+- **If StepHook can't be reached,** or serves a bundle that fails a check, it writes from the last
+  good bundle until that bundle's time is over. A server that has just started has no copy, and
+  answers `502` until StepHook is back.
+- **A brief stops being served** the next time StepHook is asked, within a minute, once it is
+  removed or every journey it names is stopped or switched off. A journey that is stopped is left
+  out of a brief that names others.
+- **Its links go to the host the request came to** when that is one of your site's allowed hosts,
+  and to the first allowed host otherwise.
 - **The text is served as plain text,** with `X-Content-Type-Options: nosniff`, so a browser shows
   it and never runs it.
-- It reads only the path of the request. It sends StepHook your site key and the slug, and nothing
-  about who asked.
+- It reads only the address of the request. It sends StepHook your site key, and nothing about who
+  asked or which brief.
 
 ## Keep it open to agents
 
@@ -147,8 +159,9 @@ open the link it writes. The CLI's [`brief`](/cli/dev/#print-a-brief) command pr
 text.
 
 To try your own route as well, point it at the CLI while you develop, with the `endpoint` option.
-The function then fetches briefs from your pulled file instead of from StepHook. If you give the
-CLI another port with `--port`, use it in the endpoint too.
+The function then serves briefs as the CLI writes them from your pulled file. Nobody signed that
+file, so the function takes a brief's text only from an address on your own machine. If you give
+the CLI another port with `--port`, use it in the endpoint too.
 
 <Code code={local} lang="ts" title="Next.js: app/steps/[slug]/route.ts" />
 

@@ -33,6 +33,6 @@ in `script-src`, and add the Subresource Integrity hash for the version you pin.
 
 ## Briefs
 
-Your [brief route](/sdk/serve-briefs/) fetches a brief's text from `cdn.stephook.com` on your
+Your [brief route](/sdk/serve-briefs/) fetches your site's bundle from `cdn.stephook.com` on your
 server, not in the browser, so it needs nothing in your Content Security Policy. If your server
 limits outgoing requests, allow `https://cdn.stephook.com`.

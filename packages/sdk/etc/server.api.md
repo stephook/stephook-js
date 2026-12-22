@@ -11,6 +11,8 @@ export function brief(request: Request, options: BriefOptions): Promise<Response
 export interface BriefOptions {
     endpoint?: string;
     prefix?: string;
+    // Warning: (ae-forgotten-export) The symbol "BundlePublicKey" needs to be exported by the entry point server.d.ts
+    publicKeys?: readonly BundlePublicKey[];
     siteKey: string;
     ttlSeconds?: number;
 }
