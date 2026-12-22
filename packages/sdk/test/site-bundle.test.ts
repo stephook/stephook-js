@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+import { createSign } from 'node:crypto';
 import type { JourneySettings, SignedBundle, SiteBundle } from '@stephook/protocol';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBundleClient, isStopped, unreadableFlag, type BundleOptions } from '../src/bundle';
@@ -280,6 +282,29 @@ describe('signatures', () => {
     expect(await verifyBundle(file, publicKeys)).toEqual({
       payload: JSON.stringify(bundle(1)),
     });
+  });
+
+  // The contract with whoever signs: AWS KMS and OpenSSL write an ECDSA signature in DER, and Web
+  // Crypto takes only the two numbers side by side. The publisher converts before it writes a file.
+  it('takes ES256 as the 64 bytes r || s, and refuses the same signature in DER', async () => {
+    const es256 = current.filter(({ alg }) => alg === 'ES256');
+    const keys = publicKeys.filter(({ alg }) => alg === 'ES256');
+    const text = JSON.stringify(bundle(1));
+    const pkcs8 = await crypto.subtle.exportKey('pkcs8', es256[0]!.privateKey);
+    const der = createSign('SHA256')
+      .update(text)
+      .sign({ key: Buffer.from(pkcs8), format: 'der', type: 'pkcs8', dsaEncoding: 'der' });
+    const raw = createSign('SHA256')
+      .update(text)
+      .sign({ key: Buffer.from(pkcs8), format: 'der', type: 'pkcs8', dsaEncoding: 'ieee-p1363' });
+    const file = await signBundle(text, es256);
+    const withSig = (sig: Buffer) => ({
+      ...file,
+      signatures: [{ ...file.signatures[0]!, sig: sig.toString('base64url') }],
+    });
+    expect(raw).toHaveLength(64);
+    expect(await verifyBundle(withSig(raw), keys)).toEqual({ payload: text });
+    expect(await verifyBundle(withSig(der), keys)).toEqual({ rejected: 'bad_signature' });
   });
 
   it('will not sign with no key or an unknown algorithm', async () => {

@@ -36,6 +36,12 @@ package to npm and creates a GitHub release for each, with the changelog entry a
 
 ## Publishing
 
+Before anything is published, `scripts/check-keys.mjs` fetches the global flag StepHook serves and
+checks it with the keys in the SDK that is about to go out. If StepHook signs the flag and the SDK
+can't check it, the release stops: the SDK would be published without an error and use nothing
+StepHook serves. Set the repository variable `STEPHOOK_CANARY_SITE` to a site key of StepHook's own
+to check that site's bundle the same way. While StepHook signs nothing, the check passes.
+
 Publishing runs in GitHub Actions through
 [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), with no stored npm token.
 

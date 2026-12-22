@@ -97,6 +97,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
+          # A site key of StepHook's own, whose bundle `scripts/check-keys.mjs` checks before publishing.
+          STEPHOOK_CANARY_SITE: ${{ vars.STEPHOOK_CANARY_SITE }}
       # One CycloneDX software bill of materials per published package, attached to its release.
       - name: Attach an SBOM to each release
         if: steps.changesets.outputs.published == 'true'

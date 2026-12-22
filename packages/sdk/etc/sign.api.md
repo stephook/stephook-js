@@ -24,6 +24,13 @@ export interface BundleSigningKey {
     privateKey: CryptoKey;
 }
 
+// @public (undocumented)
+export interface BundleVerifier {
+    isSupported?(): Promise<boolean>;
+    // Warning: (ae-forgotten-export) The symbol "Bytes" needs to be exported by the entry point sign.d.ts
+    verify(key: Bytes, signature: Bytes, message: Bytes): Promise<boolean>;
+}
+
 // @public
 export function createBundleKeys(kid: string): Promise<{
     publicKeys: BundlePublicKey[];
@@ -32,6 +39,19 @@ export function createBundleKeys(kid: string): Promise<{
 
 // @public
 export function signBundle(text: string, keys: readonly BundleSigningKey[]): Promise<SignedBundle>;
+
+// @public (undocumented)
+export type Verified = {
+    payload: string;
+} | {
+    rejected: 'bad_shape' | 'missing_alg' | 'unknown_key' | 'bad_signature';
+};
+
+// @public
+export function verifyBundle(file: unknown, keys?: readonly BundlePublicKey[], verifiers?: Readonly<Record<string, BundleVerifier>>): Promise<Verified>;
+
+// @public
+export const verifyFlags: (file: unknown, keys?: readonly BundlePublicKey[]) => Promise<Verified>;
 
 // (No @packageDocumentation comment for this package)
 

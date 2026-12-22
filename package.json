@@ -23,7 +23,7 @@
     "check:packages": "pnpm -r --if-present check:package && pnpm -r --if-present check:api && pnpm -r --if-present check:size",
     "update:api": "pnpm -r --if-present update:api",
     "changeset": "changeset",
-    "release": "turbo run build && changeset publish"
+    "release": "turbo run build && node scripts/check-keys.mjs && changeset publish"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",

@@ -1,12 +1,13 @@
 /**
- * Signs site bundles, for tests and tools. Not for pages: StepHook signs what it publishes. Needs
- * a runtime with native ML-DSA, such as Node 24.7 or later.
+ * Signs site bundles and checks them as a page does, for tests and tools. Not for pages: StepHook
+ * signs what it publishes. Needs a runtime with native ML-DSA, such as Node 24.7 or later.
  */
 import type { SignedBundle } from '@stephook/protocol';
 import { toBase64Url } from './base64url';
 import type { BundlePublicKey } from './keys';
 
 export type { BundlePublicKey } from './keys';
+export { verifyBundle, verifyFlags, type BundleVerifier, type Verified } from './verify';
 
 export interface BundleSigningKey {
   alg: string;
