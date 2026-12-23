@@ -74,6 +74,7 @@ describe('stephook link with no account', () => {
       const result = await h.run('link', ...args);
       expect(result.code).not.toBe(0);
       expect(result.err).toContain('Not signed in.');
+      if (args.length === 0) expect(result.err).toContain("this machine's name");
       expect(api.requests).toEqual([]);
     }
   });
@@ -142,6 +143,14 @@ describe('stephook claim', () => {
     expect(result.err).toContain('claim link on another site');
   });
 
+  it('refuses a claim link with no readable end', async () => {
+    const { api, h } = await unclaimed();
+    api.claimExpiresAt = 'soon';
+    const result = await h.run('claim');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('does not understand');
+  });
+
   it('says there is nothing to claim in any other project', async () => {
     const h = await harness(new FakeStepHook());
     h.credentials.tokens.set(ORIGIN, 'shu_user');
@@ -185,6 +194,32 @@ describe('the end of an unclaimed site', () => {
     const result = await h.run('whoami');
     expect(result.err).toContain('If someone claimed the site, run `stephook login`');
     expect(result.err).toContain('StepHook has deleted it');
+  });
+
+  it('keeps the token when StepHook refuses it once and then takes it', async () => {
+    const { api, h } = await unclaimed();
+    execFileSync('git', ['init', '-q'], { cwd: h.cwd });
+    await writeFile(join(h.cwd, 'index.html'), '<input data-stephook-key="day" />\n');
+    for (const command of ['register', 'whoami', 'claim']) {
+      api.refuseSetup = 1;
+      const result = await h.run(command);
+      expect(result.code, result.err).toBe(0);
+      expect(h.credentials.tokens.has(`${ORIGIN}#us1_free1`)).toBe(true);
+    }
+    expect(api.elements.get('site_1')).toEqual([{ key: 'day', inLastReport: true }]);
+  });
+
+  it('keeps the token when the second answer does not settle it', async () => {
+    const { api, h } = await unclaimed();
+    const real = api.fetch;
+    let calls = 0;
+    api.refuseSetup = 1;
+    h.ctx.fetch = async (...args) =>
+      ++calls === 2 ? new Response('Bad gateway', { status: 502 }) : real(...args);
+    const result = await h.run('whoami');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('The token is kept');
+    expect((await h.run('whoami')).code).toBe(0);
   });
 
   it("drops the token only on the API's own answer, not a proxy's", async () => {

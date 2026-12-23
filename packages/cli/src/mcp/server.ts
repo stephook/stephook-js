@@ -373,7 +373,7 @@ export function createServer(ctx: Context, version: string): McpServer {
       if (key && project.config.siteKey === key) return text(`Already linked to ${key}.`);
 
       const question = unclaimed
-        ? 'Make a StepHook site without an account, and write its key to stephook.config.ts? Someone on your team claims it within 72 hours, or it is deleted.'
+        ? 'Make a StepHook site without an account, and write its key to stephook.config.ts? Someone on your team claims it within 72 hours, or it is deleted. This sends StepHook the names of the project folder and this machine.'
         : `Write the site key ${key} to stephook.config.ts?`;
       let agreed = confirmed === true;
       const view = answered(extra, 'link');

@@ -14,6 +14,8 @@ import { clean } from './ui';
 /** The longest name and machine name StepHook takes. */
 const NAME_MAX = 80;
 
+const NOT_UNDERSTOOD = 'StepHook sent an answer the CLI does not understand. Update `stephook`.';
+
 const TOKEN = /^shp_[\w-]+$/;
 
 /** Where a site's setup token is kept: in the CLI's own store, beside the sign-in and apart from it. */
@@ -111,7 +113,7 @@ export async function makeUnclaimedSite(
     !TOKEN.test(token) ||
     Number.isNaN(expiresAt.getTime())
   ) {
-    throw new CliError('StepHook sent an answer the CLI does not understand. Update `stephook`.');
+    throw new CliError(NOT_UNDERSTOOD);
   }
   await save(ctx, siteKey, token, expiresAt);
   const given = typeof made.site?.name === 'string' ? clean(made.site.name) : '';
@@ -149,9 +151,11 @@ export async function claimLink(ctx: Context, project: Project): Promise<ClaimLi
   if (!URL.canParse(answer.url) || new URL(answer.url).origin !== origin(ctx)) {
     throw new CliError(`StepHook sent a claim link on another site: ${clean(String(answer.url))}`);
   }
+  const linkExpiresAt = new Date(answer.expiresAt);
+  if (Number.isNaN(linkExpiresAt.getTime())) throw new CliError(NOT_UNDERSTOOD);
   return {
     url: new URL(answer.url).href,
-    linkExpiresAt: new Date(answer.expiresAt),
+    linkExpiresAt,
     siteExpiresAt: cred.expiresAt,
   };
 }

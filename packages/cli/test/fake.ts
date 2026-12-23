@@ -42,6 +42,9 @@ export class FakeStepHook {
   unclaimedStatus = 201;
   setupExpiresAt = new Date(Date.now() + 72 * 3_600_000).toISOString();
   claimOrigin: string | undefined;
+  claimExpiresAt: string | undefined;
+  /** Refuses this many calls that carry a setup token, as when its record can't be read yet. */
+  refuseSetup = 0;
   elements = new Map<string, { key: string; inLastReport: boolean }[]>();
   /** Draft documents by `<siteId>/<kind>/<id>`, with their revision. */
   drafts = new Map<string, { body: unknown; revision: number; origin: string }>();
@@ -124,7 +127,7 @@ export class FakeStepHook {
         expiresAt: this.setupExpiresAt,
       });
     }
-    if (this.revoked.has(token ?? '')) {
+    if (this.revoked.has(token ?? '') || (setup && this.refuseSetup-- > 0)) {
       return this.json(401, { code: 'unauthenticated', message: 'Sign in' });
     }
     if (token !== 'shu_user' && !this.sites.some((s) => s.id === siteToken)) {
@@ -188,7 +191,7 @@ export class FakeStepHook {
       if (!setup) return this.json(403, { code: 'forbidden', message: 'Only an unclaimed site' });
       return this.json(201, {
         url: `${this.claimOrigin ?? url.origin}/claim/one-time-code`,
-        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+        expiresAt: this.claimExpiresAt ?? new Date(Date.now() + 3_600_000).toISOString(),
       });
     }
     if (rest === '/environments') {

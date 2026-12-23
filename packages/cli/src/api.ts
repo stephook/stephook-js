@@ -90,15 +90,37 @@ export interface Client {
   ): Promise<T>;
 }
 
+/** How long to wait before asking again whether a setup token has really ended. */
+const RECHECK_MS = 2_000;
+
+interface Answer {
+  ok: boolean;
+  status: number;
+  body: unknown;
+}
+
+/**
+ * Whether an answer says that the setup token has ended. A claim ends the token and removes the
+ * holding organization `/me` reads. StepHook may remember the token for a minute after, and then
+ * `/me` is what says it is gone. Only the API's own answer counts, not a proxy's.
+ */
+function saysEnded(answer: Answer, path: string): boolean {
+  const code = (answer.body as { code?: string } | undefined)?.code;
+  return (
+    (answer.status === 401 && code === 'unauthenticated') ||
+    (answer.status === 404 && code === 'not_found' && path === '/me')
+  );
+}
+
 /** Calls `/api/v1` with a bearer token, or with none for the one route that takes no caller. */
 export function client(ctx: Context, cred?: Credential): Client {
   const base = `${origin(ctx)}/api/v1`;
-  const call = async <T>(
+  const request = async (
     method: string,
     path: string,
     body?: unknown,
     extra: Record<string, string> = {},
-  ): Promise<T> => {
+  ): Promise<Answer> => {
     let response: Response;
     try {
       response = await ctx.fetch(`${base}${path}`, {
@@ -121,20 +143,42 @@ export function client(ctx: Context, cred?: Credential): Client {
     } catch {
       parsed = undefined;
     }
-    if (response.ok) return parsed as T;
-    const error = (parsed ?? {}) as { code?: string; message?: string; issues?: ApiIssue[] };
-    // A claim ends the setup token and removes the holding organization `/me` reads. StepHook may
-    // remember the token for a minute after, and then `/me` is what says it is gone. Only the API's
-    // own answer counts: a proxy's must not cost the only token there is.
-    const ended =
-      (response.status === 401 && error.code === 'unauthenticated') ||
-      (response.status === 404 && error.code === 'not_found' && path === '/me');
-    if (cred?.from === 'setup' && ended) {
-      await forgetSetup(ctx, cred);
-      const signedIn = (await ctx.credentials.get(origin(ctx))) !== undefined;
-      throw new ApiError(response.status, SETUP_ENDED, endedMessage(cred, signedIn));
+    return { ok: response.ok, status: response.status, body: parsed };
+  };
+  const call = async <T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    extra?: Record<string, string>,
+  ): Promise<T> => {
+    let answer = await request(method, path, body, extra);
+    if (cred?.from === 'setup' && saysEnded(answer, path)) {
+      // This is the only copy of the token, and without it nobody can claim the site. So before its
+      // time is up, one refusal is not enough to drop it: ask again after a pause.
+      let ended = true;
+      if (cred.expiresAt.getTime() > Date.now()) {
+        await ctx.sleep(RECHECK_MS);
+        const again = await request('GET', '/me');
+        ended = saysEnded(again, '/me');
+        // The token works after all. The refused call did nothing, so it can be sent again.
+        if (again.ok) answer = path === '/me' ? again : await request(method, path, body, extra);
+      }
+      if (ended) {
+        await forgetSetup(ctx, cred);
+        const signedIn = (await ctx.credentials.get(origin(ctx))) !== undefined;
+        throw new ApiError(answer.status, SETUP_ENDED, endedMessage(cred, signedIn));
+      }
+      if (saysEnded(answer, path)) {
+        throw new ApiError(
+          answer.status,
+          'setup_refused',
+          `StepHook refused the setup token of the site ${cred.siteKey}, and could not say that it has ended. The token is kept. Run the command again in a minute.`,
+        );
+      }
     }
-    if (response.status === 401 && cred && cred.from !== 'setup') {
+    if (answer.ok) return answer.body as T;
+    const error = (answer.body ?? {}) as { code?: string; message?: string; issues?: ApiIssue[] };
+    if (answer.status === 401 && cred && cred.from !== 'setup') {
       throw new ApiError(
         401,
         error.code ?? 'unauthorized',
@@ -144,9 +188,9 @@ export function client(ctx: Context, cred?: Credential): Client {
       );
     }
     throw new ApiError(
-      response.status,
-      error.code ?? `http_${response.status}`,
-      clean(error.message ?? `StepHook answered ${response.status}.`),
+      answer.status,
+      error.code ?? `http_${answer.status}`,
+      clean(error.message ?? `StepHook answered ${answer.status}.`),
       Array.isArray(error.issues) ? error.issues : [],
     );
   };

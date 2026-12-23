@@ -27,7 +27,7 @@ async function start(ctx: Context, project: Project, options: LinkOptions): Prom
     const unclaimed = await ctx.prompt.select('You are not signed in. How do you want to start?', [
       {
         label: 'Start without an account',
-        hint: `makes a site to claim within 72 hours, and writes its key to ${file}`,
+        hint: `makes a site to claim within 72 hours, and writes its key to ${file}. Sends StepHook this folder's name and this machine's name`,
         value: true,
       },
       { label: 'Sign in or sign up', hint: 'opens your browser', value: false },
@@ -38,7 +38,7 @@ async function start(ctx: Context, project: Project, options: LinkOptions): Prom
     }
   } else if (!options.yes) {
     throw new CliError(
-      `Not signed in. Pass --yes to start without an account: it makes a site that a person claims within 72 hours, and writes its key to ${file}. Or run \`stephook login\` first.`,
+      `Not signed in. Pass --yes to start without an account: it makes a site that a person claims within 72 hours, and writes its key to ${file}. It sends StepHook this folder's name and this machine's name. Or run \`stephook login\` first.`,
       2,
     );
   }
