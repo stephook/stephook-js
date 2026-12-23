@@ -27,6 +27,10 @@ export class FakeStepHook {
   requests: Recorded[] = [];
   sites: FakeSite[] = [];
   role: 'admin' | 'editor' | 'viewer' = 'admin';
+  /** The scope of every `shs_` site token. */
+  scope: 'read' | 'drafts' | 'register' | 'publish' = 'register';
+  /** What publish, rollback and kill answer: a status and a body. */
+  released: { status: number; body: unknown } = { status: 200, body: undefined };
   /** What `/auth/device/token` answers, in turn, before it approves. */
   pending: string[] = ['authorization_pending'];
   deviceName: string | undefined;
@@ -123,7 +127,7 @@ export class FakeStepHook {
               tokenId: 't1',
               organizationId: 'org_1',
               siteId: siteToken,
-              scope: 'register',
+              scope: this.scope,
               role: 'viewer',
             }
           : { credential: 'user_token', userId: 'u1', organizationId: 'org_1', role: this.role },
@@ -163,6 +167,9 @@ export class FakeStepHook {
           allowedHosts: [],
         })),
       });
+    }
+    if (/^\/environments\/[^/]+\/(publish|rollback|kill)$/.test(rest) && method === 'POST') {
+      return this.json(this.released.status, this.released.body);
     }
     const bundle = /^\/environments\/([^/]+)\/bundle$/.exec(rest);
     if (bundle && method === 'GET') {

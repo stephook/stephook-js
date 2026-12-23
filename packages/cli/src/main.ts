@@ -11,6 +11,7 @@ import { login } from './commands/login';
 import { mcp } from './commands/mcp';
 import { pull } from './commands/pull';
 import { register } from './commands/register';
+import { kill, publish, rollback } from './commands/release';
 import { telemetry } from './commands/telemetry';
 import { CliError, type Context } from './context';
 import { DEFINITIONS, GROUPS, type CommandDefinition, type CommandName } from './definitions';
@@ -53,6 +54,20 @@ const RUN: Record<CommandName, Run> = {
       file: values.file as string | undefined,
       host: values.host as string | undefined,
       llms: values.llms === true,
+    }),
+  publish: (ctx, values) =>
+    publish(ctx, {
+      note: values.note as string | undefined,
+      yes: values.yes as boolean | undefined,
+    }),
+  rollback: (ctx, values, [version]) =>
+    rollback(ctx, { version, yes: values.yes as boolean | undefined }),
+  kill: (ctx, values, [journey]) =>
+    kill(ctx, {
+      journey,
+      site: values.site as boolean | undefined,
+      undo: values.undo as boolean | undefined,
+      yes: values.yes as boolean | undefined,
     }),
   doctor: (ctx, values, _positionals, version) =>
     doctor(ctx, version, values.url as string | undefined),
@@ -155,7 +170,8 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
       name = await ctx.prompt.select(
         'What do you want to do?',
         Object.entries(COMMANDS)
-          .filter(([each]) => each !== 'mcp')
+          // Not `mcp`, which an agent starts, nor the two that need to be told what to act on.
+          .filter(([each]) => !['mcp', 'rollback', 'kill'].includes(each))
           .map(([each, command]) => ({
             label: each.padEnd(width),
             hint: command.summary,

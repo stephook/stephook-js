@@ -15,6 +15,9 @@ npx stephook check    # fails when a live journey uses a marker your code lacks
 npx stephook dev      # serves the pulled journeys and briefs on localhost
 npx stephook brief    # prints a brief as your site serves it
 npx stephook doctor   # what is set up, safe to paste into an issue
+npx stephook publish  # publishes the draft written in the dashboard
+npx stephook rollback # <version>: makes an earlier version live again
+npx stephook kill     # <journey id> or --site: switches it off; --undo switches it back on
 npx stephook whoami
 npx stephook logout
 npx stephook telemetry # whether anonymous usage data is sent; enable or disable
@@ -22,7 +25,8 @@ npx stephook telemetry # whether anonymous usage data is sent; enable or disable
 
 Journeys are written in the StepHook dashboard, never in your repository, so no command uploads
 one. `pull` is the only command that writes data, and pulled files are never committed. In CI, set
-`STEPHOOK_TOKEN` to a site token from the dashboard.
+`STEPHOOK_TOKEN` to a site token from the dashboard. `publish`, `rollback` and `kill` need one with the
+scope `publish`.
 
 The CLI calls StepHook only when a command asks for it. It has no dependencies beyond Node 22.18 or
 later.

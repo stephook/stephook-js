@@ -31,6 +31,9 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 | [`check`](#check)         | Check the pulled journeys against the markers in your code.   |
 | [`dev`](#dev)             | Serve the pulled journeys and briefs on this machine.         |
 | [`brief`](#brief)         | Print a brief as the site serves it, or list the briefs.      |
+| [`publish`](#publish)     | Publish the site's draft.                                     |
+| [`rollback`](#rollback)   | Make an earlier version live again.                           |
+| [`kill`](#kill)           | Switch a journey or the whole site off, or back on.           |
 | [`doctor`](#doctor)       | Show what is set up, for you or an issue report.              |
 | [`mcp`](#mcp)             | Run a local MCP server for your coding agent.                 |
 | [`whoami`](#whoami)       | Show who the CLI acts as.                                     |
@@ -170,6 +173,61 @@ stephook brief [slug] [--file <path>] [--host <host>] [--llms]
 | Reads                 | Writes  | Network |
 | --------------------- | ------- | ------- |
 | .stephook/bundle.json | Nothing | None    |
+
+## `publish`
+
+Publishes the draft written in the dashboard, and prints the new version and what changed. When the draft breaks a rule, it names each document and step, and publishes nothing. It needs a site token with the scope `publish` in `STEPHOOK_TOKEN`.
+
+```sh
+stephook publish [--note <text>] [--yes]
+```
+
+| Flag          | Takes    | What it does                                   |
+| ------------- | -------- | ---------------------------------------------- |
+| `--note`      | `<text>` | What changed and why, for the release history. |
+| `--yes`, `-y` | No value | Publish without asking, for scripts.           |
+
+| Reads              | Writes                  | Network  |
+| ------------------ | ----------------------- | -------- |
+| stephook.config.ts | Nothing on this machine | StepHook |
+
+## `rollback`
+
+Makes a new release with the content of an earlier version. The draft stays as it is, and what is switched off stays off. It needs a site token with the scope `publish` in `STEPHOOK_TOKEN`.
+
+```sh
+stephook rollback <version> [--yes]
+```
+
+- `version`: The number of the version to make live.
+
+| Flag          | Takes    | What it does                           |
+| ------------- | -------- | -------------------------------------- |
+| `--yes`, `-y` | No value | Roll back without asking, for scripts. |
+
+| Reads              | Writes                  | Network  |
+| ------------------ | ----------------------- | -------- |
+| stephook.config.ts | Nothing on this machine | StepHook |
+
+## `kill`
+
+Switches one journey, or the whole site, off within about a minute, without publishing the draft. It stays off until `--undo` switches it back on. It needs a site token with the scope `publish` in `STEPHOOK_TOKEN`.
+
+```sh
+stephook kill [journey id] [--site] [--undo] [--yes]
+```
+
+- `journey id`: The journey to switch.
+
+| Flag          | Takes    | What it does                                  |
+| ------------- | -------- | --------------------------------------------- |
+| `--site`      | No value | Switch the whole site instead of one journey. |
+| `--undo`      | No value | Switch it back on.                            |
+| `--yes`, `-y` | No value | Do it without asking, for scripts.            |
+
+| Reads              | Writes                  | Network  |
+| ------------------ | ----------------------- | -------- |
+| stephook.config.ts | Nothing on this machine | StepHook |
 
 ## `doctor`
 

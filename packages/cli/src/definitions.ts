@@ -14,7 +14,7 @@ export interface OptionDefinition {
 }
 
 /** The headings `stephook --help` lists the commands under, in order. */
-export const GROUPS = ['Set up', 'Work locally', 'Account', 'Coding agents'] as const;
+export const GROUPS = ['Set up', 'Work locally', 'Go live', 'Account', 'Coding agents'] as const;
 
 export interface CommandDefinition {
   /** Which heading of `stephook --help` the command is listed under. */
@@ -209,6 +209,75 @@ export const DEFINITIONS = {
       reads: '.stephook/bundle.json',
       writes: 'Nothing',
       network: 'None',
+    },
+  },
+  publish: {
+    group: 'Go live',
+    summary: "Publish the site's draft",
+    usage: 'stephook publish [--note <text>] [--yes]',
+    description:
+      'Publishes the draft written in the dashboard, and prints the new version and what changed. When the draft breaks a rule, it names each document and step, and publishes nothing. It needs a site token with the scope `publish` in `STEPHOOK_TOKEN`.',
+    options: {
+      note: {
+        type: 'string',
+        value: 'text',
+        description: 'What changed and why, for the release history.',
+      },
+      yes: {
+        type: 'boolean',
+        short: 'y',
+        description: 'Publish without asking, for scripts.',
+      },
+    },
+    touches: {
+      reads: 'stephook.config.ts',
+      writes: 'Nothing on this machine',
+      network: 'StepHook',
+    },
+  },
+  rollback: {
+    group: 'Go live',
+    summary: 'Make an earlier version live again',
+    usage: 'stephook rollback <version> [--yes]',
+    description:
+      'Makes a new release with the content of an earlier version. The draft stays as it is, and what is switched off stays off. It needs a site token with the scope `publish` in `STEPHOOK_TOKEN`.',
+    arguments: [{ name: 'version', description: 'The number of the version to make live.' }],
+    options: {
+      yes: {
+        type: 'boolean',
+        short: 'y',
+        description: 'Roll back without asking, for scripts.',
+      },
+    },
+    touches: {
+      reads: 'stephook.config.ts',
+      writes: 'Nothing on this machine',
+      network: 'StepHook',
+    },
+  },
+  kill: {
+    group: 'Go live',
+    summary: 'Switch a journey or the whole site off, or back on',
+    usage: 'stephook kill [journey id] [--site] [--undo] [--yes]',
+    description:
+      'Switches one journey, or the whole site, off within about a minute, without publishing the draft. It stays off until `--undo` switches it back on. It needs a site token with the scope `publish` in `STEPHOOK_TOKEN`.',
+    arguments: [{ name: 'journey id', description: 'The journey to switch.' }],
+    options: {
+      site: {
+        type: 'boolean',
+        description: 'Switch the whole site instead of one journey.',
+      },
+      undo: { type: 'boolean', description: 'Switch it back on.' },
+      yes: {
+        type: 'boolean',
+        short: 'y',
+        description: 'Do it without asking, for scripts.',
+      },
+    },
+    touches: {
+      reads: 'stephook.config.ts',
+      writes: 'Nothing on this machine',
+      network: 'StepHook',
     },
   },
   doctor: {

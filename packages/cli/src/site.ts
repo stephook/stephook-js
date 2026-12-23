@@ -31,8 +31,8 @@ export async function sitesWithEnvironments(
  * The site and environment a command acts on: the one whose site key is in the config, or, with a
  * site token and no key in the config, that token's site in `production`.
  */
-export async function linkedSite(api: Client, project: Project): Promise<Linked> {
-  const me = await api.get<Me>('/me');
+export async function linkedSite(api: Client, project: Project, who?: Me): Promise<Linked> {
+  const me = who ?? (await api.get<Me>('/me'));
   const siteKey = project.config.siteKey;
   const all = await sitesWithEnvironments(api, me);
   if (!siteKey) {
