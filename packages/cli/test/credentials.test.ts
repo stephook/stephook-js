@@ -38,6 +38,30 @@ describe('credentials', () => {
     }
   });
 
+  // On a Mac, and in CI's macOS job: the real `security` tool and the real keychain.
+  it.runIf(process.platform === 'darwin')(
+    'keeps a sign-in and a setup token apart in the macOS keychain',
+    async () => {
+      const keychain = macKeychain();
+      const at = `https://cli-test-${process.pid}.example`;
+      const site = `${at}#us1_0123456789abcdef`;
+      const token = `shp_a-b_c.${Math.floor(Date.now() / 1000)}`;
+      try {
+        expect(await keychain.set(at, 'shu_1')).toBe('keychain');
+        await keychain.set(site, 'shp_old.1');
+        await keychain.set(site, token);
+        expect(await keychain.get(at)).toBe('shu_1');
+        expect(await keychain.get(site)).toBe(token);
+        expect(await keychain.delete(site)).toBe(true);
+        expect(await keychain.get(site)).toBeUndefined();
+        expect(await keychain.get(at)).toBe('shu_1');
+      } finally {
+        await keychain.delete(site);
+        await keychain.delete(at);
+      }
+    },
+  );
+
   it('falls back to the file when the keychain refuses', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'stephook-cred-'));
     const file = fileStore(join(dir, 'credentials'));
