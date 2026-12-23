@@ -16,6 +16,11 @@ export const JOURNEY_FORMAT_PAGE = fileURLToPath(
   new URL('../src/content/docs/reference/journey-format.md', import.meta.url),
 );
 
+/** The page written from the intent list. */
+export const INTENTS_PAGE = fileURLToPath(
+  new URL('../src/content/docs/reference/intents.md', import.meta.url),
+);
+
 /** The CLI's command definitions (built), and the reference page written from them. */
 export const CLI_REFERENCE = new URL('../../../packages/cli/dist/reference.js', import.meta.url)
   .href;

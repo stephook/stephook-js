@@ -1,0 +1,27 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default />
+{/* Shown and named where analytics is on (src/lib/analytics). */}
+<button type="button" hidden data-analytics-switch></button>
+
+<script>
+  import { startAnalytics } from '../lib/analytics';
+
+  startAnalytics().catch(() => undefined);
+</script>
+
+<style>
+  button {
+    margin-top: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sl-color-gray-3);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+</style>

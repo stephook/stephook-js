@@ -5,7 +5,16 @@ import type { JourneyData } from '../journey';
 import { agentClasses } from '../event';
 import { linkShapes, type Settings } from '../settings';
 import { stepId, walkSteps } from '../walk';
-import type { ValidationError } from './rules';
+import {
+  codeOf,
+  pathOf,
+  problem,
+  reportTo,
+  valueAt,
+  within,
+  type ValidationCode,
+  type ValidationError,
+} from './error';
 import {
   journeySchema,
   KEY,
@@ -61,43 +70,35 @@ function checkTargeting(
   },
   context: z.core.$RefinementCtx,
 ) {
+  const fail = (path: (string | number)[], code: ValidationCode, message: string) =>
+    context.addIssue({ code: 'custom', path, message, params: { code } });
   set.experiment?.variants.forEach((id, index, all) => {
     const path = ['experiment', 'variants', index];
-    if (all.indexOf(id) !== index) {
-      context.addIssue({ code: 'custom', path, message: `"${id}" is in the experiment twice` });
-    }
+    if (all.indexOf(id) !== index) fail(path, 'duplicate', `"${id}" is in the experiment twice`);
     if (!Object.hasOwn(set.variants ?? {}, id)) {
-      context.addIssue({
-        code: 'custom',
-        path,
-        message: `The journey's settings have no variant "${id}"`,
-      });
+      fail(path, 'unknown_reference', `The journey's settings have no variant "${id}"`);
     }
   });
   const ids = new Set<string>();
   set.targeting?.forEach((rule, index) => {
     const path = ['targeting', index];
     if (ids.has(rule.id)) {
-      context.addIssue({
-        code: 'custom',
-        path: [...path, 'id'],
-        message: `Another rule has the id "${rule.id}"`,
-      });
+      fail([...path, 'id'], 'duplicate', `Another rule has the id "${rule.id}"`);
     }
     ids.add(rule.id);
     if (rule.name !== undefined && rule.agent !== 'signed' && rule.agent !== 'declared') {
-      context.addIssue({
-        code: 'custom',
-        path: [...path, 'name'],
-        message: 'Only a signed or declared agent has a name to match',
-      });
+      fail(
+        [...path, 'name'],
+        'invalid_value',
+        'Only a signed or declared agent has a name to match',
+      );
     }
     if (rule.variant !== undefined && !Object.hasOwn(set.variants ?? {}, rule.variant)) {
-      context.addIssue({
-        code: 'custom',
-        path: [...path, 'variant'],
-        message: `The journey's settings have no variant "${rule.variant}"`,
-      });
+      fail(
+        [...path, 'variant'],
+        'unknown_reference',
+        `The journey's settings have no variant "${rule.variant}"`,
+      );
     }
   });
 }
@@ -224,58 +225,49 @@ export type BundleValidation =
     }
   | { ok: false; errors: ValidationError[] };
 
-const at = (path: readonly PropertyKey[]) =>
-  path.reduce<string>((out, key) => {
-    if (typeof key === 'number') return `${out}[${key}]`;
-    const part = String(key);
-    return out + (/^[A-Za-z_$][\w$-]*$/.test(part) ? `.${part}` : `[${JSON.stringify(part)}]`);
-  }, '$');
-
 /** What to use instead of a field that settings no longer have. */
 const removedFields: Record<string, string> = {
   toolName: 'Settings have no `toolName`: use `tool.name`.',
   text: 'Settings change no text but `tool.name` and `tool.description`.',
 };
 
-function explain(issue: z.core.$ZodIssue): ValidationError {
-  const path = at(issue.path);
+function explain(issue: z.core.$ZodIssue, root: unknown): ValidationError {
+  const at = pathOf(issue);
+  const say = (message: string) => problem(at, codeOf(issue, root), message);
   const [first, , , third, fourth] = issue.path;
   if (issue.code === 'unrecognized_keys') {
     const inJourneySettings = first === 'settings' && issue.path.length === 3;
     const known = inJourneySettings ? issue.keys.map((key) => removedFields[key]) : [];
     if (known.length > 0 && known.every((message) => message !== undefined)) {
-      return { path, message: known.join(' ') };
+      return say(known.join(' '));
     }
     if (first === 'settings' && issue.path.length === 1 && issue.keys.includes('paused')) {
-      return { path, message: 'Settings have no `paused`: use `killed.site`.' };
+      return say('Settings have no `paused`: use `killed.site`.');
     }
-    return { path, message: `Unknown field: ${issue.keys.map((key) => `"${key}"`).join(', ')}.` };
+    return say(`Unknown field: ${issue.keys.map((key) => `"${key}"`).join(', ')}.`);
   }
   if (issue.code === 'invalid_key') {
-    return { path, message: 'Use lowercase letters, numbers and hyphens, starting with a letter.' };
+    return say('Use lowercase letters, numbers and hyphens, starting with a letter.');
   }
   if (first === 'settings' && third === 'tool' && fourth === 'name') {
-    return {
-      path,
-      message: 'Use up to 64 letters, numbers and underscores, starting with a letter.',
-    };
+    return say('Use up to 64 letters, numbers and underscores, starting with a letter.');
   }
   // Worded as the journey validator words it, so `check` and the MCP tools say the same thing.
-  if (issue.code === 'invalid_type' && /received undefined$/.test(issue.message)) {
-    const field = issue.path.at(-1);
-    if (typeof field === 'string') return { path, message: `Missing "${field}".` };
+  const field = at.at(-1);
+  if (typeof field === 'string' && valueAt(root, at) === undefined) {
+    return say(`Missing "${field}".`);
   }
-  if (issue.path.at(-1) === 'version') return { path, message: 'Use a positive whole number.' };
-  if (issue.path.at(-1) === 'configHash') {
-    return { path, message: 'Use the 64 lowercase hexadecimal characters of a SHA-256 hash.' };
+  if (field === 'version') return say('Use a positive whole number.');
+  if (field === 'configHash') {
+    return say('Use the 64 lowercase hexadecimal characters of a SHA-256 hash.');
   }
   if (issue.code === 'too_big' && issue.origin === 'string') {
-    return { path, message: `Use at most ${String(issue.maximum)} characters.` };
+    return say(`Use at most ${String(issue.maximum)} characters.`);
   }
   if (issue.code === 'too_small' && issue.origin === 'string') {
-    return { path, message: 'Use a string of text.' };
+    return say('Use a string of text.');
   }
-  return { path, message: `${issue.message}.` };
+  return say(`${issue.message}.`);
 }
 
 export type CatalogValidation =
@@ -285,7 +277,7 @@ export type CatalogValidation =
 export function validateCatalog(value: unknown): CatalogValidation {
   const result = catalogSchema.safeParse(value);
   if (result.success) return { ok: true, catalog: result.data };
-  return { ok: false, errors: result.error.issues.map(explain) };
+  return { ok: false, errors: result.error.issues.map((issue) => explain(issue, value)) };
 }
 
 /** The first of each value that appears twice. */
@@ -302,33 +294,33 @@ function repeats<T>(items: readonly T[], key: (item: T) => string) {
 
 function checkSettings(settings: Settings, journeys: ReadonlyMap<string, JourneyData>) {
   const warnings: ValidationError[] = [];
+  const warn = reportTo(warnings);
   for (const [id, set] of Object.entries(settings.journeys)) {
     const journey = journeys.get(id);
     if (!journey) {
-      warnings.push({
-        path: at(['settings', 'journeys', id]),
-        message: `No journey has the id "${id}".`,
-      });
+      warn(['settings', 'journeys', id], 'unknown_reference', `No journey has the id "${id}".`);
       continue;
     }
     const expose = set.expose ?? journey.expose ?? [];
     const name = set.tool?.name ?? journey.tool?.name;
     const description = set.tool?.description ?? journey.tool?.description;
     if (expose.length > 0 && (name === undefined || description === undefined)) {
-      warnings.push({
-        path: at(['settings', 'journeys', id]),
-        message: `The journey "${id}" is exposed, but neither it nor settings give its tool a ${name === undefined ? 'name' : 'description'}, so it is not offered to agents.`,
-      });
+      warn(
+        ['settings', 'journeys', id],
+        'needs_tool',
+        `The journey "${id}" is exposed, but neither it nor settings give its tool a ${name === undefined ? 'name' : 'description'}, so it is not offered to agents.`,
+      );
     }
     const confirms = new Set(
       [...walkSteps(journey.steps)].filter((step) => step.confirm !== undefined).map(stepId),
     );
     for (const step of Object.keys(set.confirm ?? {})) {
       if (confirms.has(step)) continue;
-      warnings.push({
-        path: at(['settings', 'journeys', id, 'confirm', step]),
-        message: `The journey "${id}" has no confirm step with the id "${step}".`,
-      });
+      warn(
+        ['settings', 'journeys', id, 'confirm', step],
+        'unknown_reference',
+        `The journey "${id}" has no confirm step with the id "${step}".`,
+      );
     }
   }
   return warnings;
@@ -344,16 +336,18 @@ const own = <T>(record: Record<string, T> | undefined, key: string): T | undefin
 
 function checkConfirmLevels(settings: Settings, journeys: ReadonlyMap<string, JourneyData>) {
   const errors: ValidationError[] = [];
+  const fail = reportTo(errors);
   for (const [id, set] of Object.entries(settings.journeys)) {
     const journey = journeys.get(id);
     if (!journey) continue;
     for (const step of walkSteps(journey.steps)) {
       if (step.confirm === undefined || (step.level ?? 'ask') === 'ask') continue;
       if (own(set.confirm, stepId(step))?.required !== false) continue;
-      errors.push({
-        path: at(['settings', 'journeys', id, 'confirm', stepId(step)]),
-        message: `The confirm step "${stepId(step)}" of "${id}" is ${step.level === 'passkey' ? 'a passkey' : 'an out-of-band approval'}, which only the account holder can pass. Settings can't make it optional.`,
-      });
+      fail(
+        ['settings', 'journeys', id, 'confirm', stepId(step)],
+        'confirm_level',
+        `The confirm step "${stepId(step)}" of "${id}" is ${step.level === 'passkey' ? 'a passkey' : 'an out-of-band approval'}, which only the account holder can pass. Settings can't make it optional.`,
+      );
     }
   }
   return errors;
@@ -372,18 +366,17 @@ export function validateBundle(
   },
 ): BundleValidation {
   const errors: ValidationError[] = [];
+  const fail = reportTo(errors);
   const warnings: ValidationError[] = [];
+  const warn = reportTo(warnings);
   const journeys = (value as { journeys?: unknown } | null)?.journeys;
   // Each journey is checked by the journey validator, whose messages say more than the schema's.
   const shape = bundleSchema.extend({ journeys: z.array(z.unknown()) }).safeParse(value);
-  if (!shape.success) errors.push(...shape.error.issues.map(explain));
+  if (!shape.success) errors.push(...shape.error.issues.map((issue) => explain(issue, value)));
   if (Array.isArray(journeys)) {
     journeys.forEach((journey, index) => {
       const result = validateJourney(journey);
-      const inBundle = ({ path, message }: ValidationError) => ({
-        path: `$.journeys[${index}]${path.slice(1)}`,
-        message,
-      });
+      const inBundle = (each: ValidationError) => within(['journeys', index], each);
       errors.push(...(result.errors ?? []).map(inBundle));
       warnings.push(...(result.warnings ?? []).map(inBundle));
     });
@@ -393,23 +386,24 @@ export function validateBundle(
   const bundle = value as SiteBundle;
   const byId = new Map(bundle.journeys.map((journey) => [journey.id, journey]));
   for (const { index, id } of repeats(bundle.journeys, ({ id }) => id)) {
-    errors.push({ path: `$.journeys[${index}].id`, message: `Two journeys have the id "${id}".` });
+    fail(['journeys', index, 'id'], 'duplicate', `Two journeys have the id "${id}".`);
   }
   for (const { index, id } of repeats(bundle.catalogs, ({ id }) => id)) {
-    errors.push({ path: `$.catalogs[${index}].id`, message: `Two catalogs have the id "${id}".` });
+    fail(['catalogs', index, 'id'], 'duplicate', `Two catalogs have the id "${id}".`);
   }
   for (const { index, id } of repeats(bundle.briefs, ({ slug }) => slug)) {
-    errors.push({ path: `$.briefs[${index}].slug`, message: `Two briefs have the slug "${id}".` });
+    fail(['briefs', index, 'slug'], 'duplicate', `Two briefs have the slug "${id}".`);
   }
   const catalogIds = new Set(bundle.catalogs.map(({ id }) => id));
   bundle.journeys.forEach((journey, index) => {
     for (const step of walkSteps(journey.steps)) {
       if (step.choose === undefined || step.from === undefined) continue;
       if (catalogIds.has(step.from)) continue;
-      errors.push({
-        path: `$.journeys[${index}]`,
-        message: `The step "${stepId(step)}" takes its ids from the catalog "${step.from}", and no catalog has that id.`,
-      });
+      fail(
+        ['journeys', index],
+        'unknown_reference',
+        `The step "${stepId(step)}" takes its ids from the catalog "${step.from}", and no catalog has that id.`,
+      );
     }
   });
   // A brief is checked as it will be written, with the site's settings and hosts.
@@ -421,22 +415,18 @@ export function validateBundle(
       settings: bundle.settings,
       catalogs: bundle.catalogs,
     };
-    for (const { path, message, rule } of checkBrief(brief, bundle.journeys, site)) {
+    for (const { at, message, rule } of checkBrief(brief, bundle.journeys, site)) {
       // Without the site's hosts there is nothing to hold an address against.
       if (host === undefined && rule === 'foreign_host') continue;
       // A journey can be switched off after its brief was written. The brief is then not served.
-      (rule === 'not_by_link' ? warnings : errors).push({
-        path: `$.briefs[${index}]${path.slice(1)}`,
-        message,
-      });
+      (rule === 'not_by_link' ? warnings : errors).push(
+        within(['briefs', index], { at, code: rule, message }),
+      );
     }
   });
   bundle.killed.journeys.forEach((id, index) => {
     if (byId.has(id)) return;
-    warnings.push({
-      path: `$.killed.journeys[${index}]`,
-      message: `No journey has the id "${id}".`,
-    });
+    warn(['killed', 'journeys', index], 'unknown_reference', `No journey has the id "${id}".`);
   });
   warnings.push(...checkSettings(bundle.settings, byId));
   errors.push(...checkConfirmLevels(bundle.settings, byId));

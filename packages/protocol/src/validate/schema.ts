@@ -170,7 +170,7 @@ export function journeyShape<S extends z.ZodType, D extends z.ZodType>(step: S, 
     expose: expose.optional(),
     start: described(
       z.string().regex(PAGE).max(2048),
-      'The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url.',
+      'The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url. With it, agents are offered the tool only on this page and while a run goes on.',
     ).optional(),
     goal: z.strictObject({ start: marked, done }),
     steps: z.array(step).min(1),

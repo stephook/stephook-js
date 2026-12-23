@@ -1,4 +1,5 @@
 import {
+  isStopped,
   renderBrief,
   type Brief,
   type BriefError,
@@ -50,15 +51,12 @@ export type LocalBrief =
 
 /**
  * A brief as StepHook would publish it: journeys that are stopped or switched off are left out, and
- * a brief with none left is not served. Stopping the whole site leaves briefs up, as it does when
- * published.
+ * a brief with none left is not served. So a site that is stopped as a whole serves no brief.
  */
 export function localBrief(bundle: SiteBundle, slug: string, site: BriefSite): LocalBrief {
   const brief = bundle.briefs.find((each) => each.slug === slug);
   if (!brief) return { status: 'missing' };
-  const off = (id: string) =>
-    bundle.killed.journeys.includes(id) || bundle.settings.journeys?.[id]?.enabled === false;
-  const shown = { ...brief, journeys: brief.journeys.filter((id) => !off(id)) };
+  const shown = { ...brief, journeys: brief.journeys.filter((id) => !isStopped(bundle, id)) };
   if (shown.journeys.length === 0) return { status: 'empty', brief };
   const result = renderBrief(shown, bundle.journeys, site);
   return result.ok

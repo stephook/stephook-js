@@ -11,6 +11,8 @@ elements they have marked.
 
 Open a site and choose **Elements**.
 
+![The Elements page: each element with where it was found, the journeys that use it and a button to copy its attribute](../../../assets/dashboard/elements.png)
+
 ## How elements get here
 
 Your developers mark an element with one attribute, and a repeating one with two:

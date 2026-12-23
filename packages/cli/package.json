@@ -1,6 +1,6 @@
 {
   "name": "stephook",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The StepHook command line: sign in, link a site, register its markers and pull its published journeys for local work and CI.",
   "license": "Apache-2.0",
   "repository": {

@@ -17,7 +17,7 @@ const cdn = {
     sdk,
     'dist/browser.global.js',
   ),
-  'https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill/dist/polyfill.js': polyfill,
+  'https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill@0.2.2/dist/polyfill.js': polyfill,
 };
 
 /** Serves the CDN files from this repository, so the test needs no network. */

@@ -1,7 +1,6 @@
 ---
 title: Goals and run results
 description: What a journey's goal is, the two facts every run records, and how to read them.
-draft: true
 sidebar:
   order: 4
 ---

@@ -1,7 +1,6 @@
 ---
 title: Markers
 description: The two attributes you put on your elements, which element each kind of step can use, and what happens when one is missing.
-draft: true
 sidebar:
   order: 2
 ---

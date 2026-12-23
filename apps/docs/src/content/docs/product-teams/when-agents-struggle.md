@@ -166,8 +166,8 @@ expects it.
 
 ### Off-path
 
-Things done at a step while the run was at another step. This is a number of events for each run,
-not a share of runs, so it can be more than one. It points to the step.
+Things done at a step while the run was at another step, per run. This is a number of events for
+each run, not a share of runs, so it can be more than one. It points to the step.
 
 **What to try.** The page is being used in an order the journey does not describe. If the order
 people really use is different, change the steps to match it or add a branch.
@@ -200,8 +200,8 @@ send.
 
 ### Missing journeys
 
-Links that named a journey the site does not have, or has turned off. This is a count for the
-whole site, with the names asked for most: there is nothing to divide it by.
+Links that named a journey the site does not have, or has turned off. A count for the whole site:
+there is nothing to divide it by. It lists the names asked for most.
 
 **What to try.** Agents are asking for something you do not offer under that name. If it is a real
 need, build the journey or turn it back on. If it is an old name, fix the place that still links

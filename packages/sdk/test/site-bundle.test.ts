@@ -1,11 +1,16 @@
 import { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
-import type { JourneySettings, SignedBundle, SiteBundle } from '@stephook/protocol';
+import {
+  isLoopback,
+  isStopped,
+  type JourneySettings,
+  type SignedBundle,
+  type SiteBundle,
+} from '@stephook/protocol';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBundleClient, isStopped, unreadableFlag, type BundleOptions } from '../src/bundle';
+import { createBundleClient, unreadableFlag, type BundleOptions } from '../src/bundle';
 import { LOCAL_BUNDLE } from '../src/bundle/client';
 import type { BundlePublicKey } from '../src/bundle/keys';
-import { isLoopback } from '../src/bundle/loopback';
 import { createBundleKeys, signBundle, type BundleSigningKey } from '../src/bundle/sign';
 import { bundleVerifiers, verifyBundle } from '../src/bundle/verify';
 import { omit, quote } from './fakes';

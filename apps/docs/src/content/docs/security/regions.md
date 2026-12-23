@@ -1,7 +1,6 @@
 ---
 title: Regions and subprocessors
 description: Where StepHook keeps your organization's data, what is global, and which companies process it.
-draft: true
 sidebar:
   order: 6
 ---
@@ -16,6 +15,9 @@ change later. Your site keys start with the region's prefix, so every request na
 | United States | AWS US East (N. Virginia)          | Built   |
 | Europe        | An AWS region in the EU            | Planned |
 | Canada        | An AWS region in Canada, on demand | Planned |
+
+Only the United States region is open today. For now, StepHook is for organizations in the United States,
+and in Canada outside Quebec.
 
 What stays in your region:
 

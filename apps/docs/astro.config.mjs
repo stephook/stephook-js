@@ -42,6 +42,7 @@ export default defineConfig({
       pagination: false,
       customCss: ['./src/styles/tokens.css', './src/styles/global.css'],
       components: {
+        Footer: './src/components/Footer.astro',
         Header: './src/components/Header.astro',
         PageTitle: './src/components/PageTitle.astro',
       },

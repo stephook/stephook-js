@@ -1,13 +1,9 @@
 ---
 title: How a journey is performed
 description: The one function behind every way in to a journey, what it does at a confirmation, what it answers with, and the channel each run records.
-draft: true
 sidebar:
   order: 5
 ---
-
-import { Code } from '@astrojs/starlight/components';
-import performInATest from '../../../samples/perform-in-a-test.ts?raw';
 
 A journey can be walked by hand, and it can be performed: StepHook does the steps on the page for
 whoever asked. The ways in for an agent are a [link to the page](/sdk/links/) and the journey's WebMCP tool.
@@ -40,7 +36,8 @@ operates that control, and no argument or option skips the step.
   - while the user has not answered, it gets `waiting_for_confirmation` again;
   - once the user has approved, the call goes on with the steps that follow;
   - when the run ended while the agent was away, the first call after it says how that run ended,
-    with the values it read. It does not start the task again.
+    with the values it read. It does not start the task again. This also holds when the user's answer
+    took them to another page.
 
 ## What it answers with
 
@@ -90,10 +87,6 @@ the step where the user pressed the button to approve has `isTrusted: true`.
 
 ## In a test
 
-`stephook.journey(id)` gives a journey by its id, and its `perform` does the steps. Pass
-`channel: 'test'` so the run is not counted with real ones.
-
-<Code code={performInATest} lang="ts" title="perform-in-a-test.ts" />
-
-To stop a call, pass an `AbortSignal` as `signal`. The run stays, and a later call goes on from
-where it is.
+A test performs a journey with [`runJourney`](/sdk/testing/#runjourney) from `@stephook/sdk/testing`. It
+calls this function on the `test` channel, presses your own control at each confirmation, and says how
+the run went.

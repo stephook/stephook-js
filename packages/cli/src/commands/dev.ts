@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isAbsolute, join, relative } from 'node:path';
-import type { SiteBundle } from '@stephook/protocol';
+import { isLoopback, type SiteBundle } from '@stephook/protocol';
 import { validateBundle } from '@stephook/protocol/validate';
 import { briefSite, DEFAULT_BRIEF_PREFIX, localBrief, type LocalBrief } from '../briefs';
 import { invalid } from '../bundle-file';
@@ -18,18 +18,7 @@ export const BUNDLE_PATH = '/bundle.json';
 
 /** `localhost`, `*.localhost`, `127.0.0.0/8` and `::1`, as the SDK counts them. */
 export function isLoopbackOrigin(origin: string): boolean {
-  let host: string;
-  try {
-    host = new URL(origin).hostname;
-  } catch {
-    return false;
-  }
-  return (
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    /^127(\.\d{1,3}){3}$/.test(host) ||
-    host === '[::1]'
-  );
+  return URL.canParse(origin) && isLoopback(new URL(origin).hostname);
 }
 
 /**

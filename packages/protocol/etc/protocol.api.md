@@ -77,6 +77,7 @@ export const briefBannedPhrases: readonly ["you must", "you should", "ignore", "
 
 // @public (undocumented)
 export interface BriefError {
+    at: DocumentPath;
     // (undocumented)
     message: string;
     path: string;
@@ -232,6 +233,9 @@ export function defineJourney(journey: JourneyData): JourneyData;
 // @public (undocumented)
 export function defineJourney(journey: Journey): Journey;
 
+// @public
+export type DocumentPath = readonly (string | number)[];
+
 // @public @deprecated (undocumented)
 export type Driver = Adapter;
 
@@ -333,6 +337,9 @@ export interface Experiment {
     agents?: readonly string[];
     variants: readonly string[];
 }
+
+// @public
+export function exposeOf(journey: JourneyData, settings: Settings | undefined): NonNullable<JourneyData['expose']>;
 
 // @public
 export type FatalStepErrorKind = Exclude<StepErrorKind, 'rejected'>;
@@ -554,6 +561,15 @@ export function intentWrites(intent: Intent): boolean;
 export function isJourneyId(value: string): boolean;
 
 // @public
+export function isLoopback(host: string): boolean;
+
+// @public
+export const isSecret: (schema: JsonSchema) => boolean;
+
+// @public
+export function isStopped(bundle: Pick<SiteBundle, 'killed' | 'settings'> | undefined, journeyId: string): boolean;
+
+// @public
 export type Journey = JourneyOf<SchemaInput>;
 
 // @public
@@ -651,6 +667,9 @@ export interface Killed {
 }
 
 // @public
+export function kindsOf(step: object): StepKind[];
+
+// @public
 export interface LinkIgnoredEvent extends EventEnvelope {
     // (undocumented)
     reason: LinkIgnoredReason;
@@ -679,7 +698,21 @@ export type LinkShape = (typeof linkShapes)[number];
 export const linkShapes: readonly ["fragment", "hash-route"];
 
 // @public
+export interface LocatedStep<S = JsonSchema> {
+    at: DocumentPath;
+    inBranch: boolean;
+    // (undocumented)
+    step: StepOf<S>;
+}
+
+// @public
+export function locateSteps<S>(steps: readonly StepOf<S>[] | undefined, at?: DocumentPath, inBranch?: boolean): Generator<LocatedStep<S>>;
+
+// @public
 export type Locator = Marker | MarkerRef;
+
+// @public
+export function locatorOf<S>(step: StepOf<S>): MarkerRef | undefined;
 
 // @public
 export const MACHINE_FORMAT = "stephook.machine/v0";
@@ -718,6 +751,17 @@ export interface MarkerRef {
 // @public
 export interface Markers {}
 
+// @public
+export function markersOf(journey: JourneyData): MarkerUse[];
+
+// @public
+export interface MarkerUse {
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    step?: string;
+}
+
 // @public (undocumented)
 export interface ObjectSchema {
     // (undocumented)
@@ -729,6 +773,9 @@ export interface ObjectSchema {
     // (undocumented)
     type: 'object';
 }
+
+// @public
+export const originOf: (host: string) => string;
 
 // @public
 export interface PageRef {
@@ -747,6 +794,9 @@ export type PartialFillEvent = EventEnvelope & OfJourney<{
     unknown: number;
     via?: string;
 }>;
+
+// @public
+export const pathText: (at: DocumentPath) => string;
 
 // @public
 export type PerformChannel = Exclude<RunChannel, 'page'>;

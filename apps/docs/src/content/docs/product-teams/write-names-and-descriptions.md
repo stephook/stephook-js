@@ -1,7 +1,6 @@
 ---
 title: Write action names and descriptions
 description: How to word an action's name and description, and a brief's summary, so an agent can't misread them.
-draft: true
 sidebar:
   order: 16
 ---

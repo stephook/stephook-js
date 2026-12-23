@@ -1,7 +1,6 @@
 ---
 title: The observer
 description: How one observer follows every run from the page's own events, whoever acts, and why StepHook never changes your page.
-draft: true
 sidebar:
   order: 3
 ---

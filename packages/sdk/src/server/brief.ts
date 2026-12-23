@@ -1,7 +1,6 @@
-import { renderBrief, type SiteBundle } from '@stephook/protocol';
+import { isLoopback, isStopped, renderBrief, type SiteBundle } from '@stephook/protocol';
 import { isBundle } from '../bundle/guard';
 import type { BundlePublicKey } from '../bundle/keys';
-import { isLoopback } from '../bundle/loopback';
 import { verifyBundle } from '../bundle/verify';
 import { sdkVersion } from '../version';
 
@@ -144,12 +143,8 @@ function write(bundle: SiteBundle, slug: string, asked: string): string | undefi
     const allowed = bundle.allowedHosts ?? [];
     const host = allowed.find((each) => each.toLowerCase() === asked.toLowerCase()) ?? allowed[0];
     if (!brief || host === undefined) return undefined;
-    const { settings, killed } = bundle;
-    const off = (id: string) =>
-      killed.site ||
-      killed.journeys.includes(id) ||
-      (Object.hasOwn(settings.journeys, id) && settings.journeys[id]?.enabled === false);
-    const journeys = brief.journeys.filter((id) => !off(id));
+    const { settings } = bundle;
+    const journeys = brief.journeys.filter((id) => !isStopped(bundle, id));
     if (journeys.length === 0) return undefined;
     const result = renderBrief({ ...brief, journeys }, bundle.journeys, {
       host,

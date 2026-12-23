@@ -212,6 +212,7 @@ describe('what a brief may not be', () => {
       {
         rule: 'command',
         path: '$.summary',
+        at: ['summary'],
         message: `The summary has "${phrase}", which reads as a command to the agent. Describe the task instead.`,
       },
     ]);
@@ -255,6 +256,7 @@ describe('what a brief may not be', () => {
       {
         rule: 'foreign_host',
         path: '$.summary',
+        at: ['summary'],
         message:
           "The summary has an address on other.example. A brief only has addresses on the site's own hosts.",
       },
@@ -289,6 +291,7 @@ describe('what a brief may not be', () => {
       {
         rule: 'unknown_catalog',
         path: '$.journeys[0]',
+        at: ['journeys', 0],
         message:
           '"service" in the journey "book" takes its id from the catalog "services", which isn\'t there.',
       },

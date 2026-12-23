@@ -7,8 +7,10 @@ const THROTTLE = 25;
 export interface Watcher {
   /** Something happened to an element. Called before the page's own handlers. */
   input(event: Event, target: Element): void;
-  /** The visit is over. */
+  /** The visitor leaves the page, which the browser may keep in its back-forward cache. */
   leave(): void;
+  /** The page is back from that cache, as it was left. Others may have been open since. */
+  back(): void;
 }
 
 export interface Page {
@@ -34,9 +36,11 @@ export function createPage(): Page {
     const target = event.composedPath()[0] ?? event.target;
     if (target instanceof Element) for (const each of [...watchers]) each.input(event, target);
   };
-  const onLeave = (event: PageTransitionEvent) => {
-    // A page kept in the back-forward cache may come back, and its runs with it.
-    if (!event.persisted) for (const each of [...watchers]) each.leave();
+  const onLeave = () => {
+    for (const each of [...watchers]) each.leave();
+  };
+  const onShow = (event: PageTransitionEvent) => {
+    if (event.persisted) for (const each of [...watchers]) each.back();
   };
 
   return {
@@ -45,12 +49,14 @@ export function createPage(): Page {
         for (const type of EVENTS)
           window.addEventListener(type, onEvent, { capture: true, passive: true });
         window.addEventListener('pagehide', onLeave);
+        window.addEventListener('pageshow', onShow);
       }
       watchers.add(watcher);
       return () => {
         if (!watchers.delete(watcher) || watchers.size > 0) return;
         for (const type of EVENTS) window.removeEventListener(type, onEvent, { capture: true });
         window.removeEventListener('pagehide', onLeave);
+        window.removeEventListener('pageshow', onShow);
       };
     },
     onChange(look) {

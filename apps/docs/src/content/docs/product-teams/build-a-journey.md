@@ -11,6 +11,8 @@ Nothing about a journey lives in your site's code, so you can change one without
 
 Open a site and choose **Journeys**.
 
+![A journey open on its Edit tab, with its title, what it does and its first step](../../../assets/dashboard/edit.png)
+
 ## Start a journey
 
 Choose **New journey** at the top of the page:
@@ -160,6 +162,10 @@ opens, such as `/quote`. **Check** reports a link journey without one, and one t
 something, such as an order or a cancellation, without a confirmation, because a link always
 stops at the first confirmation.
 
+Set a **Start page** for a journey offered through **WebMCP** too. Agents then see the action only on
+that page, and until a run they started is over. Without one they see it on every page of your site,
+also where it can't start.
+
 ## Save and check
 
 **Save** keeps your work in the draft. A draft can be unfinished, and nothing in it reaches agents.
@@ -176,6 +182,14 @@ yours.
 
 **Delete journey** takes it out of the draft. A journey that is live stays live for agents until
 your next publish.
+
+## What your developer needs to do
+
+- [Mark each element](/sdk/markers/) your steps use and run `npx stephook register`. An element not marked
+  yet shows its attribute, ready to copy.
+- For a catalog, put the row's key and its public ID on each row.
+- [Install the SDK](/get-started/install/), once. After that, a new journey on marked elements needs no
+  change to the site.
 
 ## Who can do what
 

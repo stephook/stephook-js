@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Book a visit</title>
+  </head>
+  <body>
+    <main>
+      <h1>Book a visit</h1>
+      <form data-stephook-key="visit-form">
+        <label>
+          Day
+          <input data-stephook-key="day" type="date" required />
+        </label>
+        <label>
+          Service
+          <select data-stephook-key="service" required>
+            <option value="">Choose one</option>
+            <option value="tyres">Tyres</option>
+            <option value="full-service">Full service</option>
+          </select>
+        </label>
+        <button data-stephook-key="book">Book</button>
+      </form>
+      <p data-stephook-key="booked" hidden></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

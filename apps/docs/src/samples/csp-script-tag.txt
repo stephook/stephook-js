@@ -1,0 +1,3 @@
+default-src 'self';
+script-src 'self' https://cdn.jsdelivr.net/npm/@stephook/ https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill@0.2.2/;
+connect-src 'self' https://cdn.stephook.com https://e.stephook.com

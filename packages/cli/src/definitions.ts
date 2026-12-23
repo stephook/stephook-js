@@ -242,7 +242,7 @@ export const DEFINITIONS = {
     touches: {
       reads: 'stephook.config.ts and .stephook/bundle.json',
       writes: 'Nothing',
-      network: 'StepHook, and your site with `--url`',
+      network: 'Your site, with `--url`',
     },
   },
   mcp: {

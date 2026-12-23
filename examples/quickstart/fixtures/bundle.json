@@ -1,0 +1,65 @@
+{
+  "site": "us1_abc123",
+  "environment": "production",
+  "killed": {
+    "site": false,
+    "journeys": []
+  },
+  "version": 1,
+  "configHash": "07f1741b64558672cfdd196025e7362b2667e5aecad554560d5e60e8786be60c",
+  "draft": false,
+  "journeys": [
+    {
+      "id": "book-a-visit",
+      "goal": {
+        "done": {
+          "marker": "booked"
+        },
+        "start": {
+          "marker": "visit-form"
+        }
+      },
+      "tool": {
+        "name": "book_visit",
+        "description": "Book a visit to the garage: the day and what the car needs. The person presses Book."
+      },
+      "start": "/",
+      "steps": [
+        {
+          "fill": "day",
+          "schema": {
+            "type": "string",
+            "format": "date",
+            "description": "The day of the visit"
+          }
+        },
+        {
+          "choose": "service",
+          "schema": {
+            "enum": ["tyres", "full-service"],
+            "type": "string",
+            "description": "What the car needs"
+          }
+        },
+        {
+          "confirm": "book"
+        }
+      ],
+      "title": "Book a visit",
+      "expose": ["url"],
+      "intent": "create.appointment"
+    }
+  ],
+  "catalogs": [],
+  "briefs": [
+    {
+      "slug": "book",
+      "title": "Book a visit to the garage",
+      "summary": "Bring your car in for new tyres or a full service.",
+      "journeys": ["book-a-visit"]
+    }
+  ],
+  "settings": {
+    "journeys": {}
+  }
+}

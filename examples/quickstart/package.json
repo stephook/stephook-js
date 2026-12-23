@@ -1,0 +1,22 @@
+{
+  "name": "@stephook/example-quickstart",
+  "private": true,
+  "type": "module",
+  "description": "The app that the docs' quickstart builds.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@stephook/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^26.6.12",
+    "stephook": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "^8.4.2"
+  }
+}

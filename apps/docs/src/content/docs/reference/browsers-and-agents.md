@@ -50,6 +50,24 @@ journey's tool and open its link themselves. That shows the page does what a cal
 It doesn't show that any agent finds the tool, makes the link or follows a
 brief.
 
+### Browser tools that agents use
+
+Many agents reach a browser through a separate tool. We called the journeys of a small test
+shop for car insurance through two of them ourselves, on December 23, 2026, with Chromium 159 and its own WebMCP switched on. No model
+chose the calls, so this says nothing about how an agent behaves.
+
+| Tool                       | What happened                                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome DevTools MCP 1.17.0 | Each page's journey was listed and performed, and it stopped at every confirmation. One result was lost, for the reason below.                       |
+| Playwright MCP 0.0.88      | Each page's journey was listed and performed, and it stopped at every confirmation. The payment that ends the last journey was not made in this run. |
+
+- **A frame that loads during a call can hide the result.** Chromium then sends its debugging
+  clients an empty or failed answer as well as the real one, and usually first. It happens without StepHook too. The
+  journey itself goes on, and calling the tool again gives its state. It affected Chrome DevTools
+  MCP, and not Playwright MCP or a call made in the page.
+- **When a journey loads a new page, the first call gets no result.** The page that was
+  answering is gone. Calling the tool again on the new page goes on with the same run.
+
 When an agent is tried, it is listed here with its version, the date and what happened. To try one
 yourself, start from the
 [`brief-agent-check` example](https://github.com/stephook/stephook-js/tree/main/examples/brief-agent-check).

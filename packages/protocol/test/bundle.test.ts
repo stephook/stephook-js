@@ -8,7 +8,7 @@ import {
   validateBundle,
   validateCatalog,
 } from '../src/validate';
-import { buyPolicy, demos, omit } from './fixtures';
+import { buyPolicy, demos, omit, said } from './fixtures';
 
 /** The journey the brief below names is offered by link, with what a brief shows of it. */
 const journeys = demos
@@ -63,11 +63,11 @@ const matches = new Ajv2020({ strict: false, validateFormats: false }).compile(s
 
 const errorsOf = (value: unknown) => {
   const result = validateBundle(value);
-  return result.ok ? [] : result.errors;
+  return result.ok ? [] : said(result.errors);
 };
 const warningsOf = (value: unknown) => {
   const result = validateBundle(value);
-  return result.ok ? result.warnings : undefined;
+  return result.ok ? said(result.warnings) : undefined;
 };
 
 describe('validateBundle', () => {

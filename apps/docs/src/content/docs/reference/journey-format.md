@@ -1,7 +1,6 @@
 ---
 title: Journey format
 description: Every field of a journey, and of each kind of step.
-draft: true
 sidebar:
   order: 1
 ---
@@ -17,16 +16,16 @@ journey against. A journey with a field that is not listed here is refused.
 
 ## A journey
 
-| Field    |          | Holds                                | What it says                                                                                                         |
-| -------- | -------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `id`     | Required | A name                               | Never changes once published.                                                                                        |
-| `intent` | Required | An intent                            |                                                                                                                      |
-| `title`  | Optional | Text                                 | A short name for people. Never the tool name.                                                                        |
-| `tool`   | Optional | An object with `name`, `description` | How agents find and call the journey as a tool. Needed when expose lists an adapter.                                 |
-| `expose` | Optional | A list of: `webmcp`, `url`           | The adapters that offer the journey as a tool. Defaults to none: the journey is observed only.                       |
-| `start`  | Optional | A name                               | The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url. |
-| `goal`   | Required | An object with `start`, `done`       |                                                                                                                      |
-| `steps`  | Required | A list of: A step                    |                                                                                                                      |
+| Field    |          | Holds                                | What it says                                                                                                                                                                                         |
+| -------- | -------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`     | Required | A name                               | Never changes once published.                                                                                                                                                                        |
+| `intent` | Required | An intent                            |                                                                                                                                                                                                      |
+| `title`  | Optional | Text                                 | A short name for people. Never the tool name.                                                                                                                                                        |
+| `tool`   | Optional | An object with `name`, `description` | How agents find and call the journey as a tool. Needed when expose lists an adapter.                                                                                                                 |
+| `expose` | Optional | A list of: `webmcp`, `url`           | The adapters that offer the journey as a tool. Defaults to none: the journey is observed only.                                                                                                       |
+| `start`  | Optional | A name                               | The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url. With it, agents are offered the tool only on this page and while a run goes on. |
+| `goal`   | Required | An object with `start`, `done`       |                                                                                                                                                                                                      |
+| `steps`  | Required | A list of: A step                    |                                                                                                                                                                                                      |
 
 ## The goal
 

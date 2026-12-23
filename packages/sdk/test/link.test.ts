@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 import { intents, intentWrites, type ArgsSchema } from '@stephook/protocol';
 import { describe, expect, it } from 'vitest';
 import { READ_ONLY } from '../src/link';
+import { isAt } from '../src/path';
 import { sortArgs } from '../src/perform/args';
 
 describe('the link adapter', () => {
@@ -58,5 +60,29 @@ describe("a link's arguments", () => {
       ['constructor', 'y'],
     ]);
     expect(sortArgs(input, schema, never)).toMatchObject({ args: {}, left: { unknown: 2 } });
+  });
+});
+
+describe('the page a journey names', () => {
+  it.each([
+    ['/book', '/book', true],
+    ['/book', '/book/', true],
+    ['/book', '/book?from=home#details', true],
+    ['/orders/*', '/orders/12', true],
+    ['/orders/*', '/orders', false],
+    ['/', '/', true],
+    // No route in the hash is not the root route.
+    ['/', '/account', false],
+    ['/', '/account#top', false],
+    ['/book', '/#/book', true],
+    ['/book', '/#/book?day=1', true],
+    ['/', '/#/', true],
+    ['/', '/#/account', false],
+    // A site whose router lives on one page puts the root route there by itself.
+    ['/shop', '/shop#/', true],
+    ['/shop', '/shop#/basket', false],
+  ])('%s, with the visitor at %s: %s', (pattern, address, expected) => {
+    history.replaceState(null, '', address);
+    expect(isAt(pattern)).toBe(expected);
   });
 });

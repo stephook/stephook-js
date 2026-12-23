@@ -1,4 +1,10 @@
-import { stepId, type StepOf } from '@stephook/protocol';
+import {
+  locateSteps,
+  pathText,
+  stepId,
+  type DocumentPath,
+  type JourneyData,
+} from '@stephook/protocol';
 import {
   validateCatalog,
   validateJourney,
@@ -19,7 +25,8 @@ export interface DraftIssue {
   /** The id of the step the issue is in, when it is in one. */
   step?: string;
   message: string;
-  code?: string;
+  /** What is wrong, by a name that never changes. */
+  code: string;
 }
 
 export type SaveDraftResult =
@@ -35,35 +42,22 @@ export type SaveDraftResult =
   | { saved: false; reason: 'invalid'; issues: DraftIssue[] }
   | { saved: false; reason: 'draft_published' | 'conflict'; message: string };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** The step a path such as `$.steps[2].branch[0].steps[1].fill` is in, by its id. */
-export function stepAt(document: unknown, path: string): string | undefined {
-  const parts = path.match(/\.[A-Za-z_$][\w$-]*|\[\d+\]/g) ?? [];
-  let value: unknown = document;
-  let step: unknown;
-  let previous = '';
-  for (const part of parts) {
-    const key = part.startsWith('[') ? Number(part.slice(1, -1)) : part.slice(1);
-    value = (value as Record<PropertyKey, unknown> | undefined)?.[key];
-    if (typeof key === 'number' && previous === '.steps' && isObject(value)) step = value;
-    previous = part;
-  }
-  if (!isObject(step)) return undefined;
-  try {
-    return stepId(step as unknown as StepOf<unknown>) || undefined;
-  } catch {
-    return undefined;
-  }
+/** The id of the step that a place such as `['steps', 2, 'fill']` is in. */
+export function stepAt(document: unknown, at: DocumentPath): string | undefined {
+  const { steps } = (document ?? {}) as Partial<JourneyData>;
+  const around = [...locateSteps(steps)].filter((each) => each.at.every((key, i) => key === at[i]));
+  // The steps around a place come from the outside in.
+  const step = around.at(-1)?.step;
+  return step && (stepId(step) || undefined);
 }
 
-function located(document: unknown, errors: ValidationError[]): DraftIssue[] {
-  return errors.map(({ path, message }) => {
-    const step = stepAt(document, path);
-    return { path, ...(step ? { step } : {}), message };
-  });
+function issue(document: unknown, at: DocumentPath, code: string, message: string): DraftIssue {
+  const step = stepAt(document, at);
+  return { path: pathText(at), ...(step ? { step } : {}), message, code };
 }
+
+const located = (document: unknown, errors: ValidationError[]): DraftIssue[] =>
+  errors.map(({ at, code, message }) => issue(document, at, code, message));
 
 /** Checks a journey or catalog with `@stephook/protocol`, the way a publish would. */
 export function checkDraft(kind: AgentDraftKind, document: unknown): DraftIssue[] {
@@ -140,19 +134,9 @@ export async function saveDraft(
       return {
         saved: false,
         reason: 'invalid',
-        issues: error.issues.map((issue) => {
-          const where = `$${issue.path
-            .slice(issue.path[0] === 'body' ? 1 : 0)
-            .map((key) => (typeof key === 'number' ? `[${key}]` : `.${key}`))
-            .join('')}`;
-          const step = stepAt(document, where);
-          return {
-            path: where,
-            ...(step ? { step } : {}),
-            message: issue.message,
-            code: issue.code,
-          };
-        }),
+        issues: error.issues.map(({ path, code, message }) =>
+          issue(document, path[0] === 'body' ? path.slice(1) : path, code, message),
+        ),
       };
     }
     throw new CliError(error.message);

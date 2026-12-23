@@ -6,6 +6,7 @@ Please don't open a public issue or pull request for a security problem.
 
 Report it privately through GitHub:
 [Report a vulnerability](https://github.com/stephook/stephook-js/security/advisories/new).
+If you can't use GitHub, email security@stephook.com.
 
 Include what you found, how to reproduce it and what an attacker could do with it.
 

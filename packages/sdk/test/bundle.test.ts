@@ -10,8 +10,11 @@ import { quote, settle } from './fakes';
  * experiments.
  */
 const BUDGET = 11 * 1024 + 320;
-/** The observer loads with the first journey. */
-const OBSERVER_BUDGET = 6 * 1024;
+/**
+ * The observer loads with the first journey. It went up from 6 KB by 192 bytes with runs that go on
+ * when the browser brings a page back, and with an answer whose button loads the next page.
+ */
+const OBSERVER_BUDGET = 6 * 1024 + 192;
 /** Loaded only on a site that offers a journey to agents. */
 const ADAPTER_BUDGET = 7 * 1024;
 

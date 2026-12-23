@@ -22,6 +22,10 @@ export interface JourneyContext {
   emit(event: EventInput): void;
   /** Called when settings change or a run starts, until the journey is detached. */
   subscribe(listener: () => void): () => void;
+  /** The journey's latest run, read-only: only the observer changes a run. */
+  run(): RunView | undefined;
+  /** What the journey's run keeps. It is saved with the run. */
+  keep(): RunKeep;
 }
 
 /**
@@ -41,6 +45,11 @@ export interface RunKeep {
   link?: Record<string, unknown>;
   /** The run's id, as in its events. The observer sets it. */
   id?: string;
+  /**
+   * A call left the run waiting for the user, and was told to come back. Until one has, the caller
+   * is owed the result, also once the run is over and on a later page.
+   */
+  owed?: true;
 }
 
 /** A link as read from the address bar: what follows `sh.` after the `#`. */
@@ -80,8 +89,6 @@ export interface ObserverContext extends JourneyContext {
    * snapshot and what the run kept, it goes on with a run from the page before.
    */
   startRun(snapshot?: RunSnapshot, keep?: RunKeep): Run | undefined;
-  /** What the journey's run keeps. Save it with the run. */
-  keep(): RunKeep;
   /**
    * The channel whose action the page is handling right now, on any journey. Only right inside a
    * DOM event listener: read it there, and put it on the step event.
@@ -97,10 +104,6 @@ export interface ObserverContext extends JourneyContext {
 
 /** What the code that performs a journey gets for one call. */
 export interface PerformContext extends JourneyContext {
-  /** The journey's latest run, read-only: only the observer changes a run. */
-  run(): RunView | undefined;
-  /** The id of that run, as in its events. */
-  id(): string | undefined;
   /** Runs one synchronous action on the page, such as a click, so the observer knows who acted. */
   act(action: () => void): void;
   /** Says a caller is waiting for the journey's results. Returns a function that ends the call. */

@@ -1,7 +1,6 @@
 ---
 title: Quickstart with a script tag
 description: Add StepHook to a site that has no build step, with one script tag, and open a journey by a link.
-draft: true
 sidebar:
   order: 3.5
 ---
@@ -13,8 +12,8 @@ repository's tests run.
 
 ## 1. Get a site key
 
-Run `npx stephook login` once on any machine with Node. It opens StepHook in your browser, where you
-sign in or sign up for the free tier, and it prints your site key. [Sign in, link and pull](/cli/sign-in/)
+Run `npx stephook login` once on any machine with Node 22.18 or newer. It opens StepHook in your browser,
+where you sign in or sign up for the free tier, and it prints your site key. [Sign in, link and pull](/cli/sign-in/)
 has the detail.
 
 ## 2. Add the script tag
@@ -25,14 +24,14 @@ with your site key in `data-site-key`:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.3.0/dist/browser.global.js"
-  integrity="sha384-7pKXvdaNLT84+3nV5QcACVhSD62NDFKX501UNxjuq6UMcDS3IElgSdlrROLYmybQ"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.6.0/dist/browser.global.js"
+  integrity="sha384-KE7x9AF5letLf421SfnIEnwfQIWWSCK7B4LrcQsBHVat9xh9PZrV5B+QIT0Q5RFa"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>
 ```
 
-That hash is for version 0.3.0. For another version, compute it from the file:
+That hash is for version 0.6.0. For another version, compute it from the file:
 
 ```sh
 curl -sL https://cdn.jsdelivr.net/npm/@stephook/sdk@VERSION/dist/browser.global.js \
@@ -59,6 +58,7 @@ Put the key on the control itself. [Markers](/sdk/markers/) lists what each kind
 Then tell StepHook which keys your pages have, so your product team can build on them. With Node:
 
 ```sh
+npx stephook init
 npx stephook link
 npx stephook register
 ```
@@ -71,7 +71,8 @@ your page says about it.
 
 Your product team builds the journey in the StepHook dashboard from those elements, gives it its
 start page, and publishes it. Nothing about the journey goes into your pages. Once it is published,
-a link opens your page with the journey's values filled in, as far as the first `confirm`:
+a link opens your page with the journey's values filled in, as far as the first `confirm`, or the first
+button that isn't one:
 
 ```text
 https://shop.example/book#sh.journey=book-table&sh.book-date=2027-03-01

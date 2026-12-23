@@ -517,10 +517,24 @@ describe('stephook mcp', () => {
             { kind: 'click', key: 'review' },
             { kind: 'confirm', key: 'visit-confirm' },
           ],
-          markers: ['day', 'review', 'visit-confirm'],
+          markers: ['day', 'review', 'visit-confirm', 'visit-form', 'booked'],
           written: { actionName: 'book_visit', actionDescription: 'Book a visit to the shop.' },
         },
       ]);
+    });
+
+    it('says a journey is off while the whole site is stopped', async () => {
+      const { h, call } = await connect({ signedIn: false });
+      await mkdir(join(h.cwd, '.stephook'));
+      const stopped = bundle({
+        version: 3,
+        draft: undefined,
+        settings: { journeys: {} },
+        killed: { site: true, journeys: [] },
+      });
+      await writeFile(join(h.cwd, '.stephook/bundle.json'), JSON.stringify(stopped));
+      const { data } = await call('context');
+      expect(data!.journeys[0].status).toBe('off');
     });
 
     it("returns the site's elements and journeys, with what people typed under written", async () => {

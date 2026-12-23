@@ -1,5 +1,7 @@
 import {
   collectArgs,
+  isSecret,
+  locatorOf,
   stepId,
   walkSteps,
   type BriefSite,
@@ -43,19 +45,6 @@ export interface LlmsSkipped {
 /** Text on one line, with nothing that would end a Markdown link's words early. */
 const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
 const linkText = (value: string) => oneLine(value).replace(/[[\]\\]/g, '\\$&');
-
-const isLoopback = (host: string) => {
-  const name = host.toLowerCase().replace(/:\d+$/, '');
-  return (
-    name === 'localhost' ||
-    name.endsWith('.localhost') ||
-    /^127(\.\d{1,3}){3}$/.test(name) ||
-    name === '[::1]'
-  );
-};
-
-/** The origin a host's links use: `http` on the reader's own machine, `https` everywhere else. */
-export const originOf = (host: string) => `${isLoopback(host) ? 'http' : 'https'}://${host}`;
 
 /** The line for one brief, on the given origin. */
 export function llmsLine(entry: LlmsEntry, origin: string): string {
@@ -124,22 +113,16 @@ export type SecretTest = (journey: JourneyData, argument: string) => boolean;
 
 /** By the journey alone: an argument whose schema is a password or write-only. */
 export const schemaSecret: SecretTest = (journey, argument) => {
-  const schema = collectArgs(journey).properties[argument] as
-    { format?: string; writeOnly?: boolean } | undefined;
-  return schema?.format === 'password' || schema?.writeOnly === true;
+  const schema = collectArgs(journey).properties[argument];
+  return schema !== undefined && isSecret(schema);
 };
 
 /** The marker key each argument of a journey fills, by argument name. */
 export function argumentKeys(journey: JourneyData): Map<string, string> {
   const keys = new Map<string, string>();
   for (const step of walkSteps(journey.steps)) {
-    const locator = step.fill ?? step.choose;
-    const key =
-      typeof locator === 'string'
-        ? locator
-        : locator && typeof locator === 'object' && 'key' in locator
-          ? String((locator as { key: unknown }).key)
-          : undefined;
+    if (step.fill === undefined && step.choose === undefined) continue;
+    const key = locatorOf(step)?.key;
     if (key !== undefined) keys.set(stepId(step), key);
   }
   return keys;

@@ -1,7 +1,6 @@
 ---
 title: Brief format
 description: What a brief holds, the Markdown that is written from it, and the rules that keep it documentation.
-draft: true
 sidebar:
   order: 6
 ---

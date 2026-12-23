@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { compileJourney, defineJourney } from '../src';
 import { validateJourney } from '../src/validate';
-import { demos, getQuote, invalid } from './fixtures';
+import { demos, getQuote, invalid, said } from './fixtures';
 
 const errorsOf = (value: unknown) => {
   const result = validateJourney(value);
-  return result.ok ? [] : result.errors;
+  return result.ok ? [] : said(result.errors);
 };
 
 const journey = (over: object) => ({ ...getQuote, ...over });

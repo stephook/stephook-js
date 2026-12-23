@@ -20,7 +20,12 @@ name: Docs deploy
 on:
   push:
     branches: [main]
-    paths: ['apps/docs/**', 'packages/**', '.github/workflows/docs-deploy.yml']
+    # The quickstart page shows the example's own files.
+    paths:
+      - 'apps/docs/**'
+      - 'packages/**'
+      - 'examples/quickstart/**'
+      - '.github/workflows/docs-deploy.yml'
   workflow_call:
     inputs:
       production:

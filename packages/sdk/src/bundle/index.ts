@@ -1,6 +1,5 @@
 export {
   createBundleClient,
-  isStopped,
   unreadableFlag,
   type BundleClient,
   type BundleOptions,

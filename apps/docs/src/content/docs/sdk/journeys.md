@@ -1,7 +1,6 @@
 ---
 title: Journeys
 description: What a journey is, who writes it, the seven kinds of step, branches, and where a journey's arguments come from.
-draft: true
 sidebar:
   order: 1
 ---
@@ -35,7 +34,9 @@ agents an "action"; in code and in these pages it is a journey, and its WebMCP f
   no agent.
 - `tool`: the name and description agents read. These are the only words of a journey an agent
   sees.
-- `start`: the path of the page the journey starts on, needed for links.
+- `start`: the path of the page the journey starts on. Links need it. With it, agents are offered the
+  journey's tool only on that page and while a run goes on. Without it, they are offered it on every
+  page. See [when agents are offered the tool](/guides/single-page-apps/#when-agents-are-offered-the-tool).
 
 The [journey format](/reference/journey-format/) lists every field. `@stephook/protocol` publishes
 it as a JSON Schema, and StepHook refuses a journey with a field the schema doesn't have.

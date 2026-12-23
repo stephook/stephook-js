@@ -275,8 +275,9 @@ export interface JourneyOf<S> {
   expose?: readonly Adapter[];
   /**
    * The path of the page the journey starts on, such as `/book`. A `*` stands for one segment.
-   * Needed when `expose` lists `url`: a link runs only on this page. On a site
-   * that routes with `#`, it is the route inside the hash.
+   * Needed when `expose` lists `url`: a link runs only on this page. With it, an adapter offers the
+   * tool only on this page and while a run goes on; without it, on every page. On a site that routes
+   * with `#`, it is the route inside the hash.
    */
   start?: string;
   goal: Goal;

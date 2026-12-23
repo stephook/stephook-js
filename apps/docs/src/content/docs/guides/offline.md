@@ -1,7 +1,6 @@
 ---
 title: Work offline, and what production needs
 description: What runs without an account in development and CI, and what production needs.
-draft: true
 sidebar:
   order: 6
 ---

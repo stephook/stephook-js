@@ -1,7 +1,6 @@
 ---
 title: Events
 description: Listen to every step, confirmation and result on the page, with typed handlers that only listen.
-draft: true
 sidebar:
   order: 6.5
 ---

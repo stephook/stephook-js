@@ -27,8 +27,8 @@ import {
   within,
 } from './dom';
 import type { Page } from './page';
-import { isPath } from '../path';
-import { clearRun, loadRun, saveRun } from './saved';
+import { isAt } from '../path';
+import { clearRun, loadRun, saveRun, type SavedAnswer } from './saved';
 import { watchResponses, type GoalEvent } from './responses';
 
 /** After an input, how long the page gets to react before it is judged. */
@@ -48,7 +48,7 @@ const LINGER = 1_000;
 interface Act {
   actor?: PerformChannel | undefined;
   /** The browser's own word that it was real input, not a script's. */
-  trusted: boolean;
+  isTrusted: boolean;
 }
 
 interface Click extends Act {
@@ -81,9 +81,6 @@ type Status = 'done' | 'skipped' | 'rejected' | 'approved' | 'declined';
 const markOf = ({ marker, value }: StepState): Mark => ({ marker: marker!, value });
 /** Names a mark in a map. */
 const token = describeMark;
-
-/** Whether the visitor is on the page with this path. A `*` stands for one segment. */
-const isPage = (path: string) => isPath(path, location.pathname);
 
 const isField = ({ kind }: StepState) => kind === 'fill' || kind === 'choose';
 const isPassive = ({ kind }: StepState) =>
@@ -123,6 +120,10 @@ export function observeJourney(
   let click: Click | undefined;
   /** The fields and confirmations answered in this run, by mark, in whatever order. */
   let answers = new Map<string, Answer>();
+  /** The latest answer at a confirmation. Its button may be what leads to the next page. */
+  let lastAnswer: SavedAnswer | undefined;
+  /** The answer that led to this page from the one before. */
+  let ledHere: SavedAnswer | undefined;
   /**
    * The field being typed in. Leaving it, or acting on another, finishes its answer: a field that
    * reformats what is typed often gets no `change`.
@@ -206,7 +207,7 @@ export function observeJourney(
       stepId: step,
       ...(state && { stepKind: state.kind }),
       // Whether the browser saw a person's own input. What drove the run is its channel.
-      ...(act && { isTrusted: act.trusted }),
+      ...(act && { isTrusted: act.isTrusted }),
     };
     if (status === 'rejected') {
       // The kind only: the site's message can quote what the person typed.
@@ -244,7 +245,10 @@ export function observeJourney(
     send(event);
   };
 
-  /** Keeps the run for the next page: its state, and a click that may be what leads there. */
+  /**
+   * Keeps the run for the next page: its state, and a click or an answer at a confirmation that may
+   * be what leads there.
+   */
   const save = () => {
     if (run?.snapshot().status !== 'active') return;
     saveRun(journey.id, {
@@ -253,6 +257,7 @@ export function observeJourney(
       snapshot: run.snapshot(),
       keep: context.keep(),
       click,
+      answer: lastAnswer && Date.now() - lastAnswer.at < HOLD ? lastAnswer : undefined,
     });
   };
 
@@ -305,6 +310,8 @@ export function observeJourney(
     context.keep().id = runId;
     away = true;
     click = saved.click;
+    ledHere = saved.answer;
+    if (ledHere) answers.set(token(markOf(steps.get(ledHere.step)!)), ledHere);
     lastInput = snapshot.activeAt;
     follow(restored);
   };
@@ -356,7 +363,7 @@ export function observeJourney(
     context.keep().id = runId;
     startedAt = Date.now();
     told = false;
-    visit = click = held = undefined;
+    visit = click = held = lastAnswer = ledHere = undefined;
     answers = new Map();
     typing = undefined;
     goalWasVisible = doneMark !== undefined && isMarkerVisible(doneMark);
@@ -378,7 +385,7 @@ export function observeJourney(
   };
 
   /** Whether the page went on after the click: it left, or took the clicked element away. */
-  const movedOn = ({ step, url }: Click) =>
+  const movedOn = ({ step, url }: { step: string; url: string }) =>
     location.href !== url || !isMarkerVisible(markOf(steps.get(step)!));
 
   /** Whether something was done that comes after the step, so the step was passed over. */
@@ -489,7 +496,7 @@ export function observeJourney(
       case 'waitFor':
       case 'read': {
         if (state.url !== undefined) {
-          if (!isPage(state.url)) return false;
+          if (!isAt(state.url)) return false;
           send({ type: 'done', step: id }, 'done');
           return true;
         }
@@ -589,7 +596,7 @@ export function observeJourney(
       }
       if (passed) {
         const full = element !== undefined && hasValue(element, mark);
-        if (full || isFree(id) || (click !== undefined && movedOn(click))) {
+        if (full || isFree(id) || passed === ledHere || (click !== undefined && movedOn(click))) {
           send({ type: 'done', step: id }, isFree(id) ? 'skipped' : 'done', passed);
           return true;
         }
@@ -625,6 +632,11 @@ export function observeJourney(
       const visible = isMarkerVisible(doneMark);
       if (visible && !goalWasVisible) noteGoal({ type: 'goal.met' });
       goalWasVisible = visible;
+    }
+    if (ledHere && !movedOn(ledHere)) {
+      // The same page again, such as a reload or a form the site sent back: nothing was approved.
+      answers.delete(token(markOf(steps.get(ledHere.step)!)));
+      ledHere = undefined;
     }
     // Each step sends at most once here, plus its rejection.
     for (let i = 0; i <= steps.size * 2; i++) {
@@ -695,7 +707,7 @@ export function observeJourney(
   };
 
   const onInput = (event: Event, target: Element) => {
-    const act: Act = { actor: context.actor(), trusted: event.isTrusted };
+    const act: Act = { actor: context.actor(), isTrusted: event.isTrusted };
     if (run === undefined) {
       const starts =
         event.type !== 'focusout' &&
@@ -730,7 +742,7 @@ export function observeJourney(
     }
     if (event.type === 'input') typing = { element: target, act };
 
-    for (const state of steps.values()) {
+    for (const [step, state] of steps) {
       if (state.marker === undefined) continue;
       const mark = markOf(state);
       const marker = token(mark);
@@ -745,8 +757,13 @@ export function observeJourney(
         // Only the person can answer. An adapter that clicks here has answered nothing.
         const verdict = verdictOf(event, target, mark);
         if (verdict === undefined) continue;
+        lastAnswer = undefined;
         if (verdict === 'retract') answers.delete(marker);
-        else answers.set(marker, { ...act, verdict });
+        else {
+          const { isTrusted } = act;
+          lastAnswer = { step, url: location.href, at: Date.now(), isTrusted, verdict };
+          answers.set(marker, lastAnswer);
+        }
         matters = true;
       }
     }
@@ -774,6 +791,20 @@ export function observeJourney(
     // Leaving ends nothing: the visitor may be on their way to the journey's next page. The page
     // that loads next decides, from when something last happened.
     leave: () => safely(save),
+    // What this page remembers is from before the visitor left. The pages after it may have moved
+    // the run, or ended it: what they kept is what counts.
+    back: () =>
+      safely(() => {
+        const old = run;
+        run = visit = click = held = typing = lastAnswer = ledHere = undefined;
+        answers = new Map();
+        resume();
+        if (run === undefined) {
+          old?.stop();
+          delete context.keep().owed;
+        }
+        watch();
+      }),
   });
   const { response } = goal.done;
   const unwatchResponses =

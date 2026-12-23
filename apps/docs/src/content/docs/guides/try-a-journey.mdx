@@ -1,7 +1,6 @@
 ---
 title: Try a journey, from first run to CI
-description: Watch a journey run on your page, check your markers, test it in Playwright, try it with your own agent, and keep it in CI.
-draft: true
+description: Watch a journey run on your page, check your markers, test it in Playwright, try it with your own agent, keep it in CI, and watch real runs.
 sidebar:
   order: 3
 ---
@@ -51,11 +50,22 @@ the agent at the journey's brief, link or tool, with arguments, and always tells
 confirmation. Paste it into the agent you use and watch the run in the overlay.
 
 How an agent behaves is up to the agent. A run that works once tells you the page and the journey
-work together; it doesn't tell you how other agents will do. If you use WebMCP, Google's
-`webmcp-evals` can run a set of prompts against the page's tools.
+work together; it doesn't tell you how other agents will do.
 
 ## 5. Keep it in CI
 
 Put the pull, the check and the test in your pull request checks, as
-[Test journeys in CI](/guides/test-in-ci/) shows. When the journey is published, your product team
-sees how runs end in StepHook.
+[Test journeys in CI](/guides/test-in-ci/) shows.
+
+## 6. Watch real runs
+
+Once the journey is published, StepHook counts how real runs of it end, about an hour behind your
+site. Your product team reads them in the dashboard:
+
+- [completion, the goal and half-filled links](/product-teams/results/), for each version;
+- [which agents run it](/product-teams/results/#which-agents-run-your-journeys), as an estimate;
+- [where runs struggle](/product-teams/when-agents-struggle/), with the step they stop at.
+
+When a run stops because a marker is missing or an element could not be used,
+[the failed run](/product-teams/results/#reading-a-failed-run) names the step and the marker, and
+you start again at step 1.

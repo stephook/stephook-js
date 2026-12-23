@@ -1,5 +1,5 @@
-import type { BranchStep, JourneyData, JsonSchema, StepData } from './journey';
-import { stepId } from './walk';
+import type { JourneyData, JsonSchema, StepData } from './journey';
+import { stepId, stepsWithBranch } from './walk';
 
 export interface ObjectSchema {
   type: 'object';
@@ -13,21 +13,6 @@ export type ArgsSchema = ObjectSchema;
 
 /** The schema of the values a journey's `read` steps return. */
 export type ResultsSchema = ObjectSchema;
-
-/** Every step in document order, and whether it sits inside a branch that may not run. */
-function* stepsWithBranch(
-  steps: readonly StepData[],
-  inBranch = false,
-): Generator<[step: StepData, inBranch: boolean]> {
-  for (const step of steps) {
-    yield [step, inBranch];
-    if (step.branch !== undefined) {
-      for (const each of (step as BranchStep<JsonSchema>).branch) {
-        yield* stepsWithBranch(each.steps, true);
-      }
-    }
-  }
-}
 
 /**
  * The journey's arguments: one property per `fill` and `choose` step, named by step id.

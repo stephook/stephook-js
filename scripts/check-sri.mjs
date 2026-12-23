@@ -1,4 +1,4 @@
-// Fails when a script tag in the docs or examples pins an SDK version with an integrity hash that
+// Fails when a script tag in the README, the docs or the examples pins an SDK version with an integrity hash that
 // differs from the file published on npm (which jsDelivr serves unchanged).
 import { execFileSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
@@ -46,7 +46,8 @@ async function published(version) {
 async function main() {
   const problems = [];
   const cache = new Map();
-  for (const file of ['apps/docs/src/content/docs', 'examples'].flatMap(walk)) {
+  const files = ['README.md', ...['apps/docs/src/content/docs', 'examples'].flatMap(walk)];
+  for (const file of files) {
     for (const pin of pins(readFileSync(file, 'utf8'))) {
       if (!cache.has(pin.version)) cache.set(pin.version, sri(await published(pin.version)));
       if (cache.get(pin.version) !== pin.integrity) {

@@ -11761,8 +11761,19 @@ export function validateEventBatch(value: unknown): BatchValidation;
 // @public
 export function validateJourney(value: unknown): ValidationResult;
 
+// Warning: (ae-forgotten-export) The symbol "BriefRule" needs to be exported by the entry point validate.d.ts
+//
+// @public (undocumented)
+export type ValidationCode = (typeof validationCodes)[number] | BriefRule;
+
+// @public
+export const validationCodes: readonly ["missing_field", "unknown_field", "invalid_value", "step_kind", "invalid_marker", "invalid_schema", "needs_id", "duplicate", "reserved_id", "unknown_reference", "needs_tool", "needs_start", "needs_confirm", "needs_action", "confirm_level", "no_approved_marker", "sensitive_link"];
+
 // @public (undocumented)
 export interface ValidationError {
+    // Warning: (ae-forgotten-export) The symbol "DocumentPath" needs to be exported by the entry point validate.d.ts
+    at: DocumentPath;
+    code: ValidationCode;
     // (undocumented)
     message: string;
     path: string;
@@ -11780,11 +11791,11 @@ export type ValidationResult = {
 
 // Warnings were encountered during analysis:
 //
-// dist/validate.d.ts:514:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:523:3 - (ae-forgotten-export) The symbol "Catalog" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:11703:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:11710:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:11721:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:522:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:531:3 - (ae-forgotten-export) The symbol "Catalog" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:11711:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:11718:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:11729:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
 
 // (No @packageDocumentation comment for this package)
 

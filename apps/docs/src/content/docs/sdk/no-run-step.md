@@ -1,7 +1,6 @@
 ---
-title: Why a journey has no run step
+title: Why a journey has no step that runs code
 description: A journey can only do what a person can do on the page. What that costs, and what to do instead.
-draft: true
 sidebar:
   order: 5
 ---

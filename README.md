@@ -3,39 +3,149 @@
   <img src="apps/docs/src/assets/logo-light.svg" alt="StepHook" width="240" />
 </picture>
 
-# stephook-js
-
+[![npm version](https://img.shields.io/npm/v/%40stephook%2Fsdk?label=%40stephook%2Fsdk)](https://www.npmjs.com/package/@stephook/sdk)
+[![CI](https://github.com/stephook/stephook-js/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stephook/stephook-js/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Size: at most 20 kB gzipped](https://img.shields.io/badge/gzipped-at_most_20_kB-blue)](packages/sdk/.size-limit.json)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/stephook/stephook-js/badge)](https://scorecard.dev/viewer/?uri=github.com/stephook/stephook-js)
 
-The open-source packages for StepHook. Nothing is released yet.
+**StepHook is the control plane for how AI agents use your website.** You mark the elements a task
+uses, once. Your product team decides what agents can do with them, and changes it without a
+release.
 
-| Package                                   | What it is                                            |
-| ----------------------------------------- | ----------------------------------------------------- |
-| [`@stephook/protocol`](packages/protocol) | The journey format: types, JSON Schema and validator. |
-| [`@stephook/sdk`](packages/sdk)           | The runtime: `init`, the statechart and settings.     |
-| [`@stephook/cli`](packages/cli)           | The command line: sign in, register markers, pull.    |
+This repository has the open-source SDK, command line and journey format. They are in preview:
+0.x, and may change before 1.0.
+
+## How it works
+
+**1. Mark your elements.** Add `data-stephook-key` to the controls a task uses. Visitors see no
+difference.
+
+```html
+<form data-stephook-key="visit-form">
+  <label>Day <input type="date" name="day" data-stephook-key="day" /></label>
+  <label>
+    Service
+    <select name="service" data-stephook-key="service">
+      <option value="">Choose one</option>
+      <option value="tyres">Tyres</option>
+      <option value="full-service">Full service</option>
+    </select>
+  </label>
+  <button data-stephook-key="book">Book</button>
+</form>
+```
+
+**2. Start the SDK** with your site key.
+
+```ts
+import { stephook } from '@stephook/sdk/browser';
+
+stephook.init({ siteKey: 'YOUR_SITE_KEY' });
+```
+
+**3. Your product team builds the journey** from those markers in the StepHook dashboard: fill the
+day, choose the service, stop at Book. No journey is written in your code.
+
+**4. An agent opens the journey's link**, or gives it to the person it is helping. The page fills in
+and stops at your own Book button, for the person to check and press.
+
+```text
+https://garage.example/book#sh.journey=book-visit&sh.day=2027-03-01&sh.service=tyres
+```
+
+A link never submits. The values come after the `#`, so they don't reach your server's logs.
+
+## Install
+
+With npm:
+
+```sh
+npm i @stephook/sdk
+```
+
+Or with a script tag, which starts the SDK by itself, so you skip step 2:
+
+```html
+<script
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.6.0/dist/browser.global.js"
+  integrity="sha384-KE7x9AF5letLf421SfnIEnwfQIWWSCK7B4LrcQsBHVat9xh9PZrV5B+QIT0Q5RFa"
+  crossorigin="anonymous"
+  data-site-key="YOUR_SITE_KEY"
+></script>
+```
+
+Then get a free site key and tell StepHook which markers your code has:
+
+```sh
+npx stephook init      # writes stephook.config.ts
+npx stephook login     # sign in or sign up, and add your site
+npx stephook link      # puts your site key in stephook.config.ts
+npx stephook register  # reports your markers, for your product team to build on
+```
+
+Using a coding agent? It can
+[do the setup with you](https://docs.stephook.com/guides/set-up-with-your-agent/).
+
+## What your product team can change without a release
+
+- Which tasks agents can do on your site, and the steps of each.
+- The name and description agents read.
+- Whether a journey is on, and how agents reach it.
+
+They also see which runs reach their goal and where the others stop, so they know what to fix next.
+
+## What StepHook never does
+
+- **Change what visitors see.** It adds no text, dialog or widget to your page.
+- **Go around your page.** A journey uses the same controls a person does, and stops wherever you
+  ask for a confirmation.
+- **Send code to your page.** StepHook serves signed data. The code is this SDK, at the version you
+  chose.
+- **Collect what people type.** Events say which step a run reached, never the values typed.
+
+## Learn more
+
+- [Your first journey](https://docs.stephook.com/get-started/first-journey/): the quickstart, from an
+  empty project to a link that fills your page.
+- [Journeys, catalogs and briefs](https://docs.stephook.com/get-started/concepts/): the three things
+  your product team writes.
+- [Check journeys against your code](https://docs.stephook.com/cli/check/): fail CI when a live
+  journey uses a marker your code no longer has.
+- [Test a journey with Playwright](https://docs.stephook.com/sdk/testing/): no model and no network
+  call to StepHook.
+- [Browsers and agents](https://docs.stephook.com/reference/browsers-and-agents/): what is tested
+  and what isn't yet, and how long a version is supported.
+- [Examples](examples): plain HTML, Vite and Next.js.
+
+A link needs nothing special from the browser. A journey can also be offered through
+[WebMCP](https://webmachinelearning.github.io/webmcp/), a proposed standard for page tools. That
+part is experimental.
+
+## Packages
+
+| Package                                   | What it is                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| [`@stephook/sdk`](packages/sdk)           | Runs journeys on your page, serves briefs from your server, tests journeys. |
+| [`stephook`](packages/cli)                | The command line: set up, register markers, check them in CI.               |
+| [`@stephook/protocol`](packages/protocol) | The journey format: types, JSON Schema and validator.                       |
 
 The docs site is in [`apps/docs`](apps/docs).
 
-## Support
+## Contributing
 
-[Browsers and agents](https://docs.stephook.com/reference/browsers-and-agents/) says what is tested,
-how long a version is supported and how deprecations are announced.
-
-## Working here
-
-Needs Node 26 (see `.nvmrc`) and pnpm.
+You need Node 26 (see `.nvmrc`) and pnpm.
 
 ```sh
 pnpm install
-pnpm lint
-pnpm format:check
-pnpm typecheck
 pnpm build
 pnpm test
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+The [roadmap](ROADMAP.md) says what is planned, and what isn't.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request, and
+[SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License
 

@@ -1,7 +1,6 @@
 ---
 title: Check that it works
 description: Confirm that a journey opens, and find out why a step fails.
-draft: true
 sidebar:
   order: 4
 ---
@@ -11,9 +10,28 @@ import markerError from '../../../samples/marker-error.ts?raw';
 
 ## Open the link
 
-Open the journey's link in a browser. You should see your page filled in as far as the first
-`confirm`, with nothing submitted. Then hand the same link to the agent you use and ask it to open
-the page.
+A journey's link is its start page, with its id and its values after the `#`:
+
+```text
+https://shop.example/book#sh.journey=book-table&sh.guests=4
+```
+
+Open it in a browser. You should see your page filled in as far as the first `confirm`, or the first
+button that isn't one, and nothing submitted.
+
+If nothing happens, look for the first of these that is true:
+
+1. **The SDK isn't on the page.** Run `npx stephook doctor` in your project. On the page, the
+   [dev overlay](/cli/dev-overlay/) shows a **StepHook** button when it is.
+2. **The journey isn't published,** or it is switched off or stopped. The dashboard's **Journeys** page
+   shows its state.
+3. **The page's host isn't one of your site's allowed hosts.** The console says so once. An admin adds
+   hosts in **Site settings**. Your own machine needs no entry.
+4. **The link names another page.** A link works only on the journey's start page.
+5. **Your Content Security Policy blocks StepHook.** The console says so. [Install](/get-started/install/#content-security-policy)
+   has the policy.
+
+Start the SDK with `debug: true`, and a link that did nothing says why on the console.
 
 ## Hear when a step fails
 
@@ -24,7 +42,8 @@ place. Subscribe to `step_error` to see why:
 <Code code={markerError} lang="ts" title="marker-error.ts" />
 
 The fix is in your page: add the missing key, or move it onto the control itself. See
-[Markers](/sdk/markers/) for what each kind of step can use.
+[Markers](/sdk/markers/) for what each kind of step can use, and [Step errors](/reference/step-errors/) for
+every kind of error.
 
 ## Without a site key
 

@@ -20,5 +20,6 @@ overrides:
 
 # Dependencies allowed to run install scripts. pnpm blocks all others.
 allowBuilds:
+  core-js: false # only prints a request for donations; through posthog-js
   esbuild: true
   sharp: true

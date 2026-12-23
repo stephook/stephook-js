@@ -1,7 +1,6 @@
 ---
 title: Journeys, catalogs and briefs
 description: The three things your product team writes in StepHook, the two attributes your code carries, who owns which, and how they map to MCP.
-draft: true
 sidebar:
   order: 1.5
 ---

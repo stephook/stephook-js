@@ -37,8 +37,9 @@ jobs:
       - run: pnpm build
       - run: pnpm check:pack
       - run: pnpm check:packages
-      # The observer's tests run in a real browser.
-      - run: pnpm --filter @stephook/sdk exec playwright install --with-deps --only-shell chromium
+      # The observer's tests run in a real browser. Most use its headless shell; the back-forward
+      # cache is only in the full one.
+      - run: pnpm --filter @stephook/sdk exec playwright install --with-deps chromium
       - run: pnpm test
 
   # The SDK's tests that need a browser, and the examples' tests, also run in Firefox and WebKit

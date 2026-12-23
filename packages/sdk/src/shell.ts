@@ -229,6 +229,8 @@ export function createStephook(parts: Parts): Stephook {
         listeners.add(listener);
         return () => void listeners.delete(listener);
       },
+      run: () => attachment.run?.view,
+      keep: () => attachment.keep,
     };
     const attachment: Attachment = {
       context,
@@ -277,9 +279,13 @@ export function createStephook(parts: Parts): Stephook {
       ...context,
       startRun,
       actor: () => actor,
-      caller: () => [...attachment.calls][0]?.channel,
+      caller: () => {
+        const { calls, keep } = attachment;
+        const [call] = calls;
+        // One that was told to come back still waits, also on the page after.
+        return call?.channel ?? (keep.owed && keep.channel !== 'page' ? keep.channel : undefined);
+      },
       channel: () => attachment.keep.channel,
-      keep: () => attachment.keep,
       report: (error) => report('observer', error, id),
     };
     guard('observer.attach', () => parts.observer?.attach(journey, observed), id);
@@ -319,8 +325,6 @@ export function createStephook(parts: Parts): Stephook {
           signal: request.signal ? AbortSignal.any([request.signal, ended.signal]) : ended.signal,
           context: {
             ...attachment.context,
-            run: () => attachment.run?.view,
-            id: () => attachment.keep.id,
             act(action) {
               const before = actor;
               actor = channel;

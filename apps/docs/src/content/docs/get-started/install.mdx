@@ -1,39 +1,57 @@
 ---
 title: Install
-description: Add the StepHook SDK to a site, with npm or a script tag.
-draft: true
+description: Add the StepHook SDK with npm or a script tag, allow it in your Content Security Policy, serve your briefs, and check that it is on.
 sidebar:
   order: 2
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import installBrowser from '../../../samples/install-browser.ts?raw';
+import cspNpm from '../../../samples/csp-npm.txt?raw';
+import cspScriptTag from '../../../samples/csp-script-tag.txt?raw';
 
 StepHook is one package, `@stephook/sdk`. Install it from npm if your site has a build step. Use the
-script tag if it doesn't.
+script tag if it doesn't. New to StepHook? [Your first journey](/get-started/first-journey/) takes you
+through all of it on a small page.
+
+You need a site key. `npx stephook login` makes one, and it is free. See
+[Sign in, link and pull](/cli/sign-in/).
 
 ## With npm
+
+In your project's folder:
+
+```sh
+npx stephook init
+```
+
+It installs the package with your package manager, writes `stephook.config.ts`, and prints the lines
+that start the SDK in your framework. To do it by hand:
 
 ```sh
 npm i @stephook/sdk
 ```
 
-Import from the entry point for the place your code runs:
-
-| Import                  | Use it in            | What it holds                                                           |
-| ----------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `@stephook/sdk/browser` | Code for the page    | The runtime: it watches the page and runs journeys.                     |
-| `@stephook/sdk/server`  | Code for your server | Server helpers. If a page loads it, it throws and names the import.     |
-| `@stephook/sdk`         | Types only           | The shared types. It holds no code, so it can't load the wrong runtime. |
-
 <Code code={installBrowser} lang="ts" title="main.ts" />
 
-Your bundler keeps server code out of the page: the browser entry never imports the server one.
+Import from the entry point for the place your code runs:
+
+| Import                  | Use it in                | What it holds                                                              |
+| ----------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `@stephook/sdk/browser` | Code for the page        | The runtime: it watches the page and performs journeys.                    |
+| `@stephook/sdk/server`  | Code for your server     | `brief()`, which serves your briefs. In a page, it throws an error.        |
+| `@stephook/sdk/dev`     | The page, in development | The [dev overlay](/cli/dev-overlay/).                                      |
+| `@stephook/sdk/testing` | Playwright tests         | Helpers to [test a journey](/sdk/testing/).                                |
+| `@stephook/sdk/sign`    | Tests and tools          | The [signature checks](/security/settings-signing/#check-a-file-yourself). |
+| `@stephook/sdk`         | Types only               | The shared types. It holds no code.                                        |
+
+On a page with a journey the SDK loads at most 20 kB of JavaScript, gzipped. It loads each part when
+the page first needs it.
 
 ## With a script tag
 
-Load the build from jsDelivr, which serves it from the npm package. Pin a version and add its SRI
-hash, so the browser refuses any file that differs from the one you checked:
+The [script tag quickstart](/get-started/script-tag/) has the tag for the current version, with its
+hash. It looks like this:
 
 ```html
 <script
@@ -44,13 +62,77 @@ hash, so the browser refuses any file that differs from the one you checked:
 ></script>
 ```
 
-The script reads its site key from `data-site-key`, starts, and sets `window.stephook`. It is one
-self-contained file, so the hash covers all the code it runs. StepHook's own servers send only data,
-never code.
+jsDelivr serves the file from the npm package. Pin a version and add its Subresource Integrity (SRI)
+hash, so the browser refuses any file that differs from the one you checked. It is one self-contained
+file, so the hash covers all the code it runs. The script starts by itself with the site key in
+`data-site-key`, and sets `window.stephook`.
 
-Two things are left out to keep it small:
+Two things are left out to keep the file small:
 
-- **WebMCP.** If a journey exposes WebMCP and the browser has no WebMCP yet, add the WebMCP polyfill
-  tag before this one:
-  `<script src="https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill/dist/polyfill.js"></script>`.
+- **WebMCP in browsers that don't have it.** If you offer a journey over WebMCP, put the official
+  polyfill before the StepHook tag. Links need no polyfill.
+
+  ```html
+  <script
+    src="https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill@0.2.2/dist/polyfill.js"
+    integrity="sha384-0oVQFocH44zPEkOkNFhb2YhGIZV1G6SWuaeUOL4rbIKYlwSTqLfGRMXWf0sIw8TQ"
+    crossorigin="anonymous"
+  ></script>
+  ```
+
 - **Debug checks.** Checking journeys as you write them needs the npm package.
+
+## Content Security Policy
+
+If your site sends a Content Security Policy, let the page reach two hosts: `cdn.stephook.com` for your
+site bundle, and `e.stephook.com` for events. StepHook needs no inline script, no `eval` and no inline
+style. The policies below are complete for a page that loads nothing else, so add these sources to
+the policy you have.
+
+With npm:
+
+<Code code={cspNpm} lang="text" title="Content-Security-Policy" />
+
+With the script tag, allow the packages it loads as well. Leave out the second address if you don't use
+the polyfill:
+
+<Code code={cspScriptTag} lang="text" title="Content-Security-Policy" />
+
+StepHook's tests run a journey under both policies in Chromium, Firefox and WebKit, and fail if the
+browser refuses anything.
+
+If your development server sends the policy too, also allow `http://127.0.0.1:4319` in `connect-src`
+there. That is where [`stephook dev`](/cli/dev/) serves journeys, and a page on your own machine asks
+it first. [Content Security Policy](/security/csp/) says what each request is for.
+
+## Single-page apps
+
+Start the SDK once, in your entry file, before your router. It follows route changes by itself.
+[Single-page apps](/guides/single-page-apps/) has the details, with sites that route with a hash.
+
+## Server-rendered pages
+
+Start the SDK in code that runs in the browser, and write your markers in the templates your server
+renders. [Next.js and other server-rendered frameworks](/guides/nextjs/) has a component to copy.
+
+## Your briefs
+
+A [brief](/reference/briefs/) is served from your own domain, so your site needs one route for it. A
+static host can use a rewrite instead. You can add the route later, once your product team has
+written a brief. [Serve your briefs](/sdk/serve-briefs/) has both.
+
+## Check that it is on
+
+```sh
+npx stephook doctor
+```
+
+It prints a line for each part of the setup, and says what is missing. To see StepHook at work on the
+page itself, add the [dev overlay](/cli/dev-overlay/) and open your page on `localhost`: it lists
+your journeys and which of their markers the page has. [Check that it works](/get-started/verify/)
+goes further.
+
+## Remove it
+
+StepHook leaves nothing behind in your pages but the tag or import and your markers.
+[Remove StepHook](/guides/remove/) has the steps.

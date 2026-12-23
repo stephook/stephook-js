@@ -1,7 +1,6 @@
 ---
 title: Links to a journey
 description: How a link opens a page with a journey's values filled in, why it never gets past a confirmation, and what the part after the # does and does not protect.
-draft: true
 sidebar:
   order: 7
 ---

@@ -9,6 +9,8 @@ A brief is a short page on your own site that says which tasks can be done there
 order. You give an agent its address, and the agent reads how to start each task. You write
 briefs on the **Briefs** page. Nothing you write reaches agents until you publish.
 
+![A brief with its address, title, summary and three journeys in order](../../../assets/dashboard/brief.png)
+
 ## Start a brief
 
 Choose **New brief** at the top of **Briefs**, and give it:
@@ -48,7 +50,10 @@ address, then the site's brief prefix (`/steps` unless you changed it in
 [Site settings](/product-teams/site-settings/)), then the brief's address. **Copy for your assistant**
 copies the address and a comma, ready to paste before what you ask the assistant to do.
 
-Your developers serve the brief at that address from your own site.
+## What your developer needs to do
+
+[Serve your briefs](/sdk/serve-briefs/) from one route on your site, once. New briefs then appear at their
+addresses when you publish. Until that route exists, the address answers "not found".
 
 ## Save and check
 

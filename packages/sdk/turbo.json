@@ -4,6 +4,16 @@
   "tasks": {
     "typecheck": {
       "dependsOn": ["^build", "^typecheck"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/README.md",
+        "$TURBO_ROOT$/apps/docs/src/samples/install-browser.ts",
+        "$TURBO_ROOT$/apps/docs/src/samples/csp-*.txt"
+      ]
     }
   }
 }

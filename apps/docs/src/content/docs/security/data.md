@@ -1,20 +1,21 @@
 ---
 title: Data collected
 description: What a journey event holds, and what never leaves the page.
-draft: true
 sidebar:
   order: 4
 ---
 
-## What the SDK sends today
+## What the SDK sends
 
 Without a site key, nothing leaves the page. A journey raises events on the page, and they go
 nowhere unless your own code subscribes to them.
 
-With a site key, the SDK makes two kinds of request. See
-[Content Security Policy](/security/csp/).
+With a site key, the SDK makes three kinds of request. [Content Security Policy](/security/csp/) lists
+their addresses.
 
 - One request for your site bundle.
+- One request for a small file that says whether StepHook has
+  [stopped every journey](/security/kill-switches/#stephooks-own-switch).
 - Batches of journey events, to the address your site bundle names. A batch holds at most 50
   events and 32 KB. It leaves when a run ends, when it is full, at most five seconds after its first
   event, and when the page is left. If the bundle names no address, no event is sent.
@@ -70,7 +71,7 @@ the same for everyone who reads it, and says nothing about the visitor.
   name is one of Chrome, Edge, Safari, Firefox or "other". The header itself is not stored or
   logged. The version helps tell a change in a browser from a change in your site.
 - **Raw events are deleted after 90 days.** The results your team sees are counts built from them
-  by journey, version and step.
+  by journey, version and step. The counts are kept until you delete the site or the organization.
 - **Traces of failed runs.** For the newest 200 runs per site that failed, were abandoned, or
   completed without meeting their goal, StepHook keeps a copy of the run's events for 30 days, so
   your team can see where it stopped. The copy keeps only named fields: ids, kinds of error, step
@@ -80,6 +81,14 @@ the same for everyone who reads it, and says nothing about the visitor.
 
 A batch from a host that isn't one of your site's allowed hosts is dropped and not stored.
 
-## Planned
+## Deleting your data
 
-How long results are kept, and deleting an organization's data on request from the dashboard.
+An admin can delete [a site](/product-teams/site-settings/#delete-the-site) or
+[the organization](/product-teams/members/#delete-the-organization) in the dashboard. It goes offline
+within a minute, and can be brought back for seven days. Then StepHook erases it: drafts, published
+versions, results, events, tokens and, for an organization, the list of members.
+
+- **Backups** still hold it until they run out, at most 35 days later.
+- **The record that a site was deleted,** and by whom, stays with the organization.
+- **Runs already sent to your PostHog or Amplitude** are in your account there, and yours to delete.
+- **A person's StepHook account** is their own, and stays.

@@ -1,0 +1,180 @@
+---
+title: Your first journey
+description: Mark a form, build a journey on it in StepHook, and let an agent open your page filled in and waiting for you. About ten minutes.
+sidebar:
+  order: 3
+---
+
+import { Code } from '@astrojs/starlight/components';
+import html from '../../../../../../examples/quickstart/index.html?raw';
+import start from '../../../../../../examples/quickstart/src/stephook.ts?raw';
+import main from '../../../../../../examples/quickstart/src/main.ts?raw';
+import vite from '../../../../../../examples/quickstart/vite.config.ts?raw';
+
+In about ten minutes you mark a booking form, build a journey on it in StepHook, and give an agent an
+address to read. The agent writes a link that opens your page filled in. The booking waits until you
+press your own button.
+
+You need [Node](https://nodejs.org) 22.18 or later. This page uses a small [Vite](https://vite.dev)
+project with no framework. In your own project the steps are the same, and
+[Install](/get-started/install/) covers other setups. If your site has no build step, use the
+[script tag quickstart](/get-started/script-tag/).
+
+StepHook's tests [run this app](https://github.com/stephook/stephook-js/tree/main/examples/quickstart)
+as the page describes it.
+
+## 1. Start a project
+
+```sh
+npm create vite@latest garage -- --template vanilla-ts --no-interactive
+cd garage
+npm install
+npx stephook init
+```
+
+`init` installs `@stephook/sdk` and writes `stephook.config.ts`, which will hold your site key.
+
+## 2. Mark the form
+
+Replace `index.html` with this page. Each `data-stephook-key` names a part of the page that a journey
+can use:
+
+<Code code={html} lang="html" title="index.html" />
+
+Visitors see no difference. [Markers](/sdk/markers/) says which element each kind of step can use.
+
+Start the SDK in a file of its own. The second half adds the [dev overlay](/cli/dev-overlay/), a panel
+that shows what StepHook sees on the page while you develop:
+
+<Code code={start} lang="ts" title="src/stephook.ts" />
+
+Then replace `src/main.ts` with the page's own code:
+
+<Code code={main} lang="ts" title="src/main.ts" />
+
+## 3. Sign in and register your markers
+
+```sh
+npx stephook login
+npx stephook link
+npx stephook register
+```
+
+- `login` shows a code and opens StepHook in your browser. Sign in or sign up, enter the code and
+  approve. Back in the terminal, name your site and give the host it will run on, such as
+  `garage.example`.
+- `link` writes your site key into `stephook.config.ts`. A site key is public, so you can commit it.
+- `register` tells StepHook which markers your code has. It ends with
+  `✔ Registered with Garage: 5 new, 0 unchanged`.
+
+## 4. Build the journey
+
+Journeys are written in StepHook, not in your code, so that they can change without a release. Open
+[app.stephook.com](https://app.stephook.com), choose your site, then **Journeys**, then
+**New journey**.
+
+1. Give it the title "Book a visit". For **What it does**, choose **Create appointment**. Choose
+   **Add journey**.
+2. Under **Add a step**, add these three steps:
+
+   | Element   | What happens to it |
+   | --------- | ------------------ |
+   | `day`     | Fill in            |
+   | `service` | Choose from        |
+   | `book`    | Confirm with       |
+
+3. In step 1, set **The value is** to **A date**. In step 2, set it to **One of a list**, and enter
+   the choices `tyres` and `full-service`, one on each line. In each, fill in **What an agent reads
+   about it**, such as "The day of the visit".
+4. Under **Start and end**, it starts when `visit-form` is on the page, and it is done when the
+   element `booked` is on the page.
+5. Under **The action agents see**, name it `book_visit` and describe it: "Book a visit to the garage.
+   The person presses Book."
+6. Tick **Link**, and set **Start page** to `/`.
+7. Choose **Save and check**. It says **This journey passes the check**.
+
+## 5. Write a brief
+
+A brief is the short page an agent reads to learn which link to make. Choose **Briefs**, then
+**New brief**.
+
+1. Give it the title "Book a visit to the garage" and the address `book`.
+2. Write a summary: "Bring your car in for new tyres or a full service."
+3. Under **Add a journey**, pick "Book a visit" and choose **Add**. Then choose **Save**.
+
+## 6. Publish
+
+Choose **Releases**, then **Publish…**. Read what will go live, and choose **Publish**. From then on
+your site's pages get this journey from StepHook, and your product team can change it there.
+
+## 7. See it on your page
+
+Pull what you published, and serve it to your own machine:
+
+```sh
+npx stephook pull
+npx stephook dev --host localhost:5173
+```
+
+In a second terminal, run `npm run dev`, and open this link:
+
+```text
+http://localhost:5173/#sh.journey=book-a-visit&sh.day=2027-03-01&sh.service=tyres
+```
+
+The day and the service are filled in, and nothing is booked. Choose the **StepHook** button in the
+corner: the overlay says the run is at `book`. Press **Book** yourself. The page says
+`Booked: tyres on 2027-03-01.`, and the overlay says `Last run: completed, goal met`.
+
+If the page stays empty, [Check that it works](/get-started/verify/) helps you find out why.
+
+## 8. Serve the brief
+
+A brief is served from your own address, by one route. In this project, add it to Vite's development
+server:
+
+<Code code={vite} lang="ts" title="vite.config.ts" />
+
+Open `http://localhost:5173/steps/book` to read what an agent reads. This route is for development.
+[Serve your briefs](/sdk/serve-briefs/) has the route for your production server, in each framework,
+and a rewrite for a static host.
+
+## 9. Try it with your own agent
+
+Give an agent on your machine, such as a coding agent, the address and a request:
+
+```text
+http://localhost:5173/steps/book, book me in for new tyres on 1 March 2027
+```
+
+It should answer with a link like the one in step 7. Open the link, check the page, and press
+**Book**. An agent that runs on someone else's computer can't reach `localhost`, so try those once your
+site is live.
+
+Agents differ, and the same agent can answer differently the next time. Whatever link it writes, the
+page stops at your button.
+
+## 10. Keep it working
+
+A journey stops working if someone removes a marker it uses. `check` catches that. Try it: in
+`index.html`, change `data-stephook-key="service"` to `data-stephook-key="kind"`, and run:
+
+```sh
+npx stephook check
+```
+
+```text
+✖ The journey "book-a-visit", step "service", uses data-stephook-key="service", which is not in the source.
+  marker-missing
+```
+
+Change it back and run it again: `✔ No problems in .stephook/bundle.json.` In CI, a build that breaks a
+live journey fails the same way. See [Test journeys in CI](/guides/test-in-ci/).
+
+## Next
+
+- [Put StepHook on your own site](/get-started/install/), with your Content Security Policy.
+- [Do the setup with your coding agent](/guides/set-up-with-your-agent/).
+- [Test the journey](/sdk/testing/) with Playwright.
+- [Journeys, catalogs and briefs](/get-started/concepts/): the model behind what you built.
+- [For product teams](/product-teams/): what your colleagues can change, and what they see.

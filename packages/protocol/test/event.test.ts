@@ -218,7 +218,7 @@ describe('the event format', () => {
     const more = { ...samples[type], typed: 'what the person typed' };
     expect(validateEvent(more)).toEqual({
       ok: false,
-      errors: [{ path: '$', message: 'Unknown field: "typed".' }],
+      errors: [{ path: '$', at: [], code: 'unknown_field', message: 'Unknown field: "typed".' }],
     });
     expect(check(more)).toBe(false);
   });

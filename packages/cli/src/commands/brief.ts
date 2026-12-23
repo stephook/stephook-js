@@ -1,3 +1,4 @@
+import { originOf } from '@stephook/protocol';
 import { briefSite, DEFAULT_BRIEF_PREFIX, localBrief } from '../briefs';
 import { bundleFile, loadBundle } from '../bundle-file';
 import { loadProject } from '../config';
@@ -8,7 +9,6 @@ import {
   LLMS_HEADING,
   llmsEntries,
   llmsLine,
-  originOf,
   secretTest,
   type LlmsComparison,
   type LlmsSkipped,

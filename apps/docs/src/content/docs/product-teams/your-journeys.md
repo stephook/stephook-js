@@ -11,6 +11,8 @@ The list is what your team wrote in StepHook. Nothing is read from your site's p
 
 Open a site and choose **Journeys**.
 
+![The Journeys page: three live journeys with their action names, ways in, runs and share of goals met](../../../assets/dashboard/journeys.png)
+
 ## What each row shows
 
 - **Journey**: its title and ID. Choose the title to open the journey.
@@ -42,7 +44,7 @@ site is killed or paused, the page says so above the list.
 
 A journey your developer's coding agent saved through the StepHook MCP is marked **Drafted by a
 coding agent** until someone on your team edits it. A coding agent can only add drafts. It can't
-publish, delete, or change anything already published. A journey it adds is switched off, so it is
+publish, delete, or change anything already published. A journey it adds or changes is switched off, so it is
 also marked **Off**: it goes live switched off until someone turns it on in its
 [settings](/product-teams/journey-settings/).
 
@@ -68,6 +70,8 @@ branch fans out into its cases, one for each element it waits for, and the cases
 next step. Confirmation steps have a thick border and say "Stops here for the person": an agent
 waits there for the account holder, and a link stops at the first one.
 
+![A journey's diagram, with how many runs reached each step and the step where most ended](../../../assets/dashboard/diagram.png)
+
 Select a step, or press Enter on it, to see its fields: the element, the value it fills or reads,
 its type and options, its level, whether it is required, and its longest wait. The diagram is
 read-only. Change the journey on the **Edit** tab.
@@ -79,8 +83,17 @@ Choose **Draft** or **Live** to see either version. Steps that differ from the o
 marked **New** or **Changed**, and a line above the diagram counts them. A journey that is not
 published yet has no live version, and one taken out of the draft has only its live version.
 
+Above the diagram, **Results** chooses the environment, the period, the version and the channel. Each
+step then shows how many runs reached it, and the step where most runs ended stands out.
+
+A step marked **Alert** has an open alert. Select the step to read the alert and to go to it on the
+Results page. See [Alerts](/product-teams/when-agents-struggle/#alerts). To see single runs, choose
+**See the runs that went wrong here** on a step where runs ended. The Results page opens with only
+those runs. See [Reading a failed run](/product-teams/results/#reading-a-failed-run).
+
 To switch a journey off, choose its ways in, or say which confirmations a run must pass, use the
-**Settings** tab. See [Journey settings](/product-teams/journey-settings/).
+**Settings** tab. See [Journey settings](/product-teams/journey-settings/). To stop one within about a
+minute, without a publish, use its [kill switch](/product-teams/publish/#stop-an-action-or-everything).
 
 ## Catalogs
 

@@ -42,7 +42,14 @@ describe('tool.name', () => {
     (name) => {
       expect(check(name)).toEqual({
         ok: false,
-        errors: [{ path: '$.tool.name', message: expect.stringMatching(/letters, numbers and/) }],
+        errors: [
+          {
+            path: '$.tool.name',
+            at: ['tool', 'name'],
+            code: 'invalid_value',
+            message: expect.stringMatching(/letters, numbers and/),
+          },
+        ],
       });
     },
   );

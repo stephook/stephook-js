@@ -196,9 +196,9 @@ stephook doctor [--url <site>]
 | ------- | -------- | ------------------------------------------------------------------------------------------------- |
 | `--url` | `<site>` | Also read this site's robots.txt, and warn when it blocks your briefs from agents that follow it. |
 
-| Reads                                        | Writes  | Network                              |
-| -------------------------------------------- | ------- | ------------------------------------ |
-| stephook.config.ts and .stephook/bundle.json | Nothing | StepHook, and your site with `--url` |
+| Reads                                        | Writes  | Network                 |
+| -------------------------------------------- | ------- | ----------------------- |
+| stephook.config.ts and .stephook/bundle.json | Nothing | Your site, with `--url` |
 
 ## `mcp`
 

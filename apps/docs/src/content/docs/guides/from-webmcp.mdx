@@ -1,7 +1,6 @@
 ---
 title: From raw WebMCP to the SDK
-description: Move a tool you wrote with navigator.modelContext to a journey, one tool at a time.
-draft: true
+description: Move a tool you registered by hand with WebMCP to a journey, one tool at a time.
 sidebar:
   order: 3
 ---
@@ -21,11 +20,15 @@ The tool registers itself, fills the form from code and presses the button:
 
 ## After: a journey on markers
 
-Put a marker on each control the tool touches. Nothing else changes in your page:
+Put a marker on each control the tool touches, on the form and on the price it shows. Nothing else
+changes in your page:
 
 ```html
-<input data-stephook-key="zip-code" inputmode="numeric" />
-<button data-stephook-key="share-details">Get my quote</button>
+<form data-stephook-key="quote-form">
+  <label>ZIP code <input data-stephook-key="zip-code" inputmode="numeric" /></label>
+  <button data-stephook-key="share-details">Get my quote</button>
+  <p data-stephook-key="quote-total"></p>
+</form>
 ```
 
 Your product team builds the journey from those markers in StepHook. This is the same task:

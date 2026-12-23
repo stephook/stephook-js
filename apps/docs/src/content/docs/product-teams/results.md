@@ -11,6 +11,8 @@ the point is to learn what a change did.
 
 Open a site and choose **Results**.
 
+![The Results page: runs of three journeys with the share completed, declined, abandoned, failed and with the goal met](../../../assets/dashboard/results.png)
+
 ## How fresh the numbers are
 
 Results count runs that have ended. StepHook adds them up every hour, at about ten minutes past, so
@@ -71,7 +73,7 @@ difference, so give a new version enough runs before you judge it.
 
 ### Rollbacks
 
-A rollback publishes earlier content again. Runs after a rollback carry that content's version, so
+A [rollback](/product-teams/publish/#go-back-to-an-earlier-version) publishes earlier content again. Runs after a rollback carry that content's version, so
 they count towards the version it restored, and the chart marks the change as "Back to" that
 version.
 

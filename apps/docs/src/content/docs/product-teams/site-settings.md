@@ -1,12 +1,14 @@
 ---
 title: Site settings
-description: Name your site, copy its site key, choose the hosts it runs on, install the SDK, make tokens for your build, and send runs to PostHog or Amplitude.
+description: Name your site, copy its site key, choose the hosts it runs on, install the SDK, make tokens for your build, send runs to PostHog or Amplitude, and delete the site.
 sidebar:
   order: 11
 ---
 
 Each site has a **Site settings** page. Open a site and choose **Site settings**. Anyone in your
 organization can read it. Only an admin can change it, and only an admin sees the tokens.
+
+![The Site settings page: the site's name, its brief prefix and its site key](../../../assets/dashboard/settings.png)
 
 ## The site
 
@@ -32,9 +34,16 @@ page says why beside the field and keeps what you typed.
 
 You need at least one host before your first publish.
 
+## Staging
+
+If you have a test site, an admin can add a staging environment with its own site key and hosts, so
+that you can try a publish there first. See
+[Try changes on staging first](/product-teams/environments/).
+
 ## Install the SDK
 
-The page shows two ways to start the SDK, each with your site key filled in. Choose one:
+The page shows two ways to start the SDK, each with your site key filled in. If you have staging,
+choose which environment it is for. Then choose one way:
 
 - **With npm.** Install `@stephook/sdk`, then add the import and the one call shown.
 - **With a script tag.** Paste the tag into your pages. It names one release of the SDK and the
@@ -72,6 +81,23 @@ again. Turning alerts off closes any open alert without an email. See
 
 An admin can have StepHook send each finished run to your PostHog or Amplitude project. See
 [Send runs to PostHog or Amplitude](/product-teams/send-runs/).
+
+## Delete the site
+
+An admin can delete a site with **Delete this site**, at the end of the page. Type the site's name to
+confirm.
+
+- **Within a minute** agents can't use its journeys, catalogs or briefs, its tokens stop working, and
+  StepHook takes no more events from it. Every admin gets an email that says who deleted it.
+- **For seven days** an admin can bring it back. It is on the **Sites** page, under **Deleted sites**:
+  choose **Undo**. If the site was live, switch it back on under **Releases** when you are ready.
+- **After seven days** StepHook erases its drafts, versions, results and events for good. Backups
+  still hold them until they run out, at most 35 days later.
+
+Your own pages don't change. Remove the SDK and the `data-stephook-key` markers from your code when
+it suits you.
+
+If a release is running, StepHook asks you to try again when it has finished.
 
 ## When someone else saves first
 

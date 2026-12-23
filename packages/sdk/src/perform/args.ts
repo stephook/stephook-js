@@ -1,5 +1,5 @@
 /** Checks a call's arguments before anything on the page is touched. The site checks them again. */
-import type { ArgsSchema, JsonSchema } from '@stephook/protocol';
+import { isSecret, type ArgsSchema, type JsonSchema } from '@stephook/protocol';
 import type { CallError } from './result';
 
 const wrong = (argument: string, message: string): CallError => ({
@@ -97,8 +97,7 @@ export function sortArgs(
     const property = Object.hasOwn(schema.properties, name) ? schema.properties[name]! : undefined;
     if (property === undefined) left.unknown++;
     // A schema can say so itself. The page says so too, once the field is there.
-    else if (property.format === 'password' || property.writeOnly === true)
-      left.sensitive.push(name);
+    else if (isSecret(property)) left.sensitive.push(name);
     else if (problem(value, property) !== undefined) left.invalid.push(name);
     else args[name] = value;
   }

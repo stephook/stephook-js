@@ -1,7 +1,6 @@
 ---
 title: What runs where
-description: The parts of StepHook in your page, on your server and in StepHook's cloud, what each one trusts, and what is built today.
-draft: true
+description: The parts of StepHook in your page, on your server and in StepHook's cloud, and what each one trusts.
 sidebar:
   order: 1.2
 ---
@@ -62,7 +61,8 @@ element a step names.
   site's allowed hosts. Results by journey and version are built from them, and StepHook can pass
   the events on to PostHog or Amplitude.
 
-Each organization's data stays in the region it chose at sign-up.
+Each organization's data stays in one region. Today that is the United States; see
+[regions](/security/regions/).
 
 ## Trust boundaries
 
@@ -75,13 +75,3 @@ Each organization's data stays in the region it chose at sign-up.
 | An agent to your page     | Arguments for a journey    | Checked against the journey's schemas; only your visible page is used; every confirmation waits  |
 
 See the [security model](/security/model/) for the detail.
-
-## What is built today
-
-- **Built and on npm:** the SDK (`@stephook/sdk`, with `/browser`, `/server` and `/testing`), the
-  protocol package and the CLI.
-- **Built in StepHook:** the dashboard's element, journey, catalog and brief editors, results by
-  version with traces of failed runs, members and roles, event ingest and the exports to PostHog
-  and Amplitude.
-- **Being built:** publishing, which signs the bundle and serves it and the briefs. Until it ships,
-  pages get journeys only from a local bundle, in development and in tests.

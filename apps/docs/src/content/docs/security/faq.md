@@ -1,13 +1,12 @@
 ---
 title: Security review FAQ
 description: Short answers to the questions security questionnaires ask most, each with a link to the detail.
-draft: true
 sidebar:
   order: 7
 ---
 
-Short answers for security reviewers. Each one says whether it is built or planned, and links to
-the page with the detail.
+Short answers for security reviewers, each with a link to the detail. They describe what is built
+today. The [last section](#not-available-today) lists what isn't.
 
 ## The code on our pages
 
@@ -54,8 +53,11 @@ that ID, which is the same for everyone who reads the description.
 **Does StepHook store IP addresses?** Events are stored without them. The firewall in front of
 event ingest sees the address of each request, to limit how many one address may send.
 
-**How long are events kept?** Raw events are deleted after 90 days. See
-[data collected](/security/data/).
+**How long are events kept?** Raw events are deleted after 90 days. Results, which are counts, are kept
+until you delete the site or the organization. See [data collected](/security/data/).
+
+**Can we delete our data?** Yes. An admin can delete a site or the whole organization in the dashboard.
+See [deleting your data](/security/data/#deleting-your-data).
 
 **Where is our data?** In the region your organization chose at sign-up. See
 [regions and subprocessors](/security/regions/).
@@ -69,8 +71,8 @@ request at all. See [working offline](/guides/offline/).
 optionally an authenticator app as a second factor.
 
 **Who in our organization can change journeys?** Members have one of three roles: `admin`,
-`editor` or `viewer`. Viewers can only read. StepHook records who changed each element and each
-journey draft, and when.
+`editor` or `viewer`. Viewers can only read. StepHook records who changed each draft, element and
+setting, and who published, and when.
 
 **How are tenants kept apart?** Every record carries its organization's id, every query is scoped to
 it, and the database enforces the same rule with row-level security as a second guard.
@@ -78,14 +80,23 @@ it, and the database enforces the same rule with row-level security as a second 
 **Is data encrypted?** Yes, in transit with TLS and at rest with AWS-managed encryption.
 
 **How do we stop everything quickly?** With a kill switch: one journey or the whole site, without a
-release. The SDK already obeys them; switching them from the dashboard comes with publishing. See
+release of your site. It takes effect within about a minute. See
 [kill switches](/security/kill-switches/).
 
-## Planned
+**Where are the signing keys?** In AWS Key Management Service, and they can't leave it. See
+[bundle signing](/security/settings-signing/#where-the-signing-keys-are-kept).
 
-- Publishing from the dashboard, which signs and serves the bundle, is being built.
-- An audit log you can view, and approvals before a publish.
+**Is StepHook ready for quantum computers?** Bundles are post-quantum ready: each one also carries an
+ML-DSA-65 signature. Only browsers that support the algorithm check it. See
+[bundle signing](/security/settings-signing/#post-quantum-ready).
 
-StepHook has no SOC 2 or ISO 27001 report today.
+## Not available today
+
+- A SOC 2 or ISO 27001 report.
+- A page in the dashboard that shows the record of changes. The Releases page shows who made each
+  release.
+- An approval step before a publish.
+- Single sign-on with your company's identity provider.
+- A region outside the United States.
 
 To report a vulnerability, see [report a vulnerability](/security/report/).

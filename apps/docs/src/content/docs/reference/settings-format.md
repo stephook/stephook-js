@@ -1,18 +1,58 @@
 ---
 title: Settings format
-draft: true
+description: What a product team changes about its journeys without changing their steps, as the site bundle holds it.
 sidebar:
   order: 4
 ---
 
-This page is being written. The sections below describe targeting by agent and
-experiments.
+Settings are what your product team changes about journeys without changing their steps. They are data,
+and they travel in the signed [site bundle](/sdk/settings/) with the journeys they change. Your team
+sets them in the dashboard. This page is for reading a pulled file or debugging a run: you never write
+settings by hand.
+
+```json
+{
+  "links": "fragment",
+  "journeys": {
+    "get-quote": {
+      "enabled": true,
+      "expose": ["url"],
+      "tool": { "description": "Get a monthly car insurance quote from a ZIP code." },
+      "confirm": { "share-details": { "required": true } }
+    }
+  }
+}
+```
+
+| Field      | Holds                      | What it does                                                                                       |
+| ---------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `links`    | `fragment` or `hash-route` | How links to the site's journeys are written. `fragment` is the default. See [links](/sdk/links/). |
+| `journeys` | An object, by journey id   | The settings of each journey. One that isn't listed runs as it is written.                         |
+
+## A journey's settings
+
+Every field is optional. One that is left out leaves the journey as it is written.
+
+| Field        | Holds                                            | What it does                                                                                       |
+| ------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `enabled`    | `true` or `false`                                | `false` switches the journey off: it is neither offered nor followed.                              |
+| `expose`     | A list of `url` and `webmcp`, which may be empty | Replaces the ways in that the journey names.                                                       |
+| `tool`       | `name`, `description` or both                    | Replaces the words agents read. The only text that settings can change.                            |
+| `confirm`    | By step id, `{ "required": true }` or `false`    | Whether a run must pass that [confirmation](/sdk/confirmation/#what-your-product-team-can-change). |
+| `variants`   | By variant id, `{ "description": "…" }`          | Other descriptions of the tool, for a rule or an experiment to use.                                |
+| `targeting`  | A list of rules                                  | [Targeting by agent](#targeting-by-agent), below.                                                  |
+| `experiment` | `variants` and `agents`                          | [Experiments](#experiments), below.                                                                |
+
+What is stopped by a kill switch is not a setting. It is in the bundle's `killed`, beside the settings,
+and comes before all of them. See [kill switches](/security/kill-switches/).
 
 ## Targeting by agent
 
 A journey's settings can decide which visitors agents' ways in offer the journey to, and which
 description of its tool they read. The rules are data in the signed site bundle, and the SDK
 applies them on the page, so changing them needs no release of the site.
+
+The format and the SDK support these rules today. The dashboard has no page to set them yet.
 
 ```json
 {

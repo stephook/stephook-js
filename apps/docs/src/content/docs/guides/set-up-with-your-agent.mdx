@@ -6,6 +6,8 @@ sidebar:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import addWithClaude from '../../../samples/mcp-add.sh?raw';
+import mcpEntry from '../../../samples/mcp-entry.json?raw';
 import setupPrompt from '../../../samples/setup-prompt.md?raw';
 
 Your coding agent already reads your source, and that is where StepHook's markers go. So the
@@ -25,8 +27,17 @@ The agent has no way to do that.
 
 ## Before you start
 
-Add [the StepHook MCP server](/cli/mcp/) to your agent, and start the agent in your project's
-folder. The server gives the agent the tools the steps below call.
+Add [the StepHook MCP server](/cli/mcp/) to your agent. With Claude Code, run this in your
+project's folder:
+
+<Code code={addWithClaude} lang="sh" />
+
+Most other agents take a JSON entry, in the file where they list MCP servers:
+
+<Code code={mcpEntry} lang="json" />
+
+Then start the agent in your project's folder. The server gives it the tools the steps below call.
+You need Node 22.18 or later.
 
 ## Start it
 
@@ -74,4 +85,5 @@ before you commit them, as you would any your agent makes.
 ## After it
 
 - [Test journeys in CI](/guides/test-in-ci/) explains the test and the job it wrote.
+- [The MCP server](/cli/mcp/) lists each tool the agent used, and what it can't do.
 - [Build a journey](/product-teams/build-a-journey/) is where your product team picks the drafts up.

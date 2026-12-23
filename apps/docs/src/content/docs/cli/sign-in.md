@@ -116,7 +116,10 @@ site's settings, with the scope the job needs:
 | `read`     | Pull what is published.                                      |
 | `drafts`   | Pull what is published, and the draft, to test it.           |
 | `register` | Pull what is published, and report the markers in your code. |
-| `publish`  | All of that, and publish, roll back and turn journeys off.   |
+| `publish`  | All of that, and publish, roll back and switch off by API.   |
+
+The CLI itself never publishes, rolls back or switches a journey off: those are done in the
+dashboard.
 
 Store it as a secret named `STEPHOOK_TOKEN`. The CLI uses it over any saved sign-in. A site token
 acts on its own site only, so the job needs no `stephook.config.ts` to pull its production journeys:

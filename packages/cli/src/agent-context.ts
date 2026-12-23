@@ -1,6 +1,14 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { stepKinds, walkSteps, type SiteBundle } from '@stephook/protocol';
+import {
+  isStopped,
+  kindsOf,
+  locatorOf,
+  markersOf,
+  walkSteps,
+  type SiteBundle,
+  type stepKinds,
+} from '@stephook/protocol';
 import { buildJsonSchema } from '@stephook/protocol/validate';
 import { client, credential, enc, type Client } from './api';
 import { loadBundle } from './bundle-file';
@@ -150,25 +158,18 @@ async function fromStepHook(api: Client, ctx: Context): Promise<Partial<AgentCon
 
 function fromFile(bundle: SiteBundle): Partial<AgentContext> {
   const draft = (bundle as { draft?: boolean }).draft === true;
-  const off = new Set(bundle.killed.journeys);
   return {
     site: { linked: true, siteKey: bundle.site, from: 'pulled file' },
     journeys: bundle.journeys.map((journey) => {
       const steps = [...walkSteps(journey.steps)].map((step) => {
-        const kind = stepKinds.find(
-          (k) => (step as unknown as Record<string, unknown>)[k] !== undefined,
-        );
-        const locator = kind ? (step as unknown as Record<string, unknown>)[kind] : undefined;
-        const key =
-          typeof locator === 'string' ? locator : (locator as { key?: string } | undefined)?.key;
-        return compact({ id: step.id, kind: kind ?? 'unknown', key });
+        const [kind] = kindsOf(step);
+        return compact({ id: step.id, kind: kind ?? 'unknown', key: locatorOf(step)?.key });
       });
-      const enabled = bundle.settings.journeys?.[journey.id]?.enabled !== false;
       return {
         id: journey.id,
-        status: off.has(journey.id) || !enabled ? 'off' : draft ? 'draft' : 'live',
+        status: isStopped(bundle, journey.id) ? 'off' : draft ? 'draft' : 'live',
         steps,
-        markers: [...new Set(steps.flatMap(({ key }) => (key ? [key] : [])))],
+        markers: [...new Set(markersOf(journey).map(({ key }) => key))],
         written: compact({
           title: journey.title,
           actionName: journey.tool?.name,

@@ -1,7 +1,12 @@
-import type { BundleSource, Flags, SignedBundle, SiteBundle } from '@stephook/protocol';
+import {
+  isLoopback,
+  type BundleSource,
+  type Flags,
+  type SignedBundle,
+  type SiteBundle,
+} from '@stephook/protocol';
 import { isBundle } from './guard';
 import type { BundlePublicKey } from './keys';
-import { isLoopback } from './loopback';
 
 /**
  * Where the bundle in use came from: StepHook on this page, the copy saved on an earlier page, a
@@ -89,17 +94,6 @@ export const unreadableFlag = (saved: boolean | undefined): boolean => saved ?? 
 
 /** Whether a signed bundle still counts. One without the time counts as past it. */
 const fresh = (bundle: SiteBundle) => Date.parse(bundle.expiresAt!) > Date.now();
-
-/** Whether the bundle stops a journey: it then has no tool and is not observed. */
-export function isStopped(bundle: SiteBundle | undefined, journeyId: string): boolean {
-  if (!bundle) return false;
-  const { killed, settings } = bundle;
-  if (killed.site || killed.journeys.includes(journeyId)) return true;
-  // An id such as `constructor` must not find what every object has.
-  return (
-    Object.hasOwn(settings.journeys, journeyId) && settings.journeys[journeyId]?.enabled === false
-  );
-}
 
 function parse(text: string): unknown {
   try {

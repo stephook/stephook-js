@@ -6,4 +6,29 @@ sidebar:
   order: 0
 ---
 
-This section is being written.
+StepHook is the control plane for how AI agents use your website. You mark the elements a task uses,
+once. Your product team decides what agents can do with them, and changes it without a release.
+
+## Try it
+
+- [**Your first journey**](/get-started/first-journey/): from an empty project to an agent's link that
+  fills your page and stops at your button, in about ten minutes.
+- [**Quickstart with a script tag**](/get-started/script-tag/): the same for a site with no build step.
+- [**Set up with your coding agent**](/guides/set-up-with-your-agent/): one prompt, and the agent does the
+  typing.
+
+## Put it on your site
+
+- [**Install**](/get-started/install/): npm or a script tag, your Content Security Policy, and your
+  framework.
+- [**Check that it works**](/get-started/verify/): open a journey, and find out why a step fails.
+
+## Understand it
+
+- [**How StepHook works**](/get-started/how-it-works/): why agents should use your page as it is.
+- [**Journeys, catalogs and briefs**](/get-started/concepts/): the three things your product team writes.
+- [**What runs where**](/get-started/architecture/): the parts in your page, on your server and in
+  StepHook.
+
+On a product team? Start at [For product teams](/product-teams/). Reviewing StepHook for your company?
+Start at [Security](/security/).

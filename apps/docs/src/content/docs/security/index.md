@@ -6,24 +6,24 @@ sidebar:
   order: 0
 ---
 
-This section is written for the person who reviews StepHook for your company. It is a draft. Each
-page says what is built today and marks what is planned.
+This section is for the person who reviews StepHook for your company. It describes what is built and
+running today. Where something is planned or missing, the page says so.
 
-- **Security model.** What StepHook serves, what it never does to your page, and where the trust
+- [**Security model.**](/security/model/) What StepHook serves, what it never does to your page, and where the trust
   boundaries are.
-- **Bundle signing.** How the SDK checks the file that holds your journeys and their settings.
-- **Content Security Policy.** The one host to allow, and when the SDK makes no request at all.
-- **Data collected.** What a journey event holds, and what never leaves the page.
-- **Kill switches.** How to stop one journey, or all of them, and what happens when the bundle can't
+- [**Bundle signing.**](/security/settings-signing/) How StepHook signs the file that holds your
+  journeys and their settings, how the SDK checks it, and where the keys are kept.
+- [**Content Security Policy.**](/security/csp/) The two hosts to allow, and what each request is for.
+- [**Data collected.**](/security/data/) What a journey event holds, and what never leaves the page.
+- [**Kill switches.**](/security/kill-switches/) How to stop one journey, or all of them, and what happens when the bundle can't
   be fetched.
-- **Regions and subprocessors.** Where your organization's data is kept, what is global, and which
+- [**Regions and subprocessors.**](/security/regions/) Where your organization's data is kept, what is global, and which
   companies process it.
-- **Review FAQ.** Short answers to common security questionnaire items.
-- **Report a vulnerability.** How to tell us about a security problem privately.
+- [**Review FAQ.**](/security/faq/) Short answers to common security questionnaire items.
+- [**Report a vulnerability.**](/security/report/) How to tell us about a security problem privately.
 
 Internal runbooks and operating details aren't published. To ask a question this section doesn't
-answer, or to report a vulnerability, follow the policy in
-[SECURITY.md](https://github.com/stephook/stephook-js/blob/main/SECURITY.md).
+answer, write to `hello@stephook.com`.
 
 ## No network request without a site key
 

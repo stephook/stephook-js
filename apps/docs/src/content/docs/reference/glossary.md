@@ -1,7 +1,6 @@
 ---
 title: Glossary
 description: The words the StepHook docs use, each in a sentence or two, with a link to the page that explains it.
-draft: true
 sidebar:
   order: 7
 ---

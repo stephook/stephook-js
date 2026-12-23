@@ -1,6 +1,5 @@
 ---
 title: Report a vulnerability
-draft: true
 description: How to report a security problem in StepHook privately, what to include, and what happens next.
 sidebar:
   order: 8
@@ -13,6 +12,7 @@ Please don't open a public issue, pull request or discussion for a security prob
 Report it privately through GitHub:
 [report a vulnerability](https://github.com/stephook/stephook-js/security/advisories/new). This
 covers the SDK, the CLI, the protocol package and StepHook's hosted service.
+If you can't use GitHub, email [security@stephook.com](mailto:security@stephook.com).
 
 Include:
 

@@ -1,0 +1,78 @@
+---
+title: Single-page apps
+description: What StepHook does when your router changes page without a load, when agents are offered a journey's tool, and how start pages work on a site that routes with a hash.
+sidebar:
+  order: 2
+---
+
+import { Code } from '@astrojs/starlight/components';
+import spaStart from '../../../samples/spa-start.ts?raw';
+
+In a single-page app the page never loads again, and elements come and go as your router draws each
+route. StepHook follows that by itself. You start it once, and there is nothing to call when the
+route changes or a component unmounts.
+
+StepHook's tests run what this page describes in a browser, on a client-routed site and on React
+Router, Vue Router and the Angular router.
+
+## Start it once, before the router
+
+<Code code={spaStart} lang="ts" title="main.ts" />
+
+`init` starts the SDK for as long as the tab is open. Don't call it in a route or in a component that
+mounts again. A second call does nothing.
+
+Import the SDK before your router. It reads a [link](/sdk/links/) as it loads, and some routers
+rewrite the address when they start.
+
+## Markers come and go with your components
+
+Put `data-stephook-key` on the elements your components draw. Nothing has to be registered when one
+mounts or cleaned up when it goes: a step looks for its element when the run gets there, and waits
+while your route loads. See [Markers](/sdk/markers/).
+
+- **A run goes on across routes.** A quote that starts on `/` and ends on `/quote/price` is one run.
+- **Don't keep an old route's elements visible** while the next one is shown. If two visible elements
+  have a step's marker, the step uses neither.
+
+## When agents are offered the tool
+
+A journey offered over WebMCP is a tool that agents find on the page. It is there only where it can
+do something:
+
+| The visitor is                                                      | The tool is                             |
+| ------------------------------------------------------------------- | --------------------------------------- |
+| On the journey's start page                                         | Offered                                 |
+| On another page                                                     | Not offered                             |
+| On another page, with a run of the journey in progress              | Offered until the run ends              |
+| On another page, after an agent was told to wait for a confirmation | Offered until the agent has the outcome |
+| Anywhere, and the journey names no start page                       | Offered                                 |
+
+The start page is the journey's `start`, such as `/book`, which your product team sets as **Start
+page**. A `*` stands for one segment, as in `/products/*`. The query string and a final `/` count
+for nothing.
+
+The tool follows your router: it goes and comes back with the address, on `pushState`,
+`replaceState`, the back button and a change of the hash. StepHook listens for these and doesn't
+change the page's `history`.
+
+A run that a person started counts too. If they begin the form and then open another page, the tool
+stays until the run ends, which is after 2 minutes without input at most steps.
+
+## Sites that route with a hash
+
+If your addresses look like `https://shop.example/#/book`, the page is the route inside the hash.
+Write it without the `#`:
+
+- `start` is `/book`, and so is the `url` of a `waitFor` step.
+- A link carries its values after the route:
+  `https://shop.example/#/book?sh.journey=book-table&sh.guests=4`.
+
+The SDK takes its own names out of the address and leaves the route to your router.
+
+## Check it
+
+1. Open the journey's start page. With the [dev overlay](/cli/dev-overlay/) or your browser's WebMCP
+   tools, look for the tool.
+2. Go to another route with a link in your app. The tool is gone.
+3. Go back. The tool is there again.

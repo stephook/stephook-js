@@ -73,13 +73,6 @@ assistant would:
   then `agent.run_sync().final_result()` is the answer. Print it, and use that script as your
   `AGENT_COMMAND`. _Checked 21 December 2026 against its README; its headless option was not run._
 
-## For WebMCP journeys
-
-If a journey is offered to WebMCP, an agent calls it as a tool instead of opening a link. Google's
-`webmcp-evals` runs an agent against a page's WebMCP tools. Point it at the same example page,
-`http://127.0.0.1:5302`, started with `pnpm --filter @stephook/example-brief-agent-check start`.
-Read its own documentation for the configuration file.
-
 ## In GitHub Actions
 
 The example has a GitHub Actions job that runs only when you start it by hand, so a missing key never turns

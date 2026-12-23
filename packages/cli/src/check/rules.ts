@@ -1,13 +1,19 @@
 import {
+  exposeOf,
+  isSecret,
+  isStopped,
+  locatorOf,
+  markersOf,
+  originOf,
   stepId,
   walkSteps,
+  type DocumentPath,
   type JourneyData,
   type SiteBundle,
-  type StepData,
 } from '@stephook/protocol';
 import { validateBundle } from '@stephook/protocol/validate';
 import { briefSite, DEFAULT_BRIEF_PREFIX } from '../briefs';
-import { compareLlms, llmsEntries, llmsLine, originOf, secretTest } from '../llms';
+import { compareLlms, llmsEntries, llmsLine, secretTest } from '../llms';
 import type { Place, ScanResult } from '../markers/scan';
 
 export type Level = 'off' | 'warn' | 'error';
@@ -95,46 +101,9 @@ interface Use {
   live: boolean;
 }
 
-function keyOf(locator: unknown): string | undefined {
-  if (typeof locator === 'string') return locator;
-  if (locator && typeof locator === 'object' && 'key' in locator) {
-    return String((locator as { key: unknown }).key);
-  }
-  return undefined;
-}
-
-const LOCATED = ['fill', 'choose', 'click', 'waitFor', 'confirm', 'read'] as const;
-
-/** Every marker key a journey names, with the step that names it. */
-export function markersOf(journey: JourneyData): { key: string; step?: string }[] {
-  const out: { key: string; step?: string }[] = [];
-  for (const step of walkSteps(journey.steps)) {
-    for (const kind of LOCATED) {
-      const key = keyOf((step as unknown as Record<string, unknown>)[kind]);
-      if (key !== undefined) out.push({ key, step: stepId(step) });
-    }
-    // An out-of-band confirm waits for the element the site shows once approval arrives.
-    if (step.approved !== undefined) out.push({ key: step.approved, step: stepId(step) });
-    for (const branch of (step as StepData & { branch?: { when: { marker: string } }[] }).branch ??
-      []) {
-      out.push({ key: branch.when.marker, step: stepId(step) });
-    }
-  }
-  if (journey.goal?.start?.marker) out.push({ key: journey.goal.start.marker });
-  const done = journey.goal?.done as { marker?: string } | undefined;
-  if (done?.marker) out.push({ key: done.marker });
-  return out;
-}
-
 /** Whether a journey runs on pages now: published, not killed, not switched off. */
 function isLive(bundle: SiteBundle & { draft?: boolean }, journey: JourneyData): boolean {
-  if (bundle.draft) return false;
-  if (bundle.killed.site || bundle.killed.journeys.includes(journey.id)) return false;
-  return bundle.settings.journeys?.[journey.id]?.enabled !== false;
-}
-
-function exposure(bundle: SiteBundle, journey: JourneyData): readonly string[] {
-  return bundle.settings.journeys?.[journey.id]?.expose ?? journey.expose ?? [];
+  return !bundle.draft && !isStopped(bundle, journey.id);
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -155,8 +124,6 @@ export function forValidation(raw: Record<string, unknown>) {
   };
 }
 
-const journeyIndex = (path: string) => /^\$\.journeys\[(\d+)\]/.exec(path)?.[1];
-
 export interface CheckSettings {
   /** Where the site serves briefs, as `briefPrefix` in the config has it. */
   briefPrefix?: string | undefined;
@@ -170,9 +137,8 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
   const file = raw as Record<string, unknown>;
   const validation = validateBundle(forValidation(file));
   const journeys = Array.isArray(file.journeys) ? (file.journeys as JourneyData[]) : [];
-  const named = (path: string) => {
-    const index = journeyIndex(path);
-    const id = index === undefined ? undefined : journeys[Number(index)]?.id;
+  const named = ([list, index]: DocumentPath) => {
+    const id = list === 'journeys' ? journeys[Number(index)]?.id : undefined;
     return typeof id === 'string' ? { journey: id } : {};
   };
   if (!validation.ok) {
@@ -181,7 +147,7 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
         check: 'bundle-invalid',
         message: error.message,
         path: error.path,
-        ...named(error.path),
+        ...named(error.at),
       });
     }
     // Markers can't be read reliably from content that isn't valid.
@@ -192,7 +158,7 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
       check: 'bundle-advice',
       message: warning.message,
       path: warning.path,
-      ...named(warning.path),
+      ...named(warning.at),
     });
   }
   const bundle = validation.bundle as SiteBundle & { draft?: boolean };
@@ -265,7 +231,9 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
     });
   }
 
-  const byLink = bundle.journeys.filter((journey) => exposure(bundle, journey).includes('url'));
+  const byLink = bundle.journeys.filter((journey) =>
+    exposeOf(journey, bundle.settings).includes('url'),
+  );
   for (const journey of byLink) {
     let confirmed = false;
     for (const step of walkSteps(journey.steps)) {
@@ -278,11 +246,9 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
           message: `The journey "${journey.id}" is offered by link and clicks "${stepId(step)}" before its first confirm. Check the click can't submit anything.`,
         });
       }
-      const argument = step.fill ?? step.choose;
-      if (argument === undefined) continue;
-      const key = keyOf(argument);
-      const schema = (step as { schema?: { format?: string; writeOnly?: boolean } }).schema;
-      const secretSchema = schema?.format === 'password' || schema?.writeOnly === true;
+      if (step.fill === undefined && step.choose === undefined) continue;
+      const key = locatorOf(step)?.key;
+      const secretSchema = step.schema !== undefined && isSecret(step.schema);
       const secretField = key !== undefined && inSource.get(key)?.secret === true;
       if (!secretSchema && !secretField) continue;
       findings.push({

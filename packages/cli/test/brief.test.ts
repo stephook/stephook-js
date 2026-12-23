@@ -94,6 +94,13 @@ describe('stephook brief', () => {
     expect(result.err).toContain('stopped or switched off');
   });
 
+  it('serves no brief while the whole site is stopped, as the site would', async () => {
+    const h = await project(bundle({ killed: { site: true, journeys: [] } }));
+    const result = await h.run('brief', 'visit');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('stopped or switched off');
+  });
+
   it('asks for a host when the site has none', async () => {
     const h = await project(bundle({ allowedHosts: undefined }));
     const result = await h.run('brief', 'visit');

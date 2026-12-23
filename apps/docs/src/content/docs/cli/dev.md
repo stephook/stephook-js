@@ -40,7 +40,7 @@ The same server serves each brief in the file as plain text, at the path your si
 on: `http://localhost:4319/steps/<slug>`. Paste that address into an agent on your machine, with a
 request, to see the link it writes. The brief is written again for each request, as StepHook writes
 it when it publishes: journeys that are stopped or switched off are left out, and a brief with none
-left answers 404.
+left answers 404. While the whole site is stopped, every brief answers 404.
 
 Each brief is also served at `http://localhost:4319/<site key>/briefs/<slug>`, where `brief()` from
 `@stephook/sdk/server` fetches it. Pass `http://localhost:4319` as its `endpoint` to try your own

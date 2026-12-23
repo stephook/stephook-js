@@ -1,7 +1,6 @@
 ---
 title: Events
 description: Every event the SDK raises, and each field it holds.
-draft: true
 sidebar:
   order: 5
 ---

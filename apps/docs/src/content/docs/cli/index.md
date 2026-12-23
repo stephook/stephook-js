@@ -36,6 +36,9 @@ CLI uploads no journey. What it does with your project:
 The pull command is the only one that writes data, and pulled files are never committed. `init`
 and `link` write only `stephook.config.ts`.
 
+To set a site up with a coding agent, start at
+[Set up StepHook with your coding agent](/guides/set-up-with-your-agent/).
+
 For the panel that shows your journeys on your own page while you build it, see the
 [dev overlay](/cli/dev-overlay/).
 

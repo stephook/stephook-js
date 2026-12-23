@@ -166,6 +166,8 @@ describe('the tool', () => {
       confirmRequired: () => ({ value: true, source: 'default' }),
       emit: (event) => events.push(event),
       subscribe: () => () => {},
+      run: () => undefined,
+      keep: () => ({ channel: 'page', settings: null, confirm: {} }),
       toolName: 'get_quote',
       toolDescription: () => 'Get a quote',
       perform: async () => ({ status: 'not_run' }),

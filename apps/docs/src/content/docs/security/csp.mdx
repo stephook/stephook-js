@@ -1,0 +1,62 @@
+---
+title: Content Security Policy
+description: The two hosts to allow, a policy to copy, and what each request is for.
+sidebar:
+  order: 3
+---
+
+import { Code } from '@astrojs/starlight/components';
+import cspNpm from '../../../samples/csp-npm.txt?raw';
+import cspScriptTag from '../../../samples/csp-script-tag.txt?raw';
+
+With a site key, a page with StepHook makes requests to two hosts. Allow both in `connect-src`:
+
+<Code code={cspNpm} lang="text" title="With npm" />
+
+If you load the SDK with a script tag, allow the packages in `script-src` too:
+
+<Code code={cspScriptTag} lang="text" title="With the script tag" />
+
+These policies are complete for a page that loads nothing else. In your own policy, add the StepHook
+sources to what is there. StepHook's tests run a page under each policy in Chromium, Firefox and
+WebKit, and fail if the browser refuses anything.
+
+StepHook needs no `'unsafe-inline'` and no `'unsafe-eval'`.
+
+## What each request is for
+
+| Address                                              | When                                                | What is sent                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `https://cdn.stephook.com/v1/<site key>/bundle.json` | On each page load, unless the browser's copy is new | No cookies and no data.                                                                 |
+| `https://cdn.stephook.com/v1/flags.json`             | On each page load, unless the browser's copy is new | The same. It is [StepHook's own switch](/security/kill-switches/#stephooks-own-switch). |
+| `https://e.stephook.com/v1/events`                   | As runs go on and end, and when the page is left    | [Journey events](/security/data/#what-a-journey-event-holds), in batches                |
+
+- The page never waits for the bundle. The SDK gives it three seconds, then carries on without it.
+- Events go to the address your site bundle names, with `navigator.sendBeacon`. Nothing waits for an
+  answer. If your policy blocks the host, the events are lost and the page carries on.
+
+## The script tag
+
+The two addresses in `script-src` allow StepHook's packages and one version of the WebMCP polyfill, not
+all of jsDelivr. Anyone can publish a package that jsDelivr serves, so don't allow the whole host. Pin a
+version in the tag and add its Subresource Integrity hash, as [Install](/get-started/install/#with-a-script-tag)
+shows. The browser then runs only the file you checked. To depend on no other host for code, serve the
+file from your own.
+
+## No site key, no request
+
+Without a site key the SDK makes no network request at all. It runs only the local test data you give
+it.
+
+## In development
+
+A page on your own machine asks `http://127.0.0.1:4319` for its bundle first, where
+[`stephook dev`](/cli/dev/) serves it. If your development server sends a policy, add that address to
+`connect-src` there. The [dev overlay](/cli/dev-overlay/) adds a style element, so it needs
+`style-src 'unsafe-inline'`, in development only.
+
+## Briefs
+
+Your [brief route](/sdk/serve-briefs/) fetches your site's bundle from `cdn.stephook.com` on your
+server, not in the browser, so it needs nothing in your Content Security Policy. If your server
+limits outgoing requests, allow `https://cdn.stephook.com`.

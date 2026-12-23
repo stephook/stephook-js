@@ -1,5 +1,4 @@
-import { BATCH_MAX_BYTES, BATCH_MAX_EVENTS } from '@stephook/protocol';
-import { isLoopback } from './bundle/loopback';
+import { BATCH_MAX_BYTES, BATCH_MAX_EVENTS, isLoopback } from '@stephook/protocol';
 import type { SentEvent } from './events';
 
 export interface Beacon {

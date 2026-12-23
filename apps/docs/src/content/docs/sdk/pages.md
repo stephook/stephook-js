@@ -1,7 +1,6 @@
 ---
 title: Journeys across pages
 description: How a run goes on after a page load, what is kept in the browser for it, and when a kept run ends.
-draft: true
 sidebar:
   order: 6
 ---
@@ -20,7 +19,8 @@ One entry per journey, under `stephook.run.<journey id>`:
 - When something last happened.
 - The channel that drives the run, and the version of the settings it started on.
 - Which steps a call performed, by step id.
-- A click that may be what led to the next page.
+- A click, or an answer at a `confirm`, that may be what led to the next page.
+- Whether an agent was told to call again for the result.
 - For a run a [link](/sdk/links/) started: the link's values that a later page still has to fill.
   They are removed once the link is done, at the first `confirm`. A value for a password, payment
   or one-time-code field is never kept.
@@ -42,6 +42,9 @@ journey's next page. The page that loads next decides.
 
 A visitor who closes the tab ends no run: nothing loads to say so.
 
+When a visitor goes back, the browser may show the earlier page as they left it, without loading it.
+The run goes on from where the later pages took it, or is over if it ended there.
+
 ## Waiting for a page
 
 A journey has no step that goes to a page. Your site does that, by its own links and forms. A
@@ -51,7 +54,8 @@ A journey has no step that goes to a page. Your site does that, by its own links
 { "id": "details-page", "waitFor": { "url": "/book/details" } }
 ```
 
-- `url` is the page's path, with no query and no fragment. A `*` stands for one segment, as in
+- `url` is the page's path, with no query and no fragment. On a site that routes with `#`, it is the
+  route inside the hash. A `*` stands for one segment, as in
   `/orders/*`.
 - The step needs an `id`, because it has no marker to be named after.
 - If another page loads, the run stays at this step and fails there with `timeout`, so the result

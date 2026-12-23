@@ -21,6 +21,9 @@ pnpm --filter @stephook/docs dev        # drafts included
 - **Same-PR rule.** A pull request that changes `packages/*/src` or `packages/*/schema` needs a change
   under `apps/docs/src/content/docs` or `apps/docs/src/samples`, or the `no-docs-needed` label.
 - **Brand** colours and fonts are in `src/styles/tokens.css`.
+- **Analytics** (`src/lib/analytics`) counts page views with PostHog, and asks first where the law
+  wants a yes. It is off while `posthogKey` is empty, and always on your machine unless you build with
+  `PUBLIC_POSTHOG_KEY`.
 - **For coding agents.** The build publishes `/llms.txt`, `/llms-full.txt` (from `starlight-llms-txt`)
   and a Markdown copy of every page at its address plus `.md` (`src/pages/[...slug].md.ts`). Each page
   has a "Copy for your agent" button. A sample imported with `?raw` is written out in the Markdown copy.
@@ -28,4 +31,4 @@ pnpm --filter @stephook/docs dev        # drafts included
 ## Generated reference
 
 - **API reference** (`/api/`): `starlight-typedoc` writes it from the built types of `@stephook/sdk` (each entry point) and `@stephook/protocol` while the site builds. The pages are not committed. Build the packages first (`pnpm build` does).
-- **Events** and **Journey format**: generated from the published JSON Schemas and committed. A test fails when a page is out of date; run `pnpm --filter @stephook/docs events` or `journey-format`.
+- **Events**, **Intents** and **Journey format**: generated from the published JSON Schemas and committed. A test fails when a page is out of date; run `pnpm --filter @stephook/docs events`, `intents` or `journey-format`.

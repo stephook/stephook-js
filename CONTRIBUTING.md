@@ -1,6 +1,6 @@
 # Contributing
 
-The project is at an early stage and nothing is released yet. Please open an issue before you start
+The project is at an early stage: the packages are on npm as 0.x and may change. Please open an issue before you start
 on a larger change. Questions and ideas belong in
 [Discussions](https://github.com/stephook/stephook-js/discussions).
 

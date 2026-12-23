@@ -1,7 +1,6 @@
 ---
 title: Security model
 description: What StepHook serves, what it never does to your page, and where the trust boundaries are.
-draft: true
 sidebar:
   order: 1
 ---
@@ -50,11 +49,19 @@ own button. The SDK doesn't press it.
 
 - **Sign-in** is by email address with a password or a passkey, with an optional authenticator app
   as a second factor.
-- **Roles.** Each member of an organization is an `admin`, an `editor` or a `viewer`. StepHook
-  records who changed each element and journey draft.
+- **Roles.** Each member of an organization is an `admin`, an `editor` or a `viewer`. See
+  [members and roles](/product-teams/members/).
+- **A record of changes.** StepHook records who changed a draft, an element, a setting, a token or a
+  member, and who published, rolled back or stopped something. The service that writes the record can
+  add to it, but can't change or remove an entry. The Releases page shows who made each release. The
+  rest has no page in the dashboard yet.
+- **Command line sign-ins can't publish.** A sign-in with `stephook login` lasts 30 days and can never
+  publish, stop a journey or change members. A site token does only what its scope says.
 - **Tenants are kept apart** by organization id on every record and query, with the database's
   row-level security as a second guard.
 - **Encryption.** TLS in transit, and AWS-managed encryption at rest.
+- **Signing keys** are in a key management service and never leave it. See
+  [where the keys are kept](/security/settings-signing/#where-the-signing-keys-are-kept).
 - **Event ingest** keeps a batch only when it comes from one of the site's allowed hosts. It answers
   every batch the same way, so a page can't learn which site keys exist.
 

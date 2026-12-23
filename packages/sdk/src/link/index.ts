@@ -4,7 +4,7 @@
  * reviews the page and presses the site's own button.
  */
 import { walkSteps, type JourneyData } from '@stephook/protocol';
-import { isPath } from '../path';
+import { isAt } from '../path';
 import type { LinkLeft } from '../perform/args';
 import type { AgentAdapter, AdapterContext } from '../seams';
 
@@ -47,11 +47,7 @@ export function createLinkAdapter(): AgentAdapter {
       const ignore = (reason: string) => context.emit({ type: 'link_ignored', reason });
       if (!resumed) {
         const { start, intent, steps } = journey;
-        // On a site that routes with `#`, the page is the route inside the hash.
-        const route = location.hash.slice(1).split('?')[0]!;
-        if (start === undefined || !(isPath(start, location.pathname) || isPath(start, route))) {
-          return ignore('wrong_page');
-        }
+        if (start === undefined || !isAt(start)) return ignore('wrong_page');
         // A link never submits. Validation says so first; this holds for a journey it never saw.
         const confirms = [...walkSteps(steps)].some((step) => step.confirm !== undefined);
         if (!confirms && !READ_ONLY.test(intent)) return ignore('no_confirm');

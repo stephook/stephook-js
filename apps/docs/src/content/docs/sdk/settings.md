@@ -1,7 +1,6 @@
 ---
 title: Settings and the site bundle
 description: The signed bundle StepHook serves your pages, what settings change without a release, the saved copy, and what happens with no bundle at all.
-draft: true
 sidebar:
   order: 6
 ---

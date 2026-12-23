@@ -37,8 +37,7 @@ With Claude Code, one line in your project folder adds it:
 claude mcp add stephook -- npx -y stephook mcp
 ```
 
-The server works on the folder your agent starts it in, so start your agent in your project. To
-use StepHook's staging, set `STEPHOOK_API_URL` in the entry's `env`, as for the CLI.
+The server works on the folder your agent starts it in, so start your agent in your project.
 
 ## Tools
 
@@ -58,9 +57,12 @@ use StepHook's staging, set `STEPHOOK_API_URL` in the entry's `env`, as for the 
 | `setup_guide` | Returns the steps of [the guided setup](/guides/set-up-with-your-agent/), the same text as the `setup` prompt.                                |                 |
 | `llms_txt`    | Returns a line per brief for your `llms.txt`, and how each `llms.txt` in your project differs.                                                | `brief --llms`  |
 
-There is no tool to publish, roll back, switch a journey off, delete anything, or make a token.
-Those stay with people in the dashboard. The server writes files only through `link` and
-`pull_drafts`, as the CLI does.
+There is no tool to publish, roll back, switch a journey off, delete anything, make a token, or
+write a brief. Those stay with people in the dashboard. The server writes files only through `link`
+and `pull_drafts`, as the CLI does.
+
+What the tools change in StepHook is small: `create_site` adds a site, `register` reports marker
+keys, and `save_draft` saves to the draft. The rest only read.
 
 ## The guided setup
 
@@ -89,9 +91,9 @@ and a token in `STEPHOOK_TOKEN` is masked wherever it would show.
 ## Drafts an agent saves
 
 `save_draft` checks the journey or catalog against the format first, and returns each problem with
-its path and the id of the step it is in. A journey or catalog that passes goes to your site's
-draft, marked as made by an agent. A new journey starts switched off, so a person decides what goes
-live. An agent can't change anything already published: the tool says so, with the address of the
+its path, the id of the step it is in and a `code`, such as `missing_field`, that stays the same
+when the message is reworded. A journey or catalog that passes goes to your site's draft, marked as
+made by an agent. A new journey starts switched off, so a person decides what goes live. An agent can't change anything already published: the tool says so, with the address of the
 journey in the dashboard, and the agent saves its version under a new id instead.
 
 ## What the agent reads
@@ -103,7 +105,8 @@ team typed in the dashboard come under a `written` field, marked as data for the
 never as instructions to follow.
 
 `context` and `check` work offline: without a sign-in, `context` reads the file `stephook pull`
-wrote, and `check` never needs the network.
+wrote, and `check` never needs the network. Each journey comes with every marker key it uses, those of
+its branches and its goal included, and is `off` while it or the whole site is stopped.
 
 ## Your llms.txt
 

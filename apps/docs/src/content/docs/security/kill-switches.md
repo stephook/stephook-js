@@ -1,10 +1,18 @@
 ---
 title: Kill switches
 description: How to stop one journey or all of them, where journeys may run, and what happens when the bundle can't be fetched.
-draft: true
 sidebar:
   order: 5
 ---
+
+## Stop something now
+
+An editor or an admin stops one journey, or the whole site, on the dashboard's **Releases** page. It
+takes effect within about a minute, with no release of your site, and stays until someone switches it
+back on. [Publish, roll back and stop](/product-teams/publish/#stop-an-action-or-everything) has the
+steps. A page that is already open carries on with what it loaded.
+
+This page describes what that does in the browser.
 
 ## Ways to stop
 
@@ -59,7 +67,7 @@ The page carries on, and the safe side wins:
   the time it was signed for). The SDK ignores it and keeps what it has. It raises a
   `settings_rejected` event with the reason. A bundle past its time has the reason `rollback`, as
   an older release has.
-- **Past its time.** StepHook signs a bundle for a few days. Once they are over, the SDK stops
+- **Past its time.** StepHook signs a bundle for seven days, and signs it again before they are over. If that time passes, the SDK stops
   using it, saved or in use, and runs no journey until a new bundle arrives.
 - **Saved copy not yet checked.** Until the SDK has checked its signatures again, the saved copy can
   only stop journeys. It can't bring one, turn one on or change text.

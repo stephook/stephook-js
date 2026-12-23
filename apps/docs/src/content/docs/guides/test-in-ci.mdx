@@ -7,13 +7,17 @@ sidebar:
 
 import { Code } from '@astrojs/starlight/components';
 import testADraft from '../../../samples/test-a-draft.ts?raw';
+import testADeployedSite from '../../../samples/test-a-deployed-site.ts?raw';
+import pullAndServe from '../../../samples/draft-pull-and-serve.sh?raw';
 import ciFile from '../../../samples/journeys-ci.yml?raw';
 
 Your product team writes journeys in StepHook. Before one is published, you can run it against your
 app in CI, the same way you run your other end-to-end tests: pull the draft, check that your source
 still has every marker it uses, then let Playwright walk it.
 
-Nothing in your app changes for this, and no draft ever goes to StepHook's CDN.
+Nothing in your app changes for this, and no draft ever goes to StepHook's CDN. Your site key is
+in your pages for anyone to read, and whatever the CDN serves for it is public. So a draft stays
+a file on the machine that pulled it, and the SDK reads such a file only on that machine.
 
 ## How a page on your machine finds the draft
 
@@ -31,6 +35,13 @@ the pulled file, so you need no dev server for it:
 Call `serveLocalBundle` before the page loads. It reads the file again for each request, so a test
 can change it between loads.
 
+## By hand
+
+To watch the draft run before you write a test, pull it and
+[serve it on your machine](/cli/dev/):
+
+<Code code={pullAndServe} lang="sh" />
+
 ## In GitHub Actions
 
 Make a site token with scope `drafts` in StepHook and save it as the secret `STEPHOOK_TOKEN`. It can read the draft and change nothing; a `read` token sees only what is published. Then add this file to the folder where GitHub Actions reads your jobs:
@@ -41,3 +52,20 @@ Pin the actions to a commit if your organization asks for that. Pulled files are
 the runner throws `.stephook/` away at the end of the job.
 
 To test what is published instead of the draft, drop `--drafts`.
+
+## On a deployed test site
+
+A draft runs only on the machine that pulled it, never on a deployed host. To test a site that is
+already deployed, such as `staging.example.com`, give it its own copy of your published journeys: an
+admin adds a [staging environment](/product-teams/environments/) for it, and your test site uses staging's site key.
+
+1. Publish to staging in the dashboard.
+2. In your project, run `npx stephook link` with staging's site key, then `npx stephook pull`. Pull
+   writes what the linked environment serves.
+3. Run the test against the deployed site. It needs no `serveLocalBundle`, because the page gets its
+   signed bundle from StepHook as it does for a visitor:
+
+<Code code={testADeployedSite} lang="ts" title="test-a-deployed-site.ts" />
+
+A run by `runJourney` is recorded on the `test` channel, so it isn't counted with real ones. When it
+works on staging, promote the same version to production in the dashboard.

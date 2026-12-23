@@ -50,8 +50,6 @@ export const defaultLimits: Limits = { ready: 10_000, react: 30_000, start: 3_00
 /** What calls have put on the page during one run. */
 export interface Memory {
   run?: RunView | undefined;
-  /** The run a call left at a confirmation, until a later call has said how it went. */
-  waited?: RunView | undefined;
   values: Args;
 }
 
@@ -112,17 +110,7 @@ export async function performCall(call: Call, input: unknown): Promise<CallResul
   } finally {
     // The link is done with the page, so nothing of it is kept for a later one.
     if (call.link) call.context.rest(undefined);
-    const { waited } = call.memory;
-    if (waited?.snapshot().status === 'active') {
-      // Told to come back once the user has answered, the agent still waits for what the run
-      // reads. It counts as a caller until that run is over.
-      const left = end;
-      const off = waited.subscribe(({ status }) => {
-        if (status === 'active') return;
-        off();
-        left();
-      });
-    } else end();
+    end();
     pacer.stop();
   }
 }
@@ -141,9 +129,11 @@ class Performance {
     const resumed = pacer.active();
     // The user answered while the agent was away, and the run went on to its end. This call asks
     // how it went: say so once, instead of starting the task again.
-    const { waited } = memory;
-    memory.waited = undefined;
-    if (!resumed && waited && waited === pacer.run) return this.#finished(waited.snapshot());
+    if (!resumed && context.keep().owed && pacer.run) {
+      memory.run = pacer.run;
+      delete context.keep().owed;
+      return this.#finished(pacer.run.snapshot());
+    }
     if (!resumed || memory.run !== pacer.run) memory.values = {};
     memory.run = resumed && pacer.run;
 
@@ -155,6 +145,8 @@ class Performance {
     const checked = sorted ?? checkArgs(input, schema, isPast);
     if ('error' in checked) return { status: 'not_run', error: checked.error };
     const { args } = checked;
+    // From here the call answers for the run itself.
+    delete context.keep().owed;
     this.join();
 
     const stopped = resumed
@@ -207,7 +199,7 @@ class Performance {
       // Only the user answers a confirmation, on the page. An adapter says so to its agent, and
       // any other caller waits here with the run.
       if (kind === 'confirm' && call.atConfirm === 'return') {
-        memory.waited = run;
+        if (run) context.keep().owed = true;
         return this.#result({
           status: 'waiting_for_confirmation',
           message: `The run is waiting for confirmation on the page, at "${step}". Tell the user. Once they have confirmed, call ${call.name ?? 'this'} again with the same arguments.`,
@@ -241,7 +233,7 @@ class Performance {
         if (link && kind === 'click' && !isNavigation(find(markOf(state))!)) {
           // A link never presses a button that may change something, from whatever site it came.
           // It stops here as at a confirmation: the user reviews the page and presses it.
-          memory.waited = run;
+          if (run) context.keep().owed = true;
           return this.#result({
             status: 'waiting_for_confirmation',
             message: `The link stops at "${step}": the user presses it on the page.`,
@@ -416,7 +408,7 @@ class Performance {
     const run = context.run();
     // A run in progress is the one this call joins, also before the call has looked at it.
     return run && (run === memory.run || run.snapshot().status === 'active')
-      ? context.id()
+      ? context.keep().id
       : undefined;
   }
 

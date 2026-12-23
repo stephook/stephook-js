@@ -105,7 +105,7 @@
             "type": "string",
             "maxLength": 2048,
             "pattern": "^\\/[^?#\\s]*$",
-            "description": "The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url."
+            "description": "The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url. With it, agents are offered the tool only on this page and while a run goes on."
           },
           "goal": {
             "type": "object",

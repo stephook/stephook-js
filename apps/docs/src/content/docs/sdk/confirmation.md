@@ -1,7 +1,6 @@
 ---
 title: Confirmation
 description: How a confirm step waits for the user on your site's own control, the three levels, and why no argument skips one.
-draft: true
 sidebar:
   order: 5
 ---

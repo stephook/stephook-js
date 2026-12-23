@@ -7,5 +7,7 @@ export * from './identity';
 export * from './intent';
 export * from './journey';
 export * from './machine';
+export * from './path';
+export * from './rules';
 export * from './settings';
-export { stepId, walkSteps } from './walk';
+export { kindsOf, locateSteps, locatorOf, stepId, walkSteps, type LocatedStep } from './walk';

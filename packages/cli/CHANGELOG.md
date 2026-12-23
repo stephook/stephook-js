@@ -1,5 +1,34 @@
 # stephook
 
+## 0.3.1
+
+### Patch Changes
+
+- [#127](https://github.com/stephook/stephook-js/pull/127) [`0d2143f`](https://github.com/stephook/stephook-js/commit/0d2143feb98bd0b1775df25ec51424944cd31bb7) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook logout` cancels the token on StepHook before it removes it from the machine. If StepHook does not confirm, it says so and exits with 1.
+
+- [#128](https://github.com/stephook/stephook-js/pull/128) [`8c267b4`](https://github.com/stephook/stephook-js/commit/8c267b406631cd6f281b8fefbe26e53d66a04f94) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Each package's README now says in one paragraph what the package is for and links to the full example in the repository's README. `stephook init` prints the script tag for SDK 0.5.0. It printed 0.3.0, which can't use the journeys StepHook publishes.
+
+- [#132](https://github.com/stephook/stephook-js/pull/132) [`f318f00`](https://github.com/stephook/stephook-js/commit/f318f008ee1cd17dba655fdf78fb8ae18b800f98) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The rules about a journey are written once, in `@stephook/protocol`: `isStopped`, `exposeOf`, `isSecret`,
+  `markersOf`, `isLoopback`, `originOf`, `kindsOf` and `locatorOf`. The SDK and the CLI use them, which fixes three
+  faults in the CLI:
+
+  - `stephook brief`, `stephook dev` and the lines for `llms.txt` treat every brief of a site that is stopped as a
+    whole as not served, as the site does.
+  - The MCP `context` tool, when it reads the pulled file, says a journey is `off` while the whole site is stopped.
+  - The same tool lists every marker a journey uses, those of its branches, approvals and goal included.
+
+- [#134](https://github.com/stephook/stephook-js/pull/134) [`a2c32a3`](https://github.com/stephook/stephook-js/commit/a2c32a3aa36d23cc1b9ec430da4f85df3ba71b5f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - A tool no longer has to take a problem's `path` apart. Every `ValidationError` also has `at`, the same place as a
+  list of keys, and a `code` that stays the same when its message is reworded (`validationCodes`). A `BriefError` has
+  `at` too. `locateSteps` gives every step with its place and whether it is inside a branch, and `pathText` writes a
+  place as text.
+
+  - `stepId`, `locatorOf` and `markersOf` read an unfinished draft without throwing.
+  - In the `path` of a journey's or an event's problem, a key that isn't a plain name is now quoted, as it already was
+    in a bundle's: `$.steps[0].schema.properties["first name"]`.
+  - The MCP `save_draft` tool returns the `code` of each problem.
+  - The npm build of the SDK loads about 1 KB less on every page: the intent lists, which only the validator reads, are
+    in a file of their own.
+
 ## 0.3.0
 
 ### Minor Changes

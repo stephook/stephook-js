@@ -1,7 +1,6 @@
 ---
 title: Next.js and other server-rendered frameworks
 description: Start StepHook in a Next.js App Router app, and what to watch for with server rendering and client routes.
-draft: true
 sidebar:
   order: 2
 ---
@@ -20,7 +19,8 @@ the server, and it renders nothing:
 
 <Code code={nextStart} lang="tsx" title="StepHook.tsx" />
 
-This is the example's component without the lines its own tests add. Mount the component in `app/layout.tsx` once. The layout stays mounted when a visitor moves
+This is the example's component without the lines its own tests add. Set
+`NEXT_PUBLIC_STEPHOOK_SITE_KEY` to your site key, and mount the component in `app/layout.tsx` once. The layout stays mounted when a visitor moves
 between routes, so one `init` covers every page. `init` ignores a second call, so a remount in
 development does no harm.
 

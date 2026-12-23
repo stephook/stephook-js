@@ -1,5 +1,9 @@
 import {
   collectArgs,
+  isLoopback,
+  isSecret,
+  kindsOf,
+  locatorOf,
   renderBrief,
   stepId,
   walkSteps,
@@ -8,7 +12,6 @@ import {
   type JsonSchema,
   type SiteBundle,
 } from '@stephook/protocol';
-import { isLoopback } from '../bundle/loopback';
 import { DEV, type DevView } from '../dev-hook';
 import type { StephookEvent } from '../events';
 import type { Stephook } from '../shell';
@@ -31,8 +34,6 @@ interface Live {
   ended?: { path: string; goal: string; reason?: string };
   errors: string[];
 }
-
-const isSecret = (schema: JsonSchema) => schema.format === 'password' || schema.writeOnly === true;
 
 /** A value to start from for an argument: its first example, its default, or its first choice. */
 export function exampleValue(schema: JsonSchema): unknown {
@@ -177,21 +178,12 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[
 const markerSelector = (key: string) => `[data-stephook-key="${CSS.escape(key)}"]`;
 
 /** The key of each step, in document order, with its id. */
-function stepsOf(journey: JourneyData) {
-  return [...walkSteps(journey.steps)].map((step) => {
-    const kind = Object.keys(step).find((name) =>
-      ['fill', 'choose', 'click', 'waitFor', 'confirm', 'branch', 'read'].includes(name),
-    );
-    const locator = kind ? (step as unknown as Record<string, unknown>)[kind] : undefined;
-    const key =
-      typeof locator === 'string'
-        ? locator
-        : typeof locator === 'object' && locator !== null && 'key' in locator
-          ? String((locator as { key: unknown }).key)
-          : undefined;
-    return { id: stepId(step), kind: kind ?? '?', key };
-  });
-}
+const stepsOf = (journey: JourneyData) =>
+  [...walkSteps(journey.steps)].map((step) => ({
+    id: stepId(step),
+    kind: kindsOf(step)[0] ?? '?',
+    key: locatorOf(step)?.key,
+  }));
 
 /** The path without slashes at either end. A loop, not a regex: the prefix is the caller's. */
 function trimSlashes(path: string): string {

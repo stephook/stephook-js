@@ -21,7 +21,7 @@ import {
 } from '../event';
 import { confirmLevels, stepKinds } from '../journey';
 import { runChannels, runGoals, runPaths, stepErrorKinds } from '../machine';
-import type { ValidationError } from './rules';
+import { codeOf, pathOf, problem, type ValidationError } from './error';
 import { journeyIdPattern } from '../identity';
 import { intentSchema, KEY, markerValue, NAME, registry, toolName } from './schema';
 
@@ -286,28 +286,27 @@ export type EventValidation =
 export type BatchValidation =
   { ok: true; batch: EventBatch } | { ok: false; errors: ValidationError[] };
 
-const errorsOf = (error: z.ZodError, base: string): ValidationError[] =>
-  error.issues.map((issue) => ({
-    path: issue.path.reduce<string>(
-      (out, key) => out + (typeof key === 'number' ? `[${key}]` : `.${String(key)}`),
-      base,
-    ),
-    message:
+const errorsOf = (error: z.ZodError, root: unknown): ValidationError[] =>
+  error.issues.map((issue) =>
+    problem(
+      pathOf(issue),
+      codeOf(issue, root),
       issue.code === 'unrecognized_keys'
         ? `Unknown field: ${issue.keys.map((key) => `"${key}"`).join(', ')}.`
         : `${issue.message}.`,
-  }));
+    ),
+  );
 
 /** Checks one event as StepHook receives it. An unknown field is an error: nothing rides along. */
 export function validateEvent(value: unknown): EventValidation {
   const parsed = eventSchema.safeParse(value);
   if (parsed.success) return { ok: true, event: parsed.data as unknown as AnyEvent };
-  return { ok: false, errors: errorsOf(parsed.error, '$') };
+  return { ok: false, errors: errorsOf(parsed.error, value) };
 }
 
 /** Checks what a page sends: its events, and how many. Its size in bytes is for the receiver. */
 export function validateEventBatch(value: unknown): BatchValidation {
   const parsed = eventBatchSchema.safeParse(value);
   if (parsed.success) return { ok: true, batch: parsed.data as unknown as EventBatch };
-  return { ok: false, errors: errorsOf(parsed.error, '$') };
+  return { ok: false, errors: errorsOf(parsed.error, value) };
 }

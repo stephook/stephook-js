@@ -1,6 +1,6 @@
 ---
 title: Bundle signing
-draft: true
+description: How StepHook signs the bundle that holds your journeys, how the SDK checks it, and how the signing keys are kept and changed.
 sidebar:
   order: 2
 ---
@@ -23,7 +23,7 @@ journeys do.
 - The bundle names its site, so a bundle signed for another site is rejected.
 - Each release has a higher number than the last. The SDK rejects a bundle older than the one it
   has. Going back to earlier content is a new release with a higher number.
-- StepHook signs each bundle for a few days (`expiresAt`) and signs it again before they are over.
+- StepHook signs each bundle for seven days (`expiresAt`) and signs it again before they are over.
   The SDK rejects a bundle past that time, or without one. A browser that has never seen your site
   can't be given a bundle from months ago in place of today's.
 
@@ -85,8 +85,26 @@ when `debug` is on and the page itself is on your machine: `localhost`, a name t
 `.localhost`, `127.0.0.1` or `::1`. On any other host it ignores the local bundle, warns once in the
 console, and loads the signed one.
 
-## Planned
+## Where the signing keys are kept
 
-The SDK's checks are built and on npm. StepHook's side, which signs each bundle when your team
-publishes, ships with publishing from the dashboard. This page will then say how the signing keys
-are kept and rotated.
+- **The private keys never leave AWS Key Management Service.** They are made there, and no person or
+  program can read one. StepHook asks the service for each signature.
+- **One role can sign a bundle:** that of the function that makes releases. The keys' own policy says
+  so, and no other part of StepHook has the permission.
+- **The switch has keys of its own.** The role that signs bundles can't sign
+  [StepHook's own switch](/security/kill-switches/#stephooks-own-switch), and the role that signs the
+  switch can't sign a bundle.
+- **Test systems use other keys,** in another AWS account. The SDK doesn't hold them, so it refuses
+  what they sign.
+
+## How keys are changed
+
+There are always two generations of bundle keys: the one that signs and the next. The SDK on your
+pages already holds the public half of both.
+
+- **To change keys,** StepHook starts to sign with the next generation. Nothing changes on your site.
+- **Then a new SDK release** holds the generation after that one, and drops the old one.
+- **What it asks of you:** update the SDK from time to time. A version that is two generations behind
+  refuses new bundles, and runs no journey once its saved copy runs out.
+- **If a key were misused,** StepHook would sign with the other generation at once, and release an SDK
+  that no longer trusts the first. A site is protected once it has updated.

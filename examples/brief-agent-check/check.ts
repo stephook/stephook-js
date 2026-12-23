@@ -60,8 +60,9 @@ async function offline(page: import('@playwright/test').Page) {
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
-  await page.route('https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill/dist/polyfill.js', (route) =>
-    route.fulfill({ body: '', contentType: 'text/javascript' }),
+  await page.route(
+    'https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill@0.2.2/dist/polyfill.js',
+    (route) => route.fulfill({ body: '', contentType: 'text/javascript' }),
   );
 }
 

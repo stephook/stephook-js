@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+  locatorOf,
   stepId,
   walkSteps,
   type ConfirmLevel,
@@ -182,9 +183,7 @@ async function answer(
   how: 'accept' | 'decline',
 ): Promise<ConfirmCheck | undefined> {
   const step = [...walkSteps(data.steps)].find((each) => stepId(each) === id)!;
-  const locator = step.confirm!;
-  const key = typeof locator === 'string' ? locator : locator.key;
-  const value = typeof locator === 'string' ? undefined : locator.value;
+  const { key, value } = locatorOf(step)!;
   const own = page.locator(attr(key, value)).first();
   if (!(await own.isVisible())) return undefined;
   const level = levelOf(step);
