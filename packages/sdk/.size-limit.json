@@ -33,7 +33,7 @@
   {
     "name": "The script tag (one self-contained file with every part in it, so it has a limit of its own)",
     "path": "dist/browser.global.js",
-    "limit": "33 kB",
+    "limit": "34 kB",
     "gzip": true
   }
 ]

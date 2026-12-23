@@ -60,28 +60,32 @@ A step has exactly one of these kinds, and the fields beside it.
 
 Type into the marked field.
 
-| Field      |          | Holds                                    | What it says                                                                                                           |
-| ---------- | -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `fill`     | Required | A name, or An object with `key`, `value` | Type into the marked field.                                                                                            |
-| `schema`   | Required | A JSON Schema                            |                                                                                                                        |
-| `optional` | Optional | `true` or `false`                        |                                                                                                                        |
-| `id`       | Optional | A name                                   | Names the step.                                                                                                        |
-| `timeout`  | Optional | A whole number                           |                                                                                                                        |
-| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind. |
+| Field      |          | Holds                                    | What it says                                                                                                                                        |
+| ---------- | -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fill`     | Required | A name, or An object with `key`, `value` | Type into the marked field.                                                                                                                         |
+| `schema`   | Required | A JSON Schema                            |                                                                                                                                                     |
+| `optional` | Optional | `true` or `false`                        |                                                                                                                                                     |
+| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out. |
+| `override` | Optional | `true` or `false`                        | With variable: a link or an agent may give another value, and theirs is then used.                                                                  |
+| `id`       | Optional | A name                                   | Names the step.                                                                                                                                     |
+| `timeout`  | Optional | A whole number                           |                                                                                                                                                     |
+| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind.                              |
 
 ### `choose`
 
 Pick from the marked list.
 
-| Field      |          | Holds                                    | What it says                                                                                                                                   |
-| ---------- | -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `choose`   | Required | A name, or An object with `key`, `value` | Pick from the marked list.                                                                                                                     |
-| `from`     | Optional | A name                                   | The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-value is that id. |
-| `schema`   | Required | A JSON Schema                            |                                                                                                                                                |
-| `optional` | Optional | `true` or `false`                        |                                                                                                                                                |
-| `id`       | Optional | A name                                   | Names the step.                                                                                                                                |
-| `timeout`  | Optional | A whole number                           |                                                                                                                                                |
-| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind.                         |
+| Field      |          | Holds                                    | What it says                                                                                                                                        |
+| ---------- | -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `choose`   | Required | A name, or An object with `key`, `value` | Pick from the marked list.                                                                                                                          |
+| `from`     | Optional | A name                                   | The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-value is that id.      |
+| `schema`   | Required | A JSON Schema                            |                                                                                                                                                     |
+| `optional` | Optional | `true` or `false`                        |                                                                                                                                                     |
+| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out. |
+| `override` | Optional | `true` or `false`                        | With variable: a link or an agent may give another value, and theirs is then used.                                                                  |
+| `id`       | Optional | A name                                   | Names the step.                                                                                                                                     |
+| `timeout`  | Optional | A whole number                           |                                                                                                                                                     |
+| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind.                              |
 
 ### `click`
 

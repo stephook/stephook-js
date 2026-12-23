@@ -1060,6 +1060,145 @@
         "properties": {
           "type": {
             "type": "string",
+            "const": "variable"
+          },
+          "schemaVersion": {
+            "type": "number",
+            "const": 1,
+            "description": "The version of this format. It goes up when a field's meaning changes or a field goes."
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Random, one per event: an event received twice is counted once."
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "When it happened by the page's clock, in milliseconds since 1970. For order within a run."
+          },
+          "site": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The site key."
+          },
+          "configHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Names the content of the bundle in use."
+          },
+          "bundleVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The release of the bundle in use."
+          },
+          "source": {
+            "type": "string",
+            "enum": ["stephook", "saved", "local", "defaults"],
+            "description": "Where the bundle in use came from: StepHook on this page, the copy saved on an earlier page, a local file in development, or none."
+          },
+          "sdkVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "The version of the SDK on the page."
+          },
+          "install": {
+            "type": "string",
+            "enum": ["npm", "script"],
+            "description": "How the SDK got onto the page."
+          },
+          "pageVisitId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Random, one per load of a page and the same on every event from that load. It is not kept in the browser and names nobody."
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The page's own analytics id for the visit, when its code gives one."
+          },
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The page's own analytics id for the person, when its code gives one."
+          },
+          "intent": {
+            "description": "The journey's intent, on an event about a journey.",
+            "$ref": "#/$defs/intent"
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The variant of an experiment the visit is in, when there is one."
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "On an event about a journey: the id of the targeting rule that matched the visitor."
+          },
+          "agent": {
+            "type": "string",
+            "enum": ["signed", "declared", "likely_agent", "human"],
+            "description": "Who the SDK takes the visitor to be: signed, declared, likely_agent or human. An estimate."
+          },
+          "agentName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The agent's own name for itself, from its user agent, when it gives one."
+          },
+          "journeyId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,62}$",
+            "description": "The journey's id."
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The run. One for the whole journey, over every page it crosses."
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "The id of the step."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["used", "not_needed", "not_set", "invalid", "refused"],
+            "description": "What came of it: used, not_needed (the field had a value, or the caller gave one), not_set, invalid (the step can't take the value) or refused (by the site)."
+          }
+        },
+        "required": [
+          "type",
+          "schemaVersion",
+          "eventId",
+          "at",
+          "source",
+          "sdkVersion",
+          "install",
+          "journeyId",
+          "stepId",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "description": "A call or a link came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands."
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
             "const": "unknown_journey"
           },
           "schemaVersion": {

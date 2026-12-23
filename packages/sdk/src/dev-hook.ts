@@ -13,5 +13,7 @@ export interface DevView {
   source: BundleSource | undefined;
   /** Calls `watcher` when the bundle loads or changes, until the returned function is called. */
   watch: (watcher: () => void) => () => void;
+  /** The names of the variables the page has set. Never a value. */
+  variables: string[];
   journeys: { journey: JourneyData; resolver: Resolver; attached: boolean }[];
 }

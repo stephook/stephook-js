@@ -148,6 +148,21 @@ id. A step is required unless it is `optional` or sits inside a `branch`: the ru
 case, so the caller cannot be asked for it up front. Each argument's `schema` must itself be valid
 JSON Schema 2020-12; both `validateJourney` and the published schema check it.
 
+### From a variable of the page
+
+A `fill` or `choose` step with `variable: 'phone'` takes its value from what the page sets with
+`stephook.setVariable('phone', …)`. It is a name, not a template.
+
+- **It is not an argument**, so agents aren't offered it and a link can't set it. Where the page has
+  no value, the user fills the field in.
+- **With `override: true`** it is an optional argument, and the value a link or an agent gives is
+  used. Its description then says so.
+- A variable is text or a number. Validation refuses one for a boolean or a secret, and `override`
+  without a `variable`. It warns about `override` where money moves or an account changes.
+- It is not an access control: a person can edit the field, so the site's server checks what it gets.
+
+`variablesOf(journey)` lists the variables a journey uses.
+
 ## Results
 
 A `read` step waits until its marked element is visible, then returns its value: a form control's
@@ -425,7 +440,8 @@ them, and `event.v1.json` is the JSON Schema of one event.
   `bundleVersion` and `source`), the SDK (`sdkVersion` and `install`), and the site's own analytics
   ids when its code gives them. When and where an event was received is for whoever stores it.
 - **The types.** `run_started`, `transition`, `step_error`, `confirm` and `run_ended` tell a run.
-  `partial_fill`, `link_performed`, `link_ignored` and `unknown_journey` tell a link. `connection`
+  `partial_fill`, `link_performed`, `link_ignored` and `unknown_journey` tell a link.
+  `variable` says what came of a step that takes its value from the page. `connection`
   and `tool_call` tell an agent interface. `settings_rejected` and `sdk_error` tell what went wrong.
 - **No values.** No field holds what a person typed, what the page showed, or a link. The one
   exception is `report` on `run_ended`: the fields of a response that the journey's goal names.

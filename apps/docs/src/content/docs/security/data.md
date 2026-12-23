@@ -55,6 +55,8 @@ the same for everyone who reads it, and says nothing about the visitor.
 
 - **What a person types.** The SDK doesn't record it. A site's own error message can quote it, so
   an event carries the kind of error and never the message.
+- **[Variables](/sdk/variables/).** What your code gives with `stephook.setVariable` goes into a field
+  on the page and stays in the page's memory. An event says whether a step used one, never the value.
 - **Response bodies.** A journey can name fields of a response to report. Only those fields are
   read, and they are in the event that ends the run. Nothing else of the response is.
 - **What was thrown.** When something goes wrong inside the SDK, your handlers get the error. An

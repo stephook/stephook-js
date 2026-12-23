@@ -48,7 +48,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export function saveRun(journeyId: string, run: SavedRun): void {
   try {
-    sessionStorage.setItem(PREFIX + journeyId, JSON.stringify(run));
+    // The site's words on a refused value can quote it, and nobody asks for them on a later page.
+    const context = { ...run.snapshot.context, rejected: undefined };
+    const snapshot = { ...run.snapshot, context };
+    sessionStorage.setItem(PREFIX + journeyId, JSON.stringify({ ...run, snapshot }));
   } catch {
     // No storage: the run ends with the page, as it did before.
   }

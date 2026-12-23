@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { journeyIdPattern, toolNamePattern } from '../identity';
+import { journeyIdPattern, toolNamePattern, variableNamePattern } from '../identity';
 import { intents, type Intent } from '../intent';
 import { adapters, confirmLevels, type StepKind } from '../journey';
 
@@ -102,7 +102,19 @@ export function stepSchemas<T extends z.ZodType>(step: T) {
       'Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind.',
     ).optional(),
   };
-  const argumentStep = { schema: argument, optional: z.boolean().optional(), ...base };
+  const argumentStep = {
+    schema: argument,
+    optional: z.boolean().optional(),
+    variable: described(
+      z.string().regex(variableNamePattern),
+      "The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out.",
+    ).optional(),
+    override: described(
+      z.boolean(),
+      'With variable: a link or an agent may give another value, and theirs is then used.',
+    ).optional(),
+    ...base,
+  };
   return {
     fill: z.strictObject({ fill: locator('Type into the marked field.'), ...argumentStep }),
     choose: z.strictObject({

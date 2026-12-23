@@ -1,0 +1,134 @@
+---
+title: Variables
+description: Let a journey fill in what your page already knows, such as the signed-in customer's phone number, without putting it in a link or asking an agent for it.
+sidebar:
+  order: 7.5
+---
+
+import { Code } from '@astrojs/starlight/components';
+import clearVariables from '../../../samples/clear-variables.ts?raw';
+import setVariables from '../../../samples/set-variables.ts?raw';
+
+A page often knows its customer's name and phone number. With a variable, your code tells the SDK,
+and a journey fills a field with it. The agent doesn't have to ask, the link doesn't carry it, and
+StepHook never receives it.
+
+Links still carry values, and people still fill in what is left. A variable is one more place a
+value can come from.
+
+:::note
+The question that makes a field use a variable is coming to the StepHook dashboard. You can set
+variables in your code before that: until a journey uses one, nothing happens with it.
+:::
+
+## Do you need one?
+
+If your page already fills in the customer's name, you don't. A journey can make that step optional.
+Use a variable for what the page knows and doesn't put in the form.
+
+## Set a variable
+
+Make one call for each value, wherever your page knows who its customer is:
+
+<Code code={setVariables} lang="ts" title="set-variables.ts" />
+
+With the script tag, `stephook` is a global, and the calls are the same.
+
+- **Write the name out in full.** `npx stephook register` finds it with a text search and tells your
+  product team. [`stephook check`](/cli/check/) fails when a live journey uses a variable your code
+  no longer sets.
+- **A name** has 1 to 64 letters and digits and starts with a lowercase letter.
+- **A value** is text or a number, at most 1,024 characters. There are no yes-or-no values, and a
+  variable never ticks a checkbox, so a site can't give its customer's consent for them.
+- **Call it again when the value changes.** `null`, `undefined` or an empty text removes it.
+- **It can come late.** Call it before or after `init`, also when a slow request answers.
+
+### When the customer signs out
+
+In a single-page app nothing clears the page's memory for you. Call `clearVariables` when the
+customer signs out or changes account:
+
+<Code code={clearVariables} lang="ts" title="clear-variables.ts" />
+
+**Without it, the next customer's form could get the last one's details.** A page load clears them
+too.
+
+## Use it in a journey
+
+Your product team decides which fields use it. In the
+[journey format](/reference/journey-format/), a `fill` or `choose` step names the variable:
+
+```json
+{ "fill": "repair-phone", "variable": "phone", "schema": { "type": "string" } }
+```
+
+It is a name, not a template: there is no way to join two or to calculate one. If a form asks for a
+full name, set a variable that holds the full name.
+
+With a `choose` step that takes its id from a catalog, the variable is the item's public id, such as
+the customer's usual garage.
+
+## Which value wins
+
+|                                 | Your page has a value                    | Your page has none                                           |
+| ------------------------------- | ---------------------------------------- | ------------------------------------------------------------ |
+| `variable`                      | Your page's. One in a link is left out   | The customer fills it in. One in a link is still left out    |
+| `variable` and `override: true` | The link's or the agent's, if it has one | The link's or the agent's, or the agent or customer is asked |
+
+- **What is already in a text field stays,** and counts as filled in. The customer may have typed it.
+- **A value that breaks the step's schema counts as missing.**
+- **A field for a password, a payment detail or a one-time code is never filled** from a variable.
+
+Use `override` when the customer may really want something else this time, such as sending an order
+to the office. Leave it off for everything else: a link can come from anyone, and your page would put
+the customer's real name around a value somebody else chose.
+
+## What agents are told
+
+|                                 | `variable`                                                                                     | With `override: true`                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| The tool's arguments            | The field isn't one                                                                            | Optional. Its description says your site may fill it in  |
+| [The brief](/reference/briefs/) | One line: "Filled in on the page by the site or the customer"                                  | A field that isn't needed, with the same description     |
+| A tool call that sends it       | Refused before the page is touched, with "The site fills in …"                                 | Used                                                     |
+| Your page has no value          | After 3 seconds the call answers that the user fills it in on the page, and to call again then | The agent is asked for it                                |
+| Your form refuses the value     | The call answers that the user corrects it on the page, and to call again then                 | The agent is asked to correct it, without being shown it |
+
+A link has no answer to give, so it waits at the field. It goes on when your page sets the variable
+or the user fills the field in. Fields are filled in order, so put the steps that use a variable last
+where the page allows it.
+
+## Where the value goes
+
+Into the field, and nowhere else. It is kept in the page's memory only: never in `localStorage`,
+`sessionStorage` or a cookie, never in an event or in an answer to an agent, and there is no call to
+read it back.
+
+These still see it, as they see anything in your form:
+
+- **An agent that can read the page.** The field is on it. A `read` step on that field returns it too.
+- **Your own tools.** If your page saves drafts as people type, or records sessions, they get the
+  value when a link fills it in, before the customer presses anything.
+
+StepHook receives one [event](/reference/events/#variable) for each step that has a variable. It
+says what happened, such as `used` or `not_set`, with the step's id. It never holds the value.
+
+## It is not an access control
+
+Without `override`, a link or a tool call can't choose the value. That doesn't make the value true:
+
+- The customer can edit the field, and so can an agent that uses the page as a person does.
+- An SDK from before variables lets a link fill the field.
+
+**A value that must be right, such as an account number, comes from the session on your server, not
+from the form.**
+
+## Before a journey uses one
+
+Update these together. The first version that knows variables is in each package's
+[changelog](/changelog/).
+
+- **The SDK on the page.** An older one ignores the variable: the customer or the agent fills the
+  field in, and a link may too.
+- **The SDK on your server,** where it serves [briefs](/sdk/serve-briefs/). An older one tells agents
+  to send the value.
+- **The CLI in your CI.** An older `stephook check` doesn't know the field and fails.

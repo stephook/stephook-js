@@ -141,8 +141,10 @@ export interface Catalog {
 // @public
 export function checkBrief(brief: Brief, journeys: readonly JourneyData[], site: BriefSite): BriefError[];
 
+// Warning: (ae-forgotten-export) The symbol "FromVariable" needs to be exported by the entry point index.d.ts
+//
 // @public (undocumented)
-export type ChooseStep<S = SchemaInput> = StepBase & Only<'choose' | 'schema' | 'optional' | 'from'> & {
+export type ChooseStep<S = SchemaInput> = StepBase & FromVariable & Only<'choose' | 'schema' | 'optional' | 'from' | keyof FromVariable> & {
     choose: Locator;
     from?: string;
     optional?: boolean;
@@ -318,13 +320,15 @@ export interface EventMap {
     transition: TransitionEvent;
     // (undocumented)
     unknown_journey: UnknownJourneyEvent;
+    // (undocumented)
+    variable: VariableEvent;
 }
 
 // @public (undocumented)
 export type EventType = keyof EventMap;
 
 // @public
-export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "unknown_journey", "link_ignored", "link_performed", "tool_call", "connection", "settings_rejected", "sdk_error"];
+export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "connection", "settings_rejected", "sdk_error"];
 
 // @public
 export type ExitEvent = Exclude<StepEvent['type'], 'error' | 'seen' | 'activity'>;
@@ -345,7 +349,7 @@ export function exposeOf(journey: JourneyData, settings: Settings | undefined): 
 export type FatalStepErrorKind = Exclude<StepErrorKind, 'rejected'>;
 
 // @public (undocumented)
-export type FillStep<S = SchemaInput> = StepBase & Only<'fill' | 'schema' | 'optional'> & {
+export type FillStep<S = SchemaInput> = StepBase & FromVariable & Only<'fill' | 'schema' | 'optional' | keyof FromVariable> & {
     fill: Locator;
     optional?: boolean;
     schema: S;
@@ -556,6 +560,9 @@ export const intentVerbs: {
 
 // @public
 export function intentWrites(intent: Intent): boolean;
+
+// @public
+export const isFromSite: (step: StepData) => boolean;
 
 // @public (undocumented)
 export function isJourneyId(value: string): boolean;
@@ -1082,6 +1089,7 @@ export interface StepState {
     // (undocumented)
     on?: Exits;
     optional?: true;
+    override?: true;
     required?: false;
     schema?: JsonSchema;
     timeout: number;
@@ -1089,6 +1097,7 @@ export interface StepState {
     type: 'step';
     url?: string;
     value?: string;
+    variable?: string;
 }
 
 // @public
@@ -1148,6 +1157,32 @@ export interface UnknownJourneyEvent extends EventEnvelope {
     name: string;
     // (undocumented)
     type: 'unknown_journey';
+}
+
+// @public
+export type VariableEvent = EventEnvelope & OfStep<{
+    outcome: VariableOutcome;
+    type: 'variable';
+}>;
+
+// @public
+export const variableNamePattern: RegExp;
+
+// @public (undocumented)
+export type VariableOutcome = (typeof variableOutcomes)[number];
+
+// @public
+export const variableOutcomes: readonly ["used", "not_needed", "not_set", "invalid", "refused"];
+
+// @public
+export function variablesOf(journey: Pick<JourneyData, 'steps'>): VariableUse[];
+
+// @public
+export interface VariableUse {
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    step: string;
 }
 
 // @public (undocumented)

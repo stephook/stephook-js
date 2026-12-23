@@ -102,7 +102,7 @@ stephook pull [--drafts]
 
 ## `register`
 
-Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them.
+Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.
 
 ```sh
 stephook register [--dry-run]
@@ -118,7 +118,7 @@ stephook register [--dry-run]
 
 ## `check`
 
-Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks. See the [rules](#check-rules) below.
+Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks, or a variable it never sets. See the [rules](#check-rules) below.
 
 ```sh
 stephook check [--file <path>] [--format text|json|sarif|prompt]
@@ -249,6 +249,9 @@ turn a check `off`, under `checks` in `stephook.config.ts`.
 | `marker-missing`            | error | A live journey or catalog uses a data-stephook-key that is not in the source.         |
 | `draft-marker-missing`      | warn  | A draft or switched-off journey uses a data-stephook-key that is not in the source.   |
 | `marker-unused`             | warn  | A data-stephook-key in the source that no journey or catalog uses.                    |
+| `variable-missing`          | error | A live journey fills in a variable that the source does not set.                      |
+| `draft-variable-missing`    | warn  | A draft or switched-off journey fills in a variable that the source does not set.     |
+| `variable-name`             | warn  | The source sets a variable with a name that no journey can use.                       |
 | `value-on-field`            | warn  | data-stephook-value on a form field, where the value is what the user types.          |
 | `value-personal`            | warn  | A data-stephook-value that looks like an email address or a long number.              |
 | `link-secret-field`         | error | A journey offered by link takes a password, payment detail or one-time code.          |

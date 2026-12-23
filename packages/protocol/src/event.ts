@@ -251,13 +251,33 @@ export type PartialFillEvent = EventEnvelope &
     type: 'partial_fill';
     missing: string[];
     invalid: string[];
-    /** Arguments no link may fill, such as a password. */
+    /** What no link may fill, such as a password or a field the page fills from a variable. */
     ignored: string[];
     /** How many names the journey does not have. */
     unknown: number;
     /** What the link says sent it. Its own word, checked by nobody. */
     via?: string;
   }>;
+
+/**
+ * What came of a step that takes its value from a variable of the page. Stored: never rename one.
+ *
+ * - `used`: the page's value was filled in.
+ * - `not_needed`: the field already had a value, or a link or an agent gave one it may give.
+ * - `not_set`: the page has not set the variable.
+ * - `invalid`: the step can't take the value: it breaks the step's schema, or the field takes a
+ *   secret or is a checkbox.
+ * - `refused`: the site refused the value, or doesn't offer it.
+ */
+export const variableOutcomes = ['used', 'not_needed', 'not_set', 'invalid', 'refused'] as const;
+
+export type VariableOutcome = (typeof variableOutcomes)[number];
+
+/**
+ * A call or a link came to a step that takes its value from a variable. Never the value. A run can
+ * have more than one for a step, such as `used` and then `refused`: the last one stands.
+ */
+export type VariableEvent = EventEnvelope & OfStep<{ type: 'variable'; outcome: VariableOutcome }>;
 
 /** A link named a journey the site does not have. */
 export interface UnknownJourneyEvent extends EventEnvelope {
@@ -391,6 +411,7 @@ export interface EventMap {
   confirm: ConfirmEvent;
   run_ended: RunEndedEvent;
   partial_fill: PartialFillEvent;
+  variable: VariableEvent;
   unknown_journey: UnknownJourneyEvent;
   link_ignored: LinkIgnoredEvent;
   link_performed: LinkPerformedEvent;
@@ -410,6 +431,7 @@ export const eventTypes = [
   'confirm',
   'run_ended',
   'partial_fill',
+  'variable',
   'unknown_journey',
   'link_ignored',
   'link_performed',

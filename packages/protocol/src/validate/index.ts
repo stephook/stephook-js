@@ -14,7 +14,14 @@ import {
   type ValidationError,
 } from './error';
 import { metaSchema } from './meta';
-import { adviseLink, adviseSteps, checkLinkRules, checkRules, type CheckedStep } from './rules';
+import {
+  adviseLink,
+  adviseOverride,
+  adviseSteps,
+  checkLinkRules,
+  checkRules,
+  type CheckedStep,
+} from './rules';
 import { doneByMarker, doneByResponse, journeyShape, KEY, PAGE, stepSchemas } from './schema';
 
 export { buildMachineJsonSchema, MACHINE_SCHEMA_ID, machineSchema } from './machine';
@@ -290,7 +297,11 @@ export function validateJourney(value: unknown): ValidationResult {
 
   if (errors.length > 0) return { ok: false, errors };
   const linked = Array.isArray(value.expose) && value.expose.includes('url');
-  const warnings = [...adviseSteps(out.steps), ...(linked ? adviseLink(value, out.steps) : [])];
+  const warnings = [
+    ...adviseSteps(out.steps),
+    ...(linked ? adviseLink(value, out.steps) : []),
+    ...adviseOverride(value, out.steps),
+  ];
   return { ok: true, journey: journey as unknown as JourneyData, warnings };
 }
 

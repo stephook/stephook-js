@@ -14,15 +14,35 @@ export type ArgsSchema = ObjectSchema;
 /** The schema of the values a journey's `read` steps return. */
 export type ResultsSchema = ObjectSchema;
 
+/** What an argument's description ends with when the page may know the value. */
+const KNOWN_BY_SITE =
+  'Filled in by the site when it knows the value. Needed only to use a different one.';
+
 /**
- * The journey's arguments: one property per `fill` and `choose` step, named by step id.
+ * Whether the page alone gives the step its value: it takes a variable that no link and no agent
+ * may replace. Such a step is not an argument.
+ */
+export const isFromSite = (step: StepData): boolean =>
+  step.variable !== undefined && step.override !== true;
+
+/**
+ * The journey's arguments: one property per `fill` and `choose` step, named by step id. A step that
+ * takes its value from the page is left out, or optional when it has `override`.
  * A step outside any branch is required unless it is `optional`. A step inside a branch is never
  * required, because the run may take another case: the agent cannot know in advance which one.
  */
 export function collectArgs(journey: JourneyData): ArgsSchema {
-  return collect(journey, (step) =>
-    step.fill !== undefined || step.choose !== undefined ? step.schema : undefined,
-  );
+  return collect(journey, (step) => {
+    if ((step.fill === undefined && step.choose === undefined) || isFromSite(step))
+      return undefined;
+    if (step.variable === undefined) return step.schema;
+    const { description, title } = step.schema;
+    const about = (description ?? title ?? stepId(step).replaceAll('-', ' ')).trim();
+    return {
+      ...step.schema,
+      description: `${about}${/[.!?]$/.test(about) ? '' : '.'} ${KNOWN_BY_SITE}`,
+    };
+  });
 }
 
 /**
@@ -47,7 +67,7 @@ function collect(
     if (schema === undefined) continue;
     const id = stepId(step);
     properties[id] = schema;
-    if (!step.optional && !inBranch) required.push(id);
+    if (!step.optional && step.variable === undefined && !inBranch) required.push(id);
   }
   return { type: 'object', properties, required, additionalProperties: false };
 }

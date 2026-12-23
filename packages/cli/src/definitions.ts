@@ -113,7 +113,7 @@ export const DEFINITIONS = {
     summary: "Report the repository's marker keys to the linked site",
     usage: 'stephook register [--dry-run]',
     description:
-      'Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them.',
+      'Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.',
     options: {
       'dry-run': {
         type: 'boolean',
@@ -131,7 +131,7 @@ export const DEFINITIONS = {
     summary: 'Check the pulled journeys against the markers in your code',
     usage: 'stephook check [--file <path>] [--format text|json|sarif|prompt]',
     description:
-      'Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks. See the [rules](#check-rules) below.',
+      'Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks, or a variable it never sets. See the [rules](#check-rules) below.',
     options: {
       file: {
         type: 'string',

@@ -87,6 +87,23 @@ export interface Stephook {
    */
   identify(ids: { sessionId?: string; personId?: string }): void;
   /**
+   * Gives a value the page knows, such as the signed-in customer's phone number, for the journeys
+   * with a field that takes it: `stephook.setVariable('phone', user.phone)`. Call it whenever the
+   * value is known or changes, before or after `init`. `null`, `undefined` or an empty text removes
+   * it.
+   *
+   * Write the name out in full, one call for each: `stephook register` finds it by a text search.
+   * It has 1 to 64 letters and digits and starts with a lowercase letter. The value is text or a
+   * number, at most 1,024 characters. It stays in this page's memory: it is never stored, never
+   * sent, and can't be read back.
+   */
+  setVariable(name: string, value: string | number | null | undefined): void;
+  /**
+   * Removes every variable. Call it when the user signs out or changes account without a page load,
+   * or the next user's form could get the last one's details.
+   */
+  clearVariables(): void;
+  /**
    * Calls `handler` for each event of a type, or for every event with `event`. Returns a function
    * that unsubscribes. Subscribe before `init` to hear what goes wrong in it. A handler only
    * listens: what it returns is ignored, and what it throws is reported as an `sdk_error`.
@@ -172,6 +189,8 @@ export function createStephook(parts: Parts): Stephook {
   }
   /** Settles once the visitor's class is known, or could not be. */
   let recognized: Promise<unknown> = Promise.resolve();
+  /** What the page gave with `setVariable`. In memory only, and read only to fill in a field. */
+  const variables = new Map<string, unknown>();
   const loading = new Map<Adapter, Promise<AgentAdapter | undefined>>();
   let options: InitOptions | undefined;
   let bundle: BundleClient | undefined;
@@ -188,6 +207,10 @@ export function createStephook(parts: Parts): Stephook {
   let link: Link | undefined;
   /** The development overlay's listeners: told when the journeys or the bundle change. */
   const watchers = new Set<() => void>();
+
+  const changed = () => {
+    for (const watcher of [...watchers]) guard('dev', watcher);
+  };
 
   const layers = {
     draw: createDraw(),
@@ -334,6 +357,7 @@ export function createStephook(parts: Parts): Stephook {
                 actor = before;
               }
             },
+            variable: (name) => variables.get(name),
             startCall() {
               const call = { channel };
               attachment.calls.add(call);
@@ -656,7 +680,7 @@ export function createStephook(parts: Parts): Stephook {
       }
       published.set(journey.id, { text, remove: add(journey) });
     }
-    for (const watcher of [...watchers]) guard('dev', watcher);
+    changed();
   };
 
   const made = {
@@ -734,6 +758,17 @@ export function createStephook(parts: Parts): Stephook {
     identify(given) {
       ids = { sessionId: idOf(given?.sessionId), personId: idOf(given?.personId) };
     },
+    setVariable(name, value) {
+      // A server has many users and one memory: nothing of theirs is kept there.
+      if (parts.hasPage?.() === false) return;
+      if (value === null || value === undefined || value === '') variables.delete(name);
+      else variables.set(name, value);
+      changed();
+    },
+    clearVariables() {
+      variables.clear();
+      changed();
+    },
     on: (type: string, handler: (event: never) => void) =>
       bus.on(type, handler as (event: unknown) => void),
     [DEV]: (): DevView => ({
@@ -743,6 +778,7 @@ export function createStephook(parts: Parts): Stephook {
         watchers.add(watcher);
         return () => void watchers.delete(watcher);
       },
+      variables: [...variables.keys()],
       journeys: [...registry.values()].map(({ journey, resolver, attachment }) => ({
         journey,
         resolver,
