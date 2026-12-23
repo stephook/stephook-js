@@ -38,7 +38,7 @@ describe('credentials', () => {
     }
   });
 
-  // On a Mac, and in CI's macOS job: the real `security` tool and the real keychain.
+  // On a Mac, and in the Keychain workflow: the real `security` tool and the real keychain.
   it.runIf(process.platform === 'darwin')(
     'keeps a sign-in and a setup token apart in the macOS keychain',
     async () => {
