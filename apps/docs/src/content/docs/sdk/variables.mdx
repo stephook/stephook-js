@@ -16,11 +16,6 @@ StepHook never receives it.
 Links still carry values, and people still fill in what is left. A variable is one more place a
 value can come from.
 
-:::note
-The question that makes a field use a variable is coming to the StepHook dashboard. You can set
-variables in your code before that: until a journey uses one, nothing happens with it.
-:::
-
 ## Do you need one?
 
 If your page already fills in the customer's name, you don't. A journey can make that step optional.
@@ -55,7 +50,8 @@ too.
 
 ## Use it in a journey
 
-Your product team decides which fields use it. In the
+Your product team decides which fields use it, [in the
+dashboard](/product-teams/build-a-journey/#let-your-site-fill-a-field-in). In the
 [journey format](/reference/journey-format/), a `fill` or `choose` step names the variable:
 
 ```json
