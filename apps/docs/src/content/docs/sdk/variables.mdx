@@ -17,8 +17,11 @@ Links still carry values, and people still fill in what is left. A variable is o
 value can come from.
 
 :::note
-The question that makes a field use a variable is coming to the StepHook dashboard. You can set
-variables in your code before that: until a journey uses one, nothing happens with it.
+Variables need `@stephook/sdk` 0.7.0 and `stephook` 0.4.0 or later. If npm still gives you an older
+version, `stephook.setVariable` isn't there yet.
+
+The question that makes a field use a variable is coming to the StepHook dashboard. Until a journey
+uses a variable, nothing happens with it.
 :::
 
 ## Do you need one?
