@@ -1,5 +1,13 @@
 # stephook
 
+## 0.3.2
+
+### Patch Changes
+
+- [#145](https://github.com/stephook/stephook-js/pull/145) [`b0ed9ce`](https://github.com/stephook/stephook-js/commit/b0ed9ce182bc3af53c93e39b566614f77ff8e920) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The command reference says that `stephook doctor` makes no request to StepHook, only to your site with `--url`.
+
+- [#141](https://github.com/stephook/stephook-js/pull/141) [`4d7ea2b`](https://github.com/stephook/stephook-js/commit/4d7ea2b86e358d7b55738b7a14e2f9772d05a195) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.6.0.
+
 ## 0.3.1
 
 ### Patch Changes
