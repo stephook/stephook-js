@@ -14,7 +14,7 @@ code. To check another file, pass it with `--file`; then no account is needed. T
 only: it makes no network request and writes no file.
 
 It fails, with a non-zero exit code, when a journey that is live uses a `data-stephook-key` that is
-not in your code. A journey is live when it is published, not killed and not switched off. Use it in
+not in your code, or a [variable](/sdk/variables/) your code never sets. A journey is live when it is published, not killed and not switched off. Use it in
 CI after a pull:
 
 ```yaml
@@ -33,6 +33,9 @@ CI after a pull:
 | `marker-missing`            | error | A key that a live journey or catalog uses and your code doesn't have. It names the journey and the step.   |
 | `draft-marker-missing`      | warn  | The same, for a key that only drafts and switched-off journeys use.                                        |
 | `marker-unused`             | warn  | A key in your code that no journey or catalog uses yet.                                                    |
+| `variable-missing`          | error | A variable that a live journey fills in and your code doesn't set. The user has to type it.                |
+| `draft-variable-missing`    | warn  | The same, for a journey that is a draft or switched off.                                                   |
+| `variable-name`             | warn  | A variable your code sets with a name no journey can use, such as `Phone-Number`.                          |
 | `value-on-field`            | warn  | `data-stephook-value` on a form field. A value names a row the user picks, never what the user types.      |
 | `value-personal`            | warn  | A `data-stephook-value` that looks like an email address or a long number. A value is a public id.         |
 | `link-secret-field`         | error | A journey offered by link that fills a password, payment or one-time-code field. A link never carries one. |
@@ -63,4 +66,4 @@ Set a check to `off`, `warn` or `error` under `checks` in `stephook.config.ts`, 
 - `json`: `{ findings, summary }`, for scripts.
 - `sarif`: SARIF 2.1.0, which GitHub code scanning reads.
 - `prompt`: a request to paste into your coding agent, filled in from a fixed template. It asks the
-  agent to change only the markup the findings name.
+  agent to change only what the findings name.

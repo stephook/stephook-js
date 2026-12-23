@@ -51,7 +51,7 @@ export function describeTool(journey: JourneyData, context: AdapterContext): Age
           type: 'string',
           enum: statuses,
           description:
-            'completed: the steps are done, and goal says whether the task succeeded. waiting_for_confirmation: the page waits for the user to confirm, so tell them, then call again. rejected: correct the value the message names, then call again. Any other: the task is not done.',
+            'completed: the steps are done, and goal says whether the task succeeded. waiting_for_confirmation: the page waits for the user to confirm or to fill something in, so tell them, then call again. rejected: correct the value the message names, then call again. Any other: the task is not done.',
         },
         goal: {
           type: 'string',

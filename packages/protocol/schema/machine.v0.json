@@ -136,6 +136,27 @@
               "type": "boolean",
               "const": true
             },
+            "variable": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+            },
+            "override": {
+              "type": "boolean",
+              "const": true
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": {},
+              "$ref": "https://json-schema.org/draft/2020-12/schema"
+            },
             "on": {
               "type": "object",
               "properties": {
@@ -199,6 +220,27 @@
             },
             "from": {
               "type": "string"
+            },
+            "variable": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+            },
+            "override": {
+              "type": "boolean",
+              "const": true
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": {},
+              "$ref": "https://json-schema.org/draft/2020-12/schema"
             },
             "on": {
               "type": "object",

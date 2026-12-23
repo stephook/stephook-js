@@ -25,8 +25,12 @@ current.
 
 For each key: the key, whether an element with it also carries `data-stephook-value` (one element
 per row of a list), and the paths of the files it is in, relative to your repository's root (at
-most 20 per key). Nothing else: no file contents, no marker values, no absolute paths and no
-repository address.
+most 20 per key).
+
+For each [variable](/sdk/variables/) your code sets with `stephook.setVariable`: its name and the
+files, the same way. Never what it is set to.
+
+Nothing else: no file contents, no marker values, no absolute paths and no repository address.
 
 To see what would be sent without sending it:
 
@@ -55,6 +59,9 @@ A key built at run time, such as ``data-stephook-key={`row-${id}`}``, can't be f
 an attribute a helper builds from another name, such as Rails' `data: { stephook_key: … }`: write
 the attribute name in full. Write a key the same way everywhere, and let a row's
 `data-stephook-value` vary instead.
+
+A variable is found the same way: `stephook.setVariable('phone', …)` counts, and a name that is built
+at run time or passed through a helper of your own doesn't.
 
 ## In CI
 

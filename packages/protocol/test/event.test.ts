@@ -159,6 +159,14 @@ const samples: Record<(typeof eventTypes)[number], Json> = {
     unknown: 1,
     via: 'Example Agent',
   },
+  variable: {
+    ...envelope,
+    type: 'variable',
+    journeyId: 'get-quote',
+    runId: '5f1c',
+    stepId: 'phone',
+    outcome: 'used',
+  },
   unknown_journey: { ...envelope, type: 'unknown_journey', name: 'invalid' },
   link_ignored: { ...envelope, type: 'link_ignored', journeyId: 'get-quote', reason: 'wrong_page' },
   link_performed: {

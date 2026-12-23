@@ -27,6 +27,29 @@ function setup(...[saved]: Parameters<typeof fakes>) {
 
 afterEach(() => void vi.restoreAllMocks());
 
+describe('variables', () => {
+  const names = (stephook: object) => (stephook as Record<symbol, () => DevView>)[DEV]!().variables;
+
+  it('are known by name, and go when they are emptied or cleared', () => {
+    const { stephook } = setup();
+    stephook.setVariable('phone', '+1');
+    stephook.setVariable('visits', 0);
+    stephook.setVariable('email', '');
+    expect(names(stephook)).toEqual(['phone', 'visits']);
+    stephook.setVariable('phone', null);
+    expect(names(stephook)).toEqual(['visits']);
+    stephook.clearVariables();
+    expect(names(stephook)).toEqual([]);
+  });
+
+  it('are not kept on a server, which has many users', () => {
+    const { parts } = setup();
+    const stephook = createStephook({ ...parts, hasPage: () => false });
+    stephook.setVariable('phone', '+1');
+    expect(names(stephook)).toEqual([]);
+  });
+});
+
 describe('init and register', () => {
   it('attaches each journey to the observer and to the adapters it exposes', async () => {
     const { stephook, observed, driven } = setup();

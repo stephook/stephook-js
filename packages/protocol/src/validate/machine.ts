@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { confirmLevels, stepKinds, type StepKind } from '../journey';
 import { MACHINE_FORMAT, runPaths, type StepErrorKind } from '../machine';
-import { journeyIdPattern } from '../identity';
+import { journeyIdPattern, variableNamePattern } from '../identity';
 import { argument, KEY, markerValue, registry, toPublished } from './schema';
 
 export const MACHINE_SCHEMA_ID = 'https://stephook.com/schemas/machine/v0.json';
@@ -34,16 +34,31 @@ const base = {
 };
 const optional = z.literal(true).optional();
 const done = z.strictObject({ done: target });
+/** Where a step takes its value from the page. */
+const fromVariable = {
+  variable: z.string().regex(variableNamePattern).optional(),
+  override: z.literal(true).optional(),
+  schema: argument.optional(),
+};
 
 /** One strict object per step kind, so a state has exactly its kind's fields. */
 const stepStates = {
-  fill: z.strictObject({ kind: z.literal('fill'), marker, value, optional, on: done, ...base }),
+  fill: z.strictObject({
+    kind: z.literal('fill'),
+    marker,
+    value,
+    optional,
+    ...fromVariable,
+    on: done,
+    ...base,
+  }),
   choose: z.strictObject({
     kind: z.literal('choose'),
     marker,
     value,
     optional,
     from: z.string().optional(),
+    ...fromVariable,
     on: done,
     ...base,
   }),

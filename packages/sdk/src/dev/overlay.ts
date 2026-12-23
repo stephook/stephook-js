@@ -183,6 +183,7 @@ const stepsOf = (journey: JourneyData) =>
     id: stepId(step),
     kind: kindsOf(step)[0] ?? '?',
     key: locatorOf(step)?.key,
+    variable: step.variable,
   }));
 
 /** The path without slashes at either end. A loop, not a regex: the prefix is the caller's. */
@@ -294,7 +295,11 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   const briefsOf = (bundle: SiteBundle | undefined, id: string) =>
     (bundle?.briefs ?? []).filter((brief) => brief.journeys.includes(id));
 
-  const journeyCard = (entry: DevView['journeys'][number], bundle: SiteBundle | undefined) => {
+  const journeyCard = (
+    entry: DevView['journeys'][number],
+    bundle: SiteBundle | undefined,
+    variables: string[],
+  ) => {
     const { journey, resolver } = entry;
     const run = live.get(journey.id);
     const adapters = exposed(entry);
@@ -302,7 +307,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     const toolDescription = resolver.tool('description').value;
     const stopped = resolver.stopped();
 
-    const steps = stepsOf(journey).map(({ id, kind, key }) => {
+    const steps = stepsOf(journey).map(({ id, kind, key, variable }) => {
       const count = key ? document.querySelectorAll(markerSelector(key)).length : 0;
       const missing = key !== undefined && count === 0;
       const item = el(
@@ -310,6 +315,13 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         { class: [run?.state === id ? 'current' : '', missing ? 'missing' : ''].join(' ').trim() },
         `${kind} `,
         key ? el('code', { class: 'key' }, key) : '',
+        variable
+          ? el(
+              'span',
+              { class: 'muted' },
+              ` {{${variable}}}: ${variables.includes(variable) ? 'set' : 'not set'} on this page`,
+            )
+          : '',
         missing ? el('span', { class: 'muted' }, ' not on this page') : '',
         count > 1 ? el('span', { class: 'muted' }, ` ×${count}`) : '',
       );
@@ -491,7 +503,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         el('div', { class: 'row' }, markersButton, closeButton),
       ),
       ...(view.journeys.length > 0
-        ? view.journeys.map((entry) => journeyCard(entry, view.bundle))
+        ? view.journeys.map((entry) => journeyCard(entry, view.bundle, view.variables))
         : [
             el(
               'section',

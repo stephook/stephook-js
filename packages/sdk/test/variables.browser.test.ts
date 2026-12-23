@@ -1,0 +1,478 @@
+/**
+ * Variables, in a real browser: the page says what it knows, and a link or a call of the tool fills
+ * it in. The value goes into the field and nowhere else.
+ */
+import type { Browser, Page } from 'playwright';
+import { build } from 'rolldown';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { SentEvent } from '../src/events';
+import type { CallResult } from '../src/perform/result';
+import type { Stephook } from '../src/shell';
+import { browserType } from './engine.browser';
+import { expectValid } from './valid';
+
+const ORIGIN = 'https://acme.example';
+const NAME = 'Maya Okonkwo-Reyes';
+const PHONE = '+15550142887';
+const OTHER = '+15559999999';
+
+const text = { type: 'string' };
+const steps = {
+  name: { fill: 'name', variable: 'customerName', schema: text },
+  phone: { fill: 'phone', variable: 'phone', schema: { type: 'string', pattern: '^\\+\\d+$' } },
+  day: { fill: 'day', schema: text },
+  book: { confirm: 'book' },
+};
+const orOther = { ...steps.phone, override: true };
+
+const journey = (...list: object[]) => ({
+  id: 'book-repair',
+  intent: 'create.appointment',
+  tool: { name: 'book_repair', description: 'Book a repair.' },
+  expose: ['url', 'webmcp'],
+  start: '/repairs',
+  goal: { start: { marker: 'form' }, done: { marker: 'booked' } },
+  steps: list,
+});
+
+const all = journey(steps.name, steps.phone, steps.day, steps.book);
+const open = journey(steps.name, orOther, steps.day, steps.book);
+
+const field = (key: string, attributes = '') =>
+  `<label>${key} <input data-stephook-key="${key}" ${attributes}></label>`;
+const book = `<div data-stephook-key="book"><button type="button" data-stephook-key="book-approve"
+  onclick="document.querySelector('form').outerHTML = '<p data-stephook-key=booked>Booked</p>'">Book repair</button></div>`;
+const form = (fields: string) => `<form data-stephook-key="form" novalidate>${fields}</form>`;
+const garages = `<select data-stephook-key="garage"><option value="">Pick one
+  <option value="1" data-stephook-value="north">North<option value="2" data-stephook-value="harbour">Harbour</select>`;
+
+const pages: Record<string, string> = {
+  '/repairs': form(field('name') + field('phone') + field('day') + book),
+  '/prefilled': form(field('name', 'value="M. Okonkwo"') + field('phone') + field('day') + book),
+  '/garages': form(garages + field('day') + book),
+  '/secret': form(
+    field('name', 'autocomplete="cc-name"') + field('phone', 'type="checkbox"') + field('day'),
+  ),
+  '/first': `<div data-stephook-key="form">${field('day')}<a href="/second" data-stephook-key="next">Next</a></div>`,
+  '/second': form(field('phone') + book),
+  // The site has rules of its own, and its message quotes what it refuses.
+  '/strict': form(
+    field('name') +
+      field('phone', 'aria-describedby="why"') +
+      '<p id="why"></p>' +
+      field('day') +
+      '<button data-stephook-key="next">Next</button>' +
+      `<script>
+        document.querySelector('form').onsubmit = (event) => {
+          event.preventDefault();
+          const phone = document.querySelector('[data-stephook-key=phone]');
+          const ok = phone.value.startsWith('+44');
+          phone.setAttribute('aria-invalid', String(!ok));
+          document.getElementById('why').textContent = ok ? '' : phone.value + ' is not a UK number.';
+          if (ok) event.target.insertAdjacentHTML('beforeend', ${JSON.stringify(book)});
+        };
+      </script>`,
+  ),
+};
+
+interface Shop {
+  stephook: Stephook;
+  events: SentEvent[];
+  results: CallResult[];
+  document: {
+    modelContext: {
+      getTools(): Promise<{ inputSchema?: unknown }[]>;
+      executeTool(tool: unknown, input: object): Promise<string>;
+    };
+  };
+}
+
+let browser: Browser;
+let script: string;
+
+beforeAll(async () => {
+  const { output } = await build({
+    input: 'page',
+    plugins: [
+      {
+        name: 'page',
+        resolveId: (id) => (id === 'page' ? id : null),
+        load: (id) =>
+          id === 'page'
+            ? `import { stephook } from ${JSON.stringify(new URL('../src/browser.ts', import.meta.url).pathname)};
+               window.stephook = stephook;
+               window.events = JSON.parse(window.name || '[]');
+               stephook.on('event', ({ error, ...event }) => {
+                 window.events.push(event);
+                 // Kept across pages, and out of the storage these tests look into.
+                 window.name = JSON.stringify(window.events);
+               });
+               for (const [name, value] of Object.entries(window.known)) stephook.setVariable(name, value);
+               stephook.init({ journeys: [window.journey] });`
+            : null,
+      },
+    ],
+    write: false,
+    output: { format: 'iife', codeSplitting: false },
+  });
+  script = output[0].code;
+  browser = await browserType.launch();
+  await (await browser.newPage()).close();
+}, 60_000);
+afterAll(() => browser?.close());
+
+/** A tab on the site, whose pages set `known` before the SDK starts. */
+async function visit(address: string, the: object, known: Record<string, unknown> = {}) {
+  const page: Page = await browser.newPage();
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
+  await page.route(`${ORIGIN}/**`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><body>${pages[new URL(route.request().url()).pathname] ?? ''}
+        <script>window.journey = ${JSON.stringify(the)}; window.known = ${JSON.stringify(known)};</script>
+        <script>${script}</script></body>`,
+    }),
+  );
+  await page.goto(`${ORIGIN}${address}`);
+  const value = (key: string) =>
+    page.locator(`[data-stephook-key=${key}]`).evaluate((each) => (each as HTMLInputElement).value);
+  const events = async (type?: string) => {
+    const heard = await page.evaluate(() => (window as unknown as Shop).events);
+    expectValid(heard);
+    return heard.filter((event) => type === undefined || event.type === type);
+  };
+  /** What came of each variable: the step and the outcome, in order. */
+  const told = async () =>
+    ((await events('variable')) as unknown as { stepId: string; outcome: string }[]).map(
+      ({ stepId, outcome }) => `${stepId}: ${outcome}`,
+    );
+  const set = (name: string, given: string | number | null) =>
+    page.evaluate(
+      ([name, given]) => (window as unknown as Shop).stephook.setVariable(name as string, given),
+      [name, given] as const,
+    );
+  /** Types into a field and leaves it, as the user does. */
+  const type = async (key: string, typed: string) => {
+    await page.locator(`[data-stephook-key=${key}]`).fill(typed);
+    await page.locator(`[data-stephook-key=${key}]`).blur();
+  };
+  const tool = async () => {
+    const read = () =>
+      page.evaluate(async () => {
+        const [first] = await (window as unknown as Shop).document.modelContext.getTools();
+        return typeof first?.inputSchema === 'string'
+          ? (JSON.parse(first.inputSchema) as unknown)
+          : first?.inputSchema;
+      });
+    await expect.poll(read, { timeout: 5000 }).toBeDefined();
+    return (await read()) as {
+      properties: Record<string, { description: string }>;
+      required: string[];
+    };
+  };
+  const call = async (input: object): Promise<CallResult> => {
+    await tool();
+    const answer = await page.evaluate(async (given) => {
+      const { modelContext } = (window as unknown as Shop).document;
+      const [first] = await modelContext.getTools();
+      return modelContext.executeTool(first, given);
+    }, input);
+    return JSON.parse(answer) as CallResult;
+  };
+  /** Nothing the SDK writes, sends or says holds the value. */
+  const expectKept = async (secret: string, ...said: unknown[]) => {
+    const storage = await page.evaluate(
+      () => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }),
+    );
+    const written = [page.url(), storage, JSON.stringify(await events()), JSON.stringify(said)];
+    for (const each of [...written, ...requests]) expect(each).not.toContain(secret);
+  };
+  return { page, value, events, told, set, type, tool, call, expectKept };
+}
+
+const link = (values = '') => `/repairs#sh.journey=book-repair&sh.day=Tuesday${values}`;
+const known = { customerName: NAME, phone: PHONE };
+
+describe('a link', { timeout: 30_000 }, () => {
+  it('fills in what the page knows beside its own values, and keeps it on the page', async () => {
+    const { value, told, events, expectKept } = await visit(link(), all, known);
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect([await value('name'), await value('phone')]).toEqual([NAME, PHONE]);
+    expect(await told()).toEqual(['name: used', 'phone: used']);
+    expect(await events('partial_fill')).toMatchObject([{ missing: [], ignored: [], unknown: 0 }]);
+    const [started] = await events('run_started');
+    for (const event of await events('variable')) expect(event.runId).toBe(started!.runId);
+    await expectKept(NAME);
+    await expectKept(PHONE);
+  });
+
+  it('waits for a value that is set late', async () => {
+    const { page, value, told, set } = await visit(link(), all);
+    await page.waitForTimeout(300);
+    await set('customerName', NAME);
+    await expect.poll(() => value('name')).toBe(NAME);
+    expect(await value('phone')).toBe('');
+    await set('phone', PHONE);
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect(await told()).toEqual(['name: used', 'phone: used']);
+  });
+
+  const hostile = link(`&sh.phone=${encodeURIComponent(OTHER)}`);
+
+  it("never sets a field only the site fills in: not over the site's value, and not without one", async () => {
+    const one = await visit(hostile, all, known);
+    await expect.poll(() => one.value('day')).toBe('Tuesday');
+    expect(await one.value('phone')).toBe(PHONE);
+    expect(await one.events('partial_fill')).toMatchObject([{ ignored: ['phone'], unknown: 0 }]);
+    await one.expectKept(OTHER);
+
+    const none = await visit(hostile, all, { customerName: NAME });
+    await expect.poll(() => none.value('name')).toBe(NAME);
+    await none.page.waitForTimeout(500);
+    expect(await none.value('phone')).toBe('');
+    // The user fills it in, and the link goes on with the rest.
+    await none.type('phone', '555 0100');
+    await expect.poll(() => none.value('day')).toBe('Tuesday');
+    expect(await none.value('phone')).toBe('555 0100');
+    expect(await none.told()).toEqual(['name: used', 'phone: not_set']);
+  });
+
+  it("sets it with override, and leaves it to the site's value otherwise", async () => {
+    const given = await visit(hostile, open, known);
+    await expect.poll(() => given.value('day')).toBe('Tuesday');
+    expect(await given.value('phone')).toBe(OTHER);
+    expect(await given.told()).toEqual(['name: used', 'phone: not_needed']);
+
+    const left = await visit(link(), open, known);
+    await expect.poll(() => left.value('day')).toBe('Tuesday');
+    expect(await left.value('phone')).toBe(PHONE);
+  });
+
+  it('leaves what a field already holds', async () => {
+    const the = { ...all, start: '/prefilled' };
+    const { value, told } = await visit(link().replace('/repairs', '/prefilled'), the, known);
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect(await value('name')).toBe('M. Okonkwo');
+    expect(await told()).toEqual(['name: not_needed', 'phone: used']);
+  });
+
+  it('takes what the page or the user put in the field before, with no variable set', async () => {
+    const the = { ...all, start: '/prefilled' };
+    const at = link().replace('/repairs', '/prefilled');
+    const { value, told } = await visit(at, the, { phone: PHONE });
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect(await value('name')).toBe('M. Okonkwo');
+    expect(await told()).toEqual(['name: not_needed', 'phone: used']);
+  });
+
+  it('lets a user who is typing finish, also when the value arrives meanwhile', async () => {
+    const { page, value, set } = await visit(link(), all, { customerName: NAME });
+    await expect.poll(() => value('name')).toBe(NAME);
+    const phone = page.locator('[data-stephook-key=phone]');
+    await phone.pressSequentially('+155');
+    await set('phone', PHONE);
+    await page.waitForTimeout(300);
+    await phone.pressSequentially('50100');
+    expect(await value('phone')).toBe('+15550100');
+    await phone.blur();
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect(await value('phone')).toBe('+15550100');
+  });
+
+  it.each([
+    ["breaks the step's schema", '555-0142'],
+    ['is too long', `+${'1'.repeat(1024)}`],
+    ['is no text or number', true],
+  ])('leaves the field to the user when the value %s', async (_, phone) => {
+    const { page, value, told, type } = await visit(link(), all, { ...known, phone });
+    await expect.poll(() => value('name')).toBe(NAME);
+    await page.waitForTimeout(300);
+    expect(await value('phone')).toBe('');
+    await type('phone', '+1');
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect(await told()).toEqual(['name: used', 'phone: invalid']);
+  });
+
+  it('never fills in a payment field, and never ticks a box', async () => {
+    const start = '/secret';
+    const card = { ...journey(steps.name, steps.day), intent: 'check.price', start };
+    const one = await visit(link().replace('/repairs', start), card, known);
+    await one.page.waitForTimeout(500);
+    expect(await one.value('name')).toBe('');
+
+    const consent = { ...journey({ ...steps.phone, schema: text }), intent: 'check.price', start };
+    const two = await visit(link().replace('/repairs', start), consent, { phone: 'true' });
+    await two.page.waitForTimeout(500);
+    expect(await two.page.locator('[data-stephook-key=phone]').isChecked()).toBe(false);
+  });
+
+  it('picks from a catalog by id, and leaves an id the page does not list to the user', async () => {
+    const garage = { choose: 'garage', from: 'garages', variable: 'usualGarage', schema: text };
+    const the = { ...journey(garage, steps.day, steps.book), start: '/garages' };
+    const at = link().replace('/repairs', '/garages');
+    const one = await visit(at, the, { usualGarage: 'harbour' });
+    await expect.poll(() => one.value('day')).toBe('Tuesday');
+    expect(await one.value('garage')).toBe('2');
+
+    const gone = await visit(at, the, { usualGarage: 'closed-garage' });
+    await expect.poll(() => gone.told()).toEqual(['garage: refused']);
+    expect(await gone.value('garage')).toBe('');
+    await gone.page.locator('[data-stephook-key=garage]').selectOption('1');
+    await expect.poll(() => gone.value('day')).toBe('Tuesday');
+    await gone.expectKept('closed-garage');
+  });
+
+  it('gives an optional field a moment, then goes on without it', async () => {
+    const the = journey({ ...steps.phone, optional: true }, steps.day, steps.book);
+    const late = await visit(link(), the);
+    await late.page.waitForTimeout(300);
+    await late.set('phone', PHONE);
+    await expect.poll(() => late.value('day')).toBe('Tuesday');
+    expect(await late.value('phone')).toBe(PHONE);
+
+    const never = await visit(link(), the);
+    await expect.poll(() => never.value('day'), { timeout: 6000 }).toBe('Tuesday');
+    expect(await never.told()).toEqual(['phone: not_set']);
+  });
+
+  it('fills in a later page from what that page sets, and stores nothing between', async () => {
+    const the = {
+      ...journey(steps.day, { click: 'next' }, steps.phone, steps.book),
+      start: '/first',
+    };
+    const { page, value, told, expectKept } = await visit(
+      link().replace('/repairs', '/first'),
+      the,
+      known,
+    );
+    await page.waitForURL('**/second');
+    await expect.poll(() => value('phone')).toBe(PHONE);
+    await expect.poll(told).toEqual(['phone: used']);
+    await expectKept(PHONE);
+  });
+
+  it('uses a value as it is when the field is filled, and none once it is cleared', async () => {
+    const { page, value, set } = await visit(link(), all, { phone: PHONE });
+    await set('phone', OTHER);
+    await set('customerName', NAME);
+    await expect.poll(() => value('day')).toBe('Tuesday');
+    expect(await value('phone')).toBe(OTHER);
+    // Changed after it was filled: the user may have checked it.
+    await set('phone', PHONE);
+    await page.waitForTimeout(200);
+    expect(await value('phone')).toBe(OTHER);
+
+    const out = await visit('/repairs', all, known);
+    await out.page.evaluate(() => (window as unknown as Shop).stephook.clearVariables());
+    await out.page.evaluate((to) => (location.hash = to), link().split('#')[1]!);
+    await out.page.waitForTimeout(800);
+    expect([await out.value('name'), await out.value('phone')]).toEqual(['', '']);
+  });
+});
+
+describe('a call of the tool', { timeout: 30_000 }, () => {
+  it('is offered no field that only the site fills in, and an optional one with override', async () => {
+    const closed = await (await visit('/repairs', all, known)).tool();
+    expect(Object.keys(closed.properties)).toEqual(['day']);
+    const { properties, required } = await (await visit('/repairs', open, known)).tool();
+    expect(required).toEqual(['day']);
+    expect(properties.phone!.description).toBe(
+      'phone. Filled in by the site when it knows the value. Needed only to use a different one.',
+    );
+  });
+
+  it('fills in what the page knows, and never says it', async () => {
+    const { value, call, told, expectKept } = await visit('/repairs', all, known);
+    const result = await call({ day: 'Tuesday' });
+    expect(result.status).toBe('waiting_for_confirmation');
+    expect([await value('name'), await value('phone')]).toEqual([NAME, PHONE]);
+    expect(await told()).toEqual(['name: used', 'phone: used']);
+    await expectKept(PHONE, result);
+  });
+
+  it('is refused before the page is touched when it gives such a field', async () => {
+    const { value, call } = await visit('/repairs', all, known);
+    expect(await call({ day: 'Tuesday', phone: OTHER })).toMatchObject({
+      status: 'not_run',
+      error: {
+        kind: 'invalid_arguments',
+        argument: 'phone',
+        message: 'The site fills in "phone". Call again without it.',
+      },
+    });
+    expect(await value('name')).toBe('');
+  });
+
+  it('leaves a field the site has no value for to the user, and goes on in the next call', async () => {
+    const { value, call, type, told } = await visit('/repairs', all, { customerName: NAME });
+    expect(await call({ day: 'Tuesday' })).toMatchObject({
+      status: 'waiting_for_confirmation',
+      message:
+        'The user fills in "phone" on the page. Tell them. Once they have, call book_repair again with the same arguments.',
+    });
+    expect(await value('day')).toBe('');
+    await type('phone', '+1 555');
+    expect(await call({ day: 'Tuesday' })).toMatchObject({
+      status: 'waiting_for_confirmation',
+      message: expect.stringContaining('confirmation') as string,
+    });
+    expect([await value('phone'), await value('day')]).toEqual(['+1 555', 'Tuesday']);
+    expect(await told()).toEqual(['name: used', 'phone: not_set']);
+  });
+
+  it('asks the agent for it with override', async () => {
+    const { value, call } = await visit('/repairs', open, { customerName: NAME });
+    expect(await call({ day: 'Tuesday' })).toMatchObject({
+      status: 'rejected',
+      error: { kind: 'invalid_arguments', argument: 'phone' },
+    });
+    expect((await call({ day: 'Tuesday', phone: OTHER })).status).toBe('waiting_for_confirmation');
+    expect(await value('phone')).toBe(OTHER);
+  });
+
+  const next = { click: 'next' };
+
+  it("leaves a value the site's form refuses to the user, without quoting it", async () => {
+    const the = {
+      ...journey(steps.name, steps.phone, steps.day, next, steps.book),
+      start: '/strict',
+    };
+    const { call, told, type, page, expectKept } = await visit('/strict', the, known);
+    const refused = await call({ day: 'Tuesday' });
+    expect(refused).toMatchObject({
+      status: 'waiting_for_confirmation',
+      message: expect.stringContaining('The user corrects "phone" on the page.') as string,
+    });
+    expect(await told()).toEqual(['name: used', 'phone: used', 'phone: refused']);
+    await expectKept(PHONE, refused);
+
+    await type('phone', '+44 20');
+    await page.getByText('Next').click();
+    expect(await call({ day: 'Tuesday' })).toMatchObject({
+      status: 'waiting_for_confirmation',
+      message: expect.stringContaining('"book"') as string,
+    });
+  });
+
+  it('lets the agent correct it with override, also without quoting it', async () => {
+    const the = { ...journey(steps.name, orOther, steps.day, next, steps.book), start: '/strict' };
+    const { call, value, expectKept } = await visit('/strict', the, known);
+    const refused = await call({ day: 'Tuesday' });
+    expect(refused).toMatchObject({
+      status: 'rejected',
+      error: { kind: 'rejected', argument: 'phone', message: 'The site refused the value.' },
+    });
+    await expectKept(PHONE, refused);
+
+    // Its own value is another matter: the site's words help it.
+    expect(await call({ day: 'Tuesday', phone: OTHER })).toMatchObject({
+      status: 'rejected',
+      error: { argument: 'phone', message: `${OTHER} is not a UK number.` },
+    });
+    expect((await call({ day: 'Tuesday', phone: '+442079460000' })).status).toBe(
+      'waiting_for_confirmation',
+    );
+    expect(await value('phone')).toBe('+442079460000');
+  });
+});

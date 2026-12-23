@@ -36,6 +36,8 @@ export class FakeStepHook {
   revoked = new Set<string>();
   revokeStatus = 200;
   elements = new Map<string, { key: string; inLastReport: boolean }[]>();
+  /** The variables StepHook knows. `undefined` for a StepHook that keeps none. */
+  variables: string[] | undefined = [];
   /** Draft documents by `<siteId>/<kind>/<id>`, with their revision. */
   drafts = new Map<string, { body: unknown; revision: number; origin: string }>();
   /** Documents in a published version, by `<siteId>/<kind>/<id>`. */
@@ -252,6 +254,17 @@ export class FakeStepHook {
         ...added.map((key) => ({ key, inLastReport: true })),
       ]);
       return this.json(200, { added, seen, missing });
+    }
+    if (rest === '/variables' && method === 'PUT' && this.variables) {
+      const { variables } = JSON.parse(body ?? '{}') as { variables: { name: string }[] };
+      const names = variables.map(({ name }) => name);
+      const known = this.variables;
+      this.variables = [...new Set([...known, ...names])];
+      return this.json(200, {
+        added: names.filter((name) => !known.includes(name)),
+        seen: names.filter((name) => known.includes(name)).length,
+        missing: known.filter((name) => !names.includes(name)),
+      });
     }
     return this.json(404, { code: 'not_found', message: 'No such route' });
   }
