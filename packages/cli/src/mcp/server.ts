@@ -28,18 +28,26 @@ import { link } from '../commands/link';
 import { pollDeviceGrant, saveSignIn, startDeviceGrant, type DeviceGrant } from '../commands/login';
 import { BUNDLE_FILE, pull, PULL_DIR } from '../commands/pull';
 import { register } from '../commands/register';
-import { isSiteKey, loadProject } from '../config';
+import { isSiteKey, loadProject, writeSiteKey } from '../config';
 import { CliError, type Context } from '../context';
 import { AGENT_DRAFT_KINDS, saveDraft } from '../drafts';
 import { SETUP_GUIDE, SETUP_GUIDE_VERSION } from '../setup-guide';
 import { sitesWithEnvironments } from '../site';
+import {
+  claimLink,
+  liveSetup,
+  makeUnclaimedSite,
+  mayStartUnclaimed,
+  setupCredential,
+  when,
+} from '../unclaimed';
 
 /** How long one `login` call waits for the person to approve, before it asks to be called again. */
 export const LOGIN_WAIT_MS = 45_000;
 
 /** What the server says about itself, once, when a client connects. */
 export const INSTRUCTIONS =
-  "StepHook publishes journeys over a website for agents. This server helps you set a site up with its developer: sign in, link the site, find and register its `data-stephook-key` markers, save journeys and catalogs as drafts for a person to review, pull them, check them, and keep the site's llms.txt in step with its briefs. It never publishes: a person does that in the dashboard. Call `context` first. To set a site up from the start, follow the `setup` prompt, or call `setup_guide` for the same text.";
+  "StepHook publishes journeys over a website for agents. This server helps you set a site up with its developer: start without an account or sign in, link the site, find and register its `data-stephook-key` markers, save journeys and catalogs as drafts for a person to review, pull them, check them, and keep the site's llms.txt in step with its briefs. It never publishes: a person does that in the dashboard. A site made without an account is a person's to claim, through the link `claim` returns. Call `context` first. To set a site up from the start, follow the `setup` prompt, or call `setup_guide` for the same text.";
 
 type Result = CallToolResult | InputRequiredResult;
 
@@ -128,6 +136,9 @@ export function createServer(ctx: Context, version: string): McpServer {
     } catch {
       // No store, nothing saved in it.
     }
+    const project = await loadProject(ctx.cwd).catch(() => undefined);
+    const setup = await setupCredential(ctx, project?.config.siteKey).catch(() => undefined);
+    if (setup) found.push(setup.token);
     if (pending) found.push(pending.deviceCode);
     return found;
   };
@@ -150,12 +161,16 @@ export function createServer(ctx: Context, version: string): McpServer {
     const { me, where } = await saveSignIn(ctx, token);
     pending = undefined;
     const role = me.principal.credential === 'site_token' ? 'site token' : me.principal.role;
+    const project = await loadProject(ctx.cwd).catch(() => undefined);
+    const unclaimed = project && (await liveSetup(ctx, project));
     return json({
       status: 'signed_in',
       organization: me.organization.name,
       role,
       savedIn: where === 'keychain' ? 'the system keychain' : 'a file only this user can read',
-      next: 'Call `sites` to see the sites, then `link` one.',
+      next: unclaimed
+        ? "This project's site is not claimed yet. Call `claim` and give the person the link, to add it to their organization."
+        : 'Call `sites` to see the sites, then `link` one.',
     });
   };
 
@@ -255,12 +270,21 @@ export function createServer(ctx: Context, version: string): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     tool(async () => {
-      const api = client(ctx, await requireCredential(ctx));
+      const cred = await requireCredential(ctx);
+      const api = client(ctx, cred);
       const me = await api.get<Me>('/me');
       const project = await loadProject(ctx.cwd);
       const all = await sitesWithEnvironments(api, me);
       return json({
         linked: project.config.siteKey ?? null,
+        ...(cred.from === 'setup'
+          ? {
+              unclaimed: {
+                deletedAt: cred.expiresAt.toISOString(),
+                note: 'Made without an account, and nobody has claimed it. Call `claim` for the link.',
+              },
+            }
+          : {}),
         sites: all.map(({ site, environments }) => ({
           id: site.id,
           name: site.name ?? null,
@@ -310,21 +334,29 @@ export function createServer(ctx: Context, version: string): McpServer {
     {
       title: 'Link this project to a site',
       description:
-        "Writes a site's key to stephook.config.ts, so the other tools know which site this project is. The person is asked first; where the client can't ask them, ask yourself and pass `confirmed: true` only once they said yes.",
+        "Writes a site's key to stephook.config.ts, so the other tools know which site this project is. If nobody is signed in and no site is linked, it makes a site without an account and links that: it sends StepHook the project folder's name and this machine's name, and a person claims the site within 72 hours with the link `claim` returns. The person is asked first; where the client can't ask them, ask yourself and pass `confirmed: true` only once they said yes.",
       inputSchema: z.object({
         siteKey: z
           .string()
           .optional()
           .describe('The site key to link. Needed when there is more than one.'),
-        confirmed: z.boolean().optional().describe('The person agreed to the file being written.'),
+        confirmed: z
+          .boolean()
+          .optional()
+          .describe(
+            'The person agreed to the file being written, or told you to set StepHook up without asking.',
+          ),
       }),
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     tool(async ({ siteKey, confirmed }, extra) => {
       if (siteKey !== undefined && !isSiteKey(siteKey))
         throw new CliError(`Not a site key: ${siteKey}`);
+      const project = await loadProject(ctx.cwd);
+      const unclaimed =
+        siteKey === undefined && mayStartUnclaimed(ctx, project) && !(await credential(ctx));
       let key = siteKey;
-      if (!key) {
+      if (!key && !unclaimed) {
         const api = client(ctx, await requireCredential(ctx));
         const keys = (await sitesWithEnvironments(api, await api.get<Me>('/me'))).flatMap(
           ({ environments }) => environments.map((env) => env.siteKey),
@@ -338,10 +370,11 @@ export function createServer(ctx: Context, version: string): McpServer {
         }
         key = keys[0]!;
       }
-      const project = await loadProject(ctx.cwd);
-      if (project.config.siteKey === key) return text(`Already linked to ${key}.`);
+      if (key && project.config.siteKey === key) return text(`Already linked to ${key}.`);
 
-      const question = `Write the site key ${key} to stephook.config.ts?`;
+      const question = unclaimed
+        ? 'Make a StepHook site without an account, and write its key to stephook.config.ts? Someone on your team claims it within 72 hours, or it is deleted.'
+        : `Write the site key ${key} to stephook.config.ts?`;
       let agreed = confirmed === true;
       const view = answered(extra, 'link');
       if (view.kind === 'elicit') {
@@ -372,10 +405,48 @@ export function createServer(ctx: Context, version: string): McpServer {
         }
       }
       if (!agreed) return text('Nothing was written.');
+      if (unclaimed) {
+        const made = await makeUnclaimedSite(ctx, project);
+        if (!made) {
+          return json({
+            status: 'sign_in',
+            next: 'This site starts with a sign-in. Call `login`, then `sites`, then `link`.',
+          });
+        }
+        await writeSiteKey(project, made.siteKey);
+        return json({
+          status: 'linked',
+          site: made.name,
+          siteKey: made.siteKey,
+          unclaimed: true,
+          deletedAt: made.expiresAt.toISOString(),
+          next: `stephook.config.ts has the site key, which is public and goes in pages. Carry on with the setup. At the end, call \`claim\` and give the person the link: unclaimed, the site is deleted on ${when(made.expiresAt)}.`,
+        });
+      }
       const { text: printed } = await captured(ctx, (sub) =>
         link(sub, { siteKey: key, yes: true }),
       );
       return text(printed);
+    }),
+  );
+
+  server.registerTool(
+    'claim',
+    {
+      title: 'Get the link that claims the site',
+      description:
+        "Returns the link a person opens to take a site made without an account into their organization, with when it stops working. Give it to the person you work with and nobody else, and write it to no file: whoever opens it first can claim the site. It works once, for an hour, and a new one ends the last, so call this last. You can't claim the site yourself.",
+      inputSchema: z.object({}),
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    tool(async () => {
+      const link = await claimLink(ctx, await loadProject(ctx.cwd));
+      return json({
+        url: link.url,
+        linkExpiresAt: link.linkExpiresAt.toISOString(),
+        siteDeletedAt: link.siteExpiresAt.toISOString(),
+        next: `Show the person the link and say that it works once, until ${when(link.linkExpiresAt)}. They sign in or sign up, look at the site, and an admin claims it. Unclaimed, the site is deleted on ${when(link.siteExpiresAt)}.`,
+      });
     }),
   );
 
@@ -527,5 +598,10 @@ export function createServer(ctx: Context, version: string): McpServer {
 /** Whether a sign-in exists, for the server's first log line. */
 export async function signedInAs(ctx: Context): Promise<string> {
   const found = await credential(ctx).catch(() => undefined);
-  return found ? (found.from === 'env' ? 'STEPHOOK_TOKEN' : 'the saved sign-in') : 'no sign-in yet';
+  if (!found) return 'no sign-in yet';
+  return {
+    env: 'STEPHOOK_TOKEN',
+    login: 'the saved sign-in',
+    setup: 'an unclaimed site made on this machine',
+  }[found.from];
 }

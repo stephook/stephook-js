@@ -199,7 +199,10 @@ export async function agentContext(ctx: Context): Promise<AgentContext> {
         'A catalog is { id, url, key }: a page on the site (url, a path where {name} stands for a value the reader supplies) whose rows all carry the marker key, each with its public id in data-stephook-value. A choose step takes its ids from one with `from: <catalog id>`.',
     },
     markerRules: MARKER_RULES,
-    site: { linked: false, reason: 'Not signed in. Call `login`, then `link`.' },
+    site: {
+      linked: false,
+      reason: 'Not signed in. Call `link` to start without an account, or `login` to sign in.',
+    },
     notice: WRITTEN_NOTICE,
   };
   let online: unknown;

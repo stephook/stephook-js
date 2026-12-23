@@ -1,22 +1,88 @@
 import { relative } from 'node:path';
-import { client, requireCredential, type Environment, type Me } from '../api';
-import { isSiteKey, loadProject, writeSiteKey } from '../config';
+import { client, credential, requireCredential, type Environment, type Me } from '../api';
+import { isSiteKey, loadProject, writeSiteKey, type Project } from '../config';
 import { CliError, type Context } from '../context';
 import { clean, fileLine, MARK, paint, spinner } from '../ui';
 import { sitesWithEnvironments } from '../site';
+import { deadline, makeUnclaimedSite, mayStartUnclaimed } from '../unclaimed';
+import { login } from './login';
 
 export interface LinkOptions {
   siteKey?: string | undefined;
   yes?: boolean | undefined;
 }
 
-/** Writes a site's key into `stephook.config.ts`, after asking. */
+const configFile = (ctx: Context, project: Project) =>
+  relative(ctx.cwd, project.configPath ?? `${project.root}/stephook.config.ts`);
+
+/**
+ * With nobody signed in and no site linked: makes a site without an account and links it, or signs
+ * the person in. True when the site is linked, false when the person signed in and a site of theirs
+ * is still to be picked.
+ */
+async function start(ctx: Context, project: Project, options: LinkOptions): Promise<boolean> {
+  const p = paint(ctx);
+  const file = configFile(ctx, project);
+  if (ctx.interactive) {
+    const unclaimed = await ctx.prompt.select('You are not signed in. How do you want to start?', [
+      {
+        label: 'Start without an account',
+        hint: `makes a site to claim within 72 hours, and writes its key to ${file}`,
+        value: true,
+      },
+      { label: 'Sign in or sign up', hint: 'opens your browser', value: false },
+    ]);
+    if (!unclaimed) {
+      await login(ctx);
+      return false;
+    }
+  } else if (!options.yes) {
+    throw new CliError(
+      `Not signed in. Pass --yes to start without an account: it makes a site that a person claims within 72 hours, and writes its key to ${file}. Or run \`stephook login\` first.`,
+      2,
+    );
+  }
+  const spin = spinner(ctx, 'Making a site…');
+  let made: Awaited<ReturnType<typeof makeUnclaimedSite>>;
+  try {
+    made = await makeUnclaimedSite(ctx, project);
+  } finally {
+    spin.stop();
+  }
+  if (!made) {
+    ctx.out(`${p.blue(MARK.info)} Sign in to add a site. An account is free.`);
+    await login(ctx);
+    return false;
+  }
+  ctx.out(`${p.green(MARK.ok)} Made ${p.bold(made.name)} without an account.`);
+  await writeSiteKey(project, made.siteKey);
+  ctx.out(fileLine(ctx, project.configPath ? 'UPDATE' : 'CREATE', file));
+  ctx.out(`${p.green(MARK.ok)} Linked it: ${file} has ${made.siteKey}.`);
+  ctx.out(
+    `${p.blue(MARK.info)} It is nobody's yet. Run ${p.cyan('stephook claim')} for a link to claim it. Unclaimed, it is deleted on ${deadline(made.expiresAt)}.`,
+  );
+  return true;
+}
+
+/**
+ * Writes a site's key into `stephook.config.ts`, after asking. With nobody signed in and no site
+ * linked, it can make one without an account.
+ */
 export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   if (options.siteKey !== undefined && !isSiteKey(options.siteKey)) {
     throw new CliError(`Not a site key: ${options.siteKey}`, 2);
   }
   const p = paint(ctx);
-  const api = client(ctx, await requireCredential(ctx));
+  const project = await loadProject(ctx.cwd);
+  if (
+    !options.siteKey &&
+    mayStartUnclaimed(ctx, project) &&
+    !(await credential(ctx)) &&
+    (await start(ctx, project, options))
+  ) {
+    return;
+  }
+  const api = client(ctx, await requireCredential(ctx, options.siteKey));
   const spin = spinner(ctx, 'Fetching your sites…');
   let choices: { name?: string | undefined; environment: Environment }[];
   let sites: number;
@@ -72,8 +138,7 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
 
   if (!chosen) throw new CliError('No site chosen.');
   const siteKey = chosen.environment.siteKey;
-  const project = await loadProject(ctx.cwd);
-  const file = relative(ctx.cwd, project.configPath ?? `${project.root}/stephook.config.ts`);
+  const file = configFile(ctx, project);
   if (project.config.siteKey === siteKey) {
     ctx.out(`${p.green(MARK.ok)} Already linked: ${file} has ${siteKey}.`);
     return;

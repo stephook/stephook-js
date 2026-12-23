@@ -3,6 +3,7 @@ import { client, describe, origin, type Environment, type Me, type Site } from '
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
 import { clean, MARK, paint, spinner } from '../ui';
+import { deadline, liveSetup } from '../unclaimed';
 
 const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code';
 
@@ -218,5 +219,13 @@ export async function login(ctx: Context, options: LoginOptions = {}): Promise<v
         : 'Your token is saved in a file only you can read.',
     )}`,
   );
+  const project = await loadProject(ctx.cwd).catch(() => undefined);
+  const unclaimed = project && (await liveSetup(ctx, project));
+  if (unclaimed) {
+    ctx.out(
+      `${p.blue(MARK.info)} This project's site is not claimed yet. Run ${p.cyan('stephook claim')} and open the link to add it to your organization, by ${deadline(unclaimed.expiresAt)}.`,
+    );
+    return;
+  }
   await firstSite(ctx, token, me, options);
 }

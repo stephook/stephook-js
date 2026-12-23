@@ -1,7 +1,9 @@
 import { client, DEFAULT_ORIGIN, mask, origin, requireCredential, type Me } from '../api';
+import { loadProject } from '../config';
 import type { Context } from '../context';
 import { postAuth } from './login';
 import { clean, MARK, paint } from '../ui';
+import { deadline, setupCredential } from '../unclaimed';
 
 /** The longest `logout` waits for StepHook, so signing out offline doesn't hang. */
 export const REVOKE_TIMEOUT_MS = 10_000;
@@ -40,6 +42,13 @@ export async function logout(ctx: Context): Promise<number> {
     );
     code = 1;
   }
+  // Not a sign-in, and the only way to claim the site: it stays until the claim or its end.
+  const project = await loadProject(ctx.cwd).catch(() => undefined);
+  if (await setupCredential(ctx, project?.config.siteKey)) {
+    ctx.out(
+      `${p.blue(MARK.info)} This project's unclaimed site keeps its setup token, so ${p.cyan('stephook claim')} still works.`,
+    );
+  }
   if (ctx.env.STEPHOOK_TOKEN) {
     ctx.out(`${p.yellow(MARK.warn)} STEPHOOK_TOKEN is still set in this shell.`);
   }
@@ -52,16 +61,25 @@ export async function whoami(ctx: Context): Promise<void> {
   const { principal, organization } = me;
   const p = paint(ctx);
   const label = (text: string) => p.dim(text.padEnd(14));
+  const setup = principal.credential === 'site_token' && principal.scope === 'setup';
   ctx.out(
-    `${label('Organization')}${p.bold(clean(organization.name))} (${organization.plan} plan)`,
+    setup
+      ? `${label('Site')}${p.bold(clean(organization.name))} (unclaimed)`
+      : `${label('Organization')}${p.bold(clean(organization.name))} (${organization.plan} plan)`,
   );
-  if (principal.credential === 'site_token') {
+  if (setup) {
+    ctx.out(`${label('Credential')}setup token, for this site until it is claimed`);
+  } else if (principal.credential === 'site_token') {
     ctx.out(`${label('Credential')}site token, scope ${principal.scope}, for one site`);
   } else {
     ctx.out(`${label('Credential')}user token, role ${principal.role}`);
   }
-  ctx.out(
-    `${label('Token')}${mask(cred.token)} from ${cred.from === 'env' ? 'STEPHOOK_TOKEN' : 'stephook login'}`,
-  );
+  const from = { env: 'STEPHOOK_TOKEN', login: 'stephook login', setup: 'stephook link' }[
+    cred.from
+  ];
+  ctx.out(`${label('Token')}${mask(cred.token)} from ${from}`);
+  if (cred.from === 'setup') {
+    ctx.out(`${label('Claim by')}${deadline(cred.expiresAt)}, with ${p.cyan('stephook claim')}`);
+  }
   if (origin(ctx) !== DEFAULT_ORIGIN) ctx.out(`${label('StepHook')}${origin(ctx)}`);
 }

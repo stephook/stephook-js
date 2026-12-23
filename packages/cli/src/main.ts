@@ -3,6 +3,7 @@ import { describe } from './api';
 import { logout, whoami } from './commands/account';
 import { brief } from './commands/brief';
 import { check } from './commands/check';
+import { claim } from './commands/claim';
 import { dev } from './commands/dev';
 import { doctor } from './commands/doctor';
 import { init } from './commands/init';
@@ -33,6 +34,7 @@ const RUN: Record<CommandName, Run> = {
       host: values.host as string | undefined,
     }),
   link: (ctx, values, [siteKey]) => link(ctx, { siteKey, yes: values.yes as boolean | undefined }),
+  claim: (ctx) => claim(ctx),
   pull: (ctx, values) => pull(ctx, { drafts: values.drafts as boolean | undefined }),
   register: (ctx, values) => register(ctx, { dryRun: values['dry-run'] as boolean | undefined }),
   check: (ctx, values, _positionals, version) =>

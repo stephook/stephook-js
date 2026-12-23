@@ -23,7 +23,15 @@ export interface DraftIssue {
 }
 
 export type SaveDraftResult =
-  | { saved: true; kind: AgentDraftKind; id: string; revision: number; dashboardUrl: string }
+  | {
+      saved: true;
+      kind: AgentDraftKind;
+      id: string;
+      revision: number;
+      dashboardUrl: string;
+      /** Said of an unclaimed site, whose pages in the dashboard nobody can open yet. */
+      note?: string;
+    }
   | { saved: false; reason: 'invalid'; issues: DraftIssue[] }
   | { saved: false; reason: 'draft_published' | 'conflict'; message: string };
 
@@ -87,7 +95,8 @@ export async function saveDraft(
   if (issues.length > 0) return { saved: false, reason: 'invalid', issues };
   const id = (document as { id: string }).id;
 
-  const api = client(ctx, await requireCredential(ctx));
+  const cred = await requireCredential(ctx);
+  const api = client(ctx, cred);
   const { site } = await linkedSite(api, await loadProject(ctx.cwd));
   const path = `/sites/${enc(site.id)}/draft/${kind}/${enc(id)}`;
   let revision = 0;
@@ -109,6 +118,7 @@ export async function saveDraft(
       id,
       revision: saved.revision,
       dashboardUrl: dashboardUrl(ctx, site.id, kind, id),
+      ...(cred.from === 'setup' ? { note: 'The address opens once the site is claimed.' } : {}),
     };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;

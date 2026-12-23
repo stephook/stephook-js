@@ -1,4 +1,6 @@
+import { loadProject } from './config';
 import { CliError, type Context } from './context';
+import { endedMessage, forgetSetup, setupCredential, SETUP_ENDED } from './unclaimed';
 import { clean } from './ui';
 
 export const DEFAULT_ORIGIN = 'https://app.stephook.com';
@@ -38,18 +40,34 @@ export class ApiError extends CliError {
   }
 }
 
-export type Credential = { token: string; from: 'env' | 'login' };
+/** The token of an unclaimed site: a site `stephook link` made here without an account. */
+export interface SetupCredential {
+  token: string;
+  from: 'setup';
+  siteKey: string;
+  /** When StepHook deletes the site, unless someone claims it. */
+  expiresAt: Date;
+}
 
-/** `STEPHOOK_TOKEN` wins over the token saved by `stephook login`. */
-export async function credential(ctx: Context): Promise<Credential | undefined> {
+export type Credential = { token: string; from: 'env' | 'login' } | SetupCredential;
+
+/**
+ * `STEPHOOK_TOKEN` wins. Then the setup token of the site named, or of the one this project is
+ * linked to: no sign-in can see an unclaimed site. Then the token saved by `stephook login`.
+ */
+export async function credential(ctx: Context, siteKey?: string): Promise<Credential | undefined> {
   const fromEnv = ctx.env.STEPHOOK_TOKEN?.trim();
   if (fromEnv) return { token: fromEnv, from: 'env' };
+  // A config that doesn't load is reported by the command that needs it.
+  const linked = siteKey ?? (await loadProject(ctx.cwd).catch(() => undefined))?.config.siteKey;
+  const setup = await setupCredential(ctx, linked);
+  if (setup) return setup;
   const saved = await ctx.credentials.get(origin(ctx));
   return saved ? { token: saved, from: 'login' } : undefined;
 }
 
-export async function requireCredential(ctx: Context): Promise<Credential> {
-  const found = await credential(ctx);
+export async function requireCredential(ctx: Context, siteKey?: string): Promise<Credential> {
+  const found = await credential(ctx, siteKey);
   if (!found) {
     throw new CliError('Not signed in. Run `stephook login`, or set STEPHOOK_TOKEN in CI.');
   }
@@ -72,8 +90,8 @@ export interface Client {
   ): Promise<T>;
 }
 
-/** Calls `/api/v1` with a bearer token. */
-export function client(ctx: Context, cred: Credential): Client {
+/** Calls `/api/v1` with a bearer token, or with none for the one route that takes no caller. */
+export function client(ctx: Context, cred?: Credential): Client {
   const base = `${origin(ctx)}/api/v1`;
   const call = async <T>(
     method: string,
@@ -86,7 +104,7 @@ export function client(ctx: Context, cred: Credential): Client {
       response = await ctx.fetch(`${base}${path}`, {
         method,
         headers: {
-          authorization: `Bearer ${cred.token}`,
+          ...(cred ? { authorization: `Bearer ${cred.token}` } : {}),
           accept: 'application/json',
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
           ...extra,
@@ -105,7 +123,18 @@ export function client(ctx: Context, cred: Credential): Client {
     }
     if (response.ok) return parsed as T;
     const error = (parsed ?? {}) as { code?: string; message?: string; issues?: ApiIssue[] };
-    if (response.status === 401) {
+    // A claim ends the setup token and removes the holding organization `/me` reads. StepHook may
+    // remember the token for a minute after, and then `/me` is what says it is gone. Only the API's
+    // own answer counts: a proxy's must not cost the only token there is.
+    const ended =
+      (response.status === 401 && error.code === 'unauthenticated') ||
+      (response.status === 404 && error.code === 'not_found' && path === '/me');
+    if (cred?.from === 'setup' && ended) {
+      await forgetSetup(ctx, cred);
+      const signedIn = (await ctx.credentials.get(origin(ctx))) !== undefined;
+      throw new ApiError(response.status, SETUP_ENDED, endedMessage(cred, signedIn));
+    }
+    if (response.status === 401 && cred && cred.from !== 'setup') {
       throw new ApiError(
         401,
         error.code ?? 'unauthorized',
@@ -146,7 +175,7 @@ export interface Me {
         credential: 'site_token';
         tokenId: string;
         siteId: string;
-        scope: 'read' | 'drafts' | 'register' | 'publish';
+        scope: 'read' | 'drafts' | 'register' | 'publish' | 'setup';
       };
   permissions: string[];
   organization: { id: string; name: string; plan: string; limits: { sites: number } };

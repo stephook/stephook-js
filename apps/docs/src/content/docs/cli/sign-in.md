@@ -1,9 +1,46 @@
 ---
 title: Sign in, link and pull
-description: Get a free account and a site key in one command, then pull your site's journeys.
+description: Start without an account or sign in, get a site key, then pull your site's journeys.
 sidebar:
   order: 1
 ---
+
+## Start without an account
+
+```sh
+npx stephook link
+```
+
+In a project with no site linked, on a machine where nobody is signed in, `link` offers to start
+without an account. It makes a site, writes its key into `stephook.config.ts`, and you can go
+straight on: [register your markers](/cli/register/), let [your coding agent](/cli/mcp/) save
+journeys as drafts, pull them with `npx stephook pull --drafts`, and test them on `localhost`. In a
+script, or for a coding agent, `npx stephook link --yes` does the same without asking.
+
+The site belongs to nobody until a person claims it:
+
+```sh
+npx stephook claim
+```
+
+This prints a link. Open it, sign in or sign up, look at what the site holds, and claim it for your
+organization. Only an admin can claim. The link works once, for an hour, and a new one ends the
+last. Whoever opens it can claim the site, so send it only to the person who should.
+
+- **A site nobody claims is deleted 72 hours after it was made.** `npx stephook whoami` and
+  `npx stephook doctor` show when.
+- **Nothing is live before the claim.** An unclaimed site can't publish, and has no hosts and no
+  briefs. It holds at most 200 elements, 10 journeys and 5 catalogs.
+- **The site key stays the same** after the claim, so nothing in your code changes.
+
+The CLI keeps the site's setup token where it keeps a sign-in, described below, and never in your
+project. It works for this one site, from this machine, and stops at the claim. The next command
+then says that the site was claimed: run `npx stephook login` to carry on. To make the site, the CLI
+sends StepHook the name of your project's folder and of your machine, which the person who claims
+the site sees.
+
+Starting this way is not always open. When it isn't, `link` signs you in instead. In CI it never
+makes a site: a job needs [a site token](#in-ci).
 
 ## Sign in
 
@@ -97,7 +134,7 @@ npx stephook whoami
 ```
 
 Prints the organization, its plan, and whether the CLI acts with your sign-in or a site token, and
-with which role or scope.
+with which role or scope. For a site nobody has claimed, it prints when the site is deleted.
 
 ## Sign out
 
@@ -112,3 +149,5 @@ it.
 If the CLI can't reach StepHook, it still removes the token here, says that the token was not
 cancelled and exits with 1. To end it then, or to sign out a machine you no longer have, use
 [your account page](/product-teams/signing-in/#sign-out-a-command-line).
+
+The setup token of a site nobody has claimed stays, because without it the site can't be claimed.

@@ -8,6 +8,7 @@ import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
 import { MARK, paint } from '../ui';
 import { siteKeysInSource } from '../markers/scan';
+import { deadline, when } from '../unclaimed';
 import { asLocalBundle } from './dev';
 import { BUNDLE_FILE, PULL_DIR } from './pull';
 
@@ -127,12 +128,21 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
 
   const cred = await credential(ctx).catch(() => undefined);
   const at = origin(ctx) === DEFAULT_ORIGIN ? '' : ` at ${origin(ctx)}`;
-  add(
-    cred ? 'ok' : 'warn',
-    cred
-      ? `Signed in${at} with ${cred.from === 'env' ? 'STEPHOOK_TOKEN' : '`stephook login`'}`
-      : 'Not signed in: `stephook login`, or STEPHOOK_TOKEN in CI',
-  );
+  if (cred?.from === 'setup') {
+    add(
+      'warn',
+      cred.expiresAt.getTime() > Date.now()
+        ? `The site${at} is not claimed: run \`stephook claim\` by ${deadline(cred.expiresAt)}, or it is deleted`
+        : `The site${at} was to be claimed by ${when(cred.expiresAt)}: run \`stephook whoami\` to see what happened`,
+    );
+  } else {
+    add(
+      cred ? 'ok' : 'warn',
+      cred
+        ? `Signed in${at} with ${cred.from === 'env' ? 'STEPHOOK_TOKEN' : '`stephook login`'}`
+        : 'Not signed in: `stephook login`, or STEPHOOK_TOKEN in CI',
+    );
+  }
 
   const file = join(root, PULL_DIR, BUNDLE_FILE);
   const shown = relative(ctx.cwd, file);

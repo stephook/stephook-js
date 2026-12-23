@@ -119,6 +119,7 @@ describe('stephook mcp', () => {
     const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
     expect(names).toEqual([
       'check',
+      'claim',
       'context',
       'create_site',
       'link',
@@ -182,6 +183,7 @@ describe('stephook mcp', () => {
         'save_draft',
         'pull_drafts',
         'check',
+        'claim',
       ]) {
         expect(SETUP_GUIDE).toContain(`\`${needed}\``);
       }
@@ -190,7 +192,7 @@ describe('stephook mcp', () => {
     it('names only commands and test helpers that exist', async () => {
       const { reference } = await import('../src/reference');
       const commands = [...SETUP_GUIDE.matchAll(/npx stephook ([a-z]+)/g)].map((m) => m[1]!);
-      expect(new Set(commands)).toEqual(new Set(['init', 'pull', 'check']));
+      expect(new Set(commands)).toEqual(new Set(['init', 'pull', 'check', 'claim']));
       for (const command of commands) expect(Object.keys(reference.commands)).toContain(command);
       expect(reference.commands.pull.options).toHaveProperty('drafts');
 
@@ -212,6 +214,7 @@ describe('stephook mcp', () => {
         'is a `confirm` step',
         'Ask the developer at every choice',
         'Nothing is live at the end',
+        'Never write the link to a file',
       ]) {
         expect(SETUP_GUIDE).toContain(rule);
       }
@@ -390,6 +393,94 @@ describe('stephook mcp', () => {
     });
   });
 
+  describe('a site without an account', () => {
+    const fresh = (options: Parameters<typeof connect>[0] = {}) =>
+      connect({ signedIn: false, linked: false, ...options });
+
+    it('asks first, then goes from nothing to a claim link with no sign-in', async () => {
+      const { api, h, call } = await fresh();
+      const asked = await call('link');
+      expect(asked.text).toContain('Make a StepHook site without an account');
+      expect(api.requests).toEqual([]);
+
+      const linked = await call('link', { confirmed: true });
+      expect(linked.data).toMatchObject({
+        status: 'linked',
+        siteKey: 'us1_free2',
+        unclaimed: true,
+        deletedAt: api.setupExpiresAt,
+      });
+      expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain('us1_free2');
+
+      expect((await call('whoami')).text).toContain('(unclaimed)');
+      expect((await call('sites')).data).toMatchObject({
+        linked: 'us1_free2',
+        unclaimed: { note: expect.stringContaining('`claim`') },
+      });
+      expect((await call('register')).text).toContain('Registered with');
+      const saved = await call('save_draft', { kind: 'journey', document: JOURNEY });
+      expect(saved.data).toMatchObject({ saved: true, note: expect.stringContaining('claimed') });
+      api.sites[1]!.draft = bundle({ site: 'us1_free2' });
+      expect((await call('pull_drafts')).data).toMatchObject({ journeys: 1 });
+      expect((await call('check')).data!.passed).toBe(true);
+
+      const claim = await call('claim');
+      expect(claim.data!.url).toBe(`${ORIGIN}/claim/one-time-code`);
+      expect(Date.parse(claim.data!.linkExpiresAt)).toBeGreaterThan(Date.now());
+      // Every request after the first used the setup token, and no result held it.
+      expect(new Set(api.requests.slice(1).map((r) => r.authorization))).toEqual(
+        new Set(['Bearer shp_site_2']),
+      );
+      expect(seen.join('\n')).not.toContain('shp_site_2');
+    });
+
+    for (const mode of ['legacy', 'auto'] as const) {
+      it(`asks the person through the client where it can (${mode} era)`, async () => {
+        const accepted = await fresh({
+          mode,
+          elicitation: { form: {} },
+          elicit: () => ({ action: 'accept', content: { write: true } }),
+        });
+        expect((await accepted.call('link')).data?.status).toBe('linked');
+        expect(accepted.asked[0]!.message).toContain('without an account');
+
+        const declined = await fresh({
+          mode,
+          elicitation: { form: {} },
+          elicit: () => ({ action: 'decline' }),
+        });
+        expect((await declined.call('link')).text).toBe('Nothing was written.');
+        expect(declined.api.requests).toEqual([]);
+      });
+    }
+
+    it('sends the agent to sign in, with no error, when it is not offered', async () => {
+      for (const status of [403, 404, 429, 503]) {
+        const { api, h, call } = await fresh();
+        api.unclaimedStatus = status;
+        const { result, data } = await call('link', { confirmed: true });
+        expect(result.isError).toBeFalsy();
+        expect(data).toMatchObject({ status: 'sign_in' });
+        expect(h.credentials.tokens.size).toBe(0);
+      }
+    });
+
+    it('says after a sign-in that the site is still to be claimed', async () => {
+      const { api, call } = await fresh();
+      await call('link', { confirmed: true });
+      api.pending = [];
+      await call('login');
+      expect((await call('login')).data!.next).toContain('Call `claim`');
+    });
+
+    it('has no claim link for a site that belongs to someone', async () => {
+      const { call } = await connect();
+      const { result, text } = await call('claim');
+      expect(result.isError).toBe(true);
+      expect(text).toContain('no unclaimed site here');
+    });
+  });
+
   describe('context', () => {
     it('returns the format and the marker rules offline, with nothing linked', async () => {
       const { call } = await connect({ signedIn: false, linked: false });
@@ -407,7 +498,7 @@ describe('stephook mcp', () => {
       expect(data!.markerRules.join(' ')).toContain('never personal data');
       expect(data!.site).toEqual({
         linked: false,
-        reason: 'Not signed in. Call `login`, then `link`.',
+        reason: 'Not signed in. Call `link` to start without an account, or `login` to sign in.',
       });
     });
 

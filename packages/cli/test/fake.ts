@@ -35,6 +35,13 @@ export class FakeStepHook {
   /** Tokens `/auth/token/revoke` ended, and what that route answers. */
   revoked = new Set<string>();
   revokeStatus = 200;
+  /**
+   * What `POST /unclaimed-sites` answers: it makes a site, or refuses with this status. Setup tokens
+   * are `shp_<siteId>`.
+   */
+  unclaimedStatus = 201;
+  setupExpiresAt = new Date(Date.now() + 72 * 3_600_000).toISOString();
+  claimOrigin: string | undefined;
   elements = new Map<string, { key: string; inLastReport: boolean }[]>();
   /** Draft documents by `<siteId>/<kind>/<id>`, with their revision. */
   drafts = new Map<string, { body: unknown; revision: number; origin: string }>();
@@ -100,7 +107,23 @@ export class FakeStepHook {
     }
     if (!path.startsWith('/api/v1/')) return this.json(404, { code: 'not_found', message: 'No' });
     const token = authorization?.replace(/^Bearer /, '');
-    const siteToken = token?.startsWith('shs_') ? token.slice(4) : undefined;
+    const setup = token?.startsWith('shp_') === true;
+    const siteToken = setup || token?.startsWith('shs_') ? token!.slice(4) : undefined;
+    if (path === '/api/v1/unclaimed-sites' && method === 'POST') {
+      if (this.unclaimedStatus !== 201) {
+        return this.json(this.unclaimedStatus, { code: 'refused', message: 'Not right now' });
+      }
+      const { name } = JSON.parse(body ?? '{}') as { name: string };
+      const siteKey = `us1_free${this.sites.length + 1}`;
+      const id = `site_${this.sites.length + 1}`;
+      this.sites.push({ id, name, environments: [{ name: 'production', siteKey }] });
+      return this.json(201, {
+        site: { id, name },
+        siteKey,
+        token: `shp_${id}`,
+        expiresAt: this.setupExpiresAt,
+      });
+    }
     if (this.revoked.has(token ?? '')) {
       return this.json(401, { code: 'unauthenticated', message: 'Sign in' });
     }
@@ -123,12 +146,18 @@ export class FakeStepHook {
               tokenId: 't1',
               organizationId: 'org_1',
               siteId: siteToken,
-              scope: 'register',
+              scope: setup ? 'setup' : 'register',
               role: 'viewer',
             }
           : { credential: 'user_token', userId: 'u1', organizationId: 'org_1', role: this.role },
         permissions: ['read'],
-        organization,
+        organization: setup
+          ? {
+              ...organization,
+              name: this.sites.find((s) => s.id === siteToken)?.name,
+              plan: 'unclaimed',
+            }
+          : organization,
       });
     }
     const visible = siteToken ? this.sites.filter((s) => s.id === siteToken) : this.sites;
@@ -155,6 +184,13 @@ export class FakeStepHook {
     const site = visible.find((s) => s.id === decodeURIComponent(match?.[1] ?? ''));
     if (!site) return this.json(404, { code: 'not_found', message: 'No such site' });
     const rest = match?.[2] ?? '';
+    if (rest === '/claim-link' && method === 'POST') {
+      if (!setup) return this.json(403, { code: 'forbidden', message: 'Only an unclaimed site' });
+      return this.json(201, {
+        url: `${this.claimOrigin ?? url.origin}/claim/one-time-code`,
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      });
+    }
     if (rest === '/environments') {
       return this.json(200, {
         environments: site.environments.map((env) => ({

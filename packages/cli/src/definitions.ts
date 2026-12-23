@@ -74,18 +74,32 @@ export const DEFINITIONS = {
     summary: "Write a site's key into stephook.config.ts",
     usage: 'stephook link [site key] [--yes]',
     description:
-      'Writes the key of one of your sites to `stephook.config.ts`, so the other commands know which site you mean. With one site it uses that one. With more, name it.',
+      'Writes the key of one of your sites to `stephook.config.ts`, so the other commands know which site you mean. With one site it uses that one. With more, name it. If you are not signed in and no site is linked, it can start without an account: it makes a site that a person claims with [`claim`](#claim) within 72 hours. If that is not open right now, it signs you in instead. In CI it always needs a token.',
     arguments: [{ name: 'site key', description: 'The key of the site to link.' }],
     options: {
       yes: {
         type: 'boolean',
         short: 'y',
-        description: 'Write the key without asking, for scripts.',
+        description:
+          'Write the key without asking, for scripts. If you are not signed in, start without an account.',
       },
     },
     touches: {
       reads: 'stephook.config.ts',
-      writes: 'stephook.config.ts',
+      writes:
+        'stephook.config.ts, and for a site made without an account, its setup token in your keychain or a private file in your home folder',
+      network: 'StepHook',
+    },
+  },
+  claim: {
+    group: 'Set up',
+    summary: 'Print the link that claims a site made without an account',
+    usage: 'stephook claim',
+    description:
+      'Prints a link for a site that `link` made without an account. A person opens it, signs in or signs up, sees everything the site holds, and claims it for their organization. The link works once, for an hour, and a new one ends the last. A site nobody claims is deleted 72 hours after it was made.',
+    touches: {
+      reads: 'stephook.config.ts, and the setup token `link` saved',
+      writes: 'Nothing',
       network: 'StepHook',
     },
   },

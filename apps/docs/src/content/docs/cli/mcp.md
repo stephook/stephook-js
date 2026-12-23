@@ -10,7 +10,7 @@ npx -y stephook mcp
 ```
 
 Starts a local [MCP](https://modelcontextprotocol.io) server over standard input and output, so a
-coding agent can do StepHook's setup with you: sign in, link a site, register your markers, save
+coding agent can do StepHook's setup with you: start without an account or sign in, link a site, register your markers, save
 the journeys you pick as drafts, pull them, check them, and keep your `llms.txt` in step with your
 briefs. Each tool runs the same code as the
 command it is named after, so the agent and the CLI never disagree. Your agent starts the server
@@ -48,7 +48,8 @@ use StepHook's staging, set `STEPHOOK_API_URL` in the entry's `env`, as for the 
 | `whoami`      | Shows the organization and the credential, never the token.                                                                                   | `whoami`        |
 | `sites`       | Lists your sites, each environment with its site key, and which one is linked.                                                                |                 |
 | `create_site` | Adds a site and returns its key. Admins only.                                                                                                 |                 |
-| `link`        | Writes a site key to `stephook.config.ts`, once you agree.                                                                                    | `link`          |
+| `link`        | Writes a site key to `stephook.config.ts`, once you agree. With nobody signed in and no site linked, makes a site without an account first.   | `link`          |
+| `claim`       | Returns the link a person claims that site with, and when it stops working.                                                                   | `claim`         |
 | `context`     | Returns the journey format, the step kinds, the marker rules, and your site's elements and journeys.                                          |                 |
 | `register`    | Reports the marker keys in your code to your site.                                                                                            | `register`      |
 | `save_draft`  | Checks a journey or catalog, then saves it to your site's draft for a person to review. Takes `kind` (`journey` or `catalog`) and `document`. |                 |
@@ -63,9 +64,19 @@ Those stay with people in the dashboard. The server writes files only through `l
 
 ## The guided setup
 
-The server offers one prompt, `setup`: the steps that take your agent, with you, from sign-in to
-journeys saved as drafts, tests and a CI job. Agents that don't show prompts get the same text from
+The server offers one prompt, `setup`: the steps that take your agent, with you, from no account or a sign-in
+to journeys saved as drafts, tests and a CI job. Agents that don't show prompts get the same text from
 the `setup_guide` tool. See [Set up StepHook with your coding agent](/guides/set-up-with-your-agent/).
+
+## Starting without an account
+
+With nobody signed in and no site linked, `link` offers to make a site without an account, so the
+agent can do the whole setup before anyone signs in. At the end it calls `claim` and gives you a
+link. Open it to look at the site and take it into your organization. The link works once, for an
+hour, and a site nobody claims is deleted after 72 hours. See
+[Start without an account](/cli/sign-in/#start-without-an-account).
+
+If starting this way isn't open, `link` tells the agent to sign you in instead.
 
 ## Signing in
 

@@ -26,6 +26,7 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 | [`init`](#init)           | Install the SDK and write stephook.config.ts.                 |
 | [`login`](#login)         | Sign in or sign up in your browser, and add your first site.  |
 | [`link`](#link)           | Write a site's key into stephook.config.ts.                   |
+| [`claim`](#claim)         | Print the link that claims a site made without an account.    |
 | [`pull`](#pull)           | Write the site's published journeys to .stephook/bundle.json. |
 | [`register`](#register)   | Report the repository's marker keys to the linked site.       |
 | [`check`](#check)         | Check the pulled journeys against the markers in your code.   |
@@ -68,7 +69,7 @@ stephook login [--name <site name>] [--host <host>]
 
 ## `link`
 
-Writes the key of one of your sites to `stephook.config.ts`, so the other commands know which site you mean. With one site it uses that one. With more, name it.
+Writes the key of one of your sites to `stephook.config.ts`, so the other commands know which site you mean. With one site it uses that one. With more, name it. If you are not signed in and no site is linked, it can start without an account: it makes a site that a person claims with [`claim`](#claim) within 72 hours. If that is not open right now, it signs you in instead. In CI it always needs a token.
 
 ```sh
 stephook link [site key] [--yes]
@@ -76,13 +77,25 @@ stephook link [site key] [--yes]
 
 - `site key`: The key of the site to link.
 
-| Flag          | Takes    | What it does                               |
-| ------------- | -------- | ------------------------------------------ |
-| `--yes`, `-y` | No value | Write the key without asking, for scripts. |
+| Flag          | Takes    | What it does                                                                                   |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `--yes`, `-y` | No value | Write the key without asking, for scripts. If you are not signed in, start without an account. |
 
-| Reads              | Writes             | Network  |
-| ------------------ | ------------------ | -------- |
-| stephook.config.ts | stephook.config.ts | StepHook |
+| Reads              | Writes                                                                                                                             | Network  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| stephook.config.ts | stephook.config.ts, and for a site made without an account, its setup token in your keychain or a private file in your home folder | StepHook |
+
+## `claim`
+
+Prints a link for a site that `link` made without an account. A person opens it, signs in or signs up, sees everything the site holds, and claims it for their organization. The link works once, for an hour, and a new one ends the last. A site nobody claims is deleted 72 hours after it was made.
+
+```sh
+stephook claim
+```
+
+| Reads                                                | Writes  | Network  |
+| ---------------------------------------------------- | ------- | -------- |
+| stephook.config.ts, and the setup token `link` saved | Nothing | StepHook |
 
 ## `pull`
 

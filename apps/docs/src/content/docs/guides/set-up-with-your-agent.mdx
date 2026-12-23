@@ -1,6 +1,6 @@
 ---
 title: Set up StepHook with your coding agent
-description: One prompt takes your coding agent, with you, from sign-in to markers in your source, journeys saved as drafts, Playwright tests and a CI job.
+description: One prompt takes your coding agent, with you, from no account to markers in your source, journeys saved as drafts, Playwright tests and a CI job.
 sidebar:
   order: 1
 ---
@@ -41,16 +41,23 @@ If your agent finds neither, paste the text yourself. It is the same text:
 
 It asks at every choice and waits for your answer:
 
-- to approve the sign-in in your browser;
+- whether to start without an account or sign in, and to approve a sign-in in your browser;
 - which site to use, or the name and host of a new one;
 - which of the journeys it proposes to set up. It proposes at most five;
 - to look at the markers it added before it goes on;
 - whether to add Playwright, if your project doesn't have it;
 - which CI to add the job to, if it can't tell.
 
+If you tell the agent to do the setup without asking, it makes these choices itself and lists them
+at the end.
+
 ## What only you do
 
-Make a site token with scope `drafts` in StepHook and save it as the secret `STEPHOOK_TOKEN` in your
+If you started without an account, open the link the agent gives you at the end and claim the site.
+The link works once, for an hour, and the CLI can print a new one. A site nobody claims is
+deleted 72 hours after it was made. See [Start without an account](/cli/sign-in/#start-without-an-account).
+
+Then make a site token with scope `drafts` in StepHook and save it as the secret `STEPHOOK_TOKEN` in your
 CI. The agent never makes, sees or stores a token.
 
 ## What the agent never does

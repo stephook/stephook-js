@@ -40,6 +40,7 @@ code changes. The site and its journeys start switched off:
 ## If the link doesn't work
 
 A link works once, for an hour. The page says the same thing whether the link has expired, was
-already used or never existed. Ask for a new link from the project the site was set up in.
+already used or never existed. Ask for a new link: `npx stephook claim`, run in the project and on the
+machine the site was set up on, prints one.
 
 A site that nobody claims is deleted 72 hours after it was made.
