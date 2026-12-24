@@ -1,0 +1,36 @@
+{
+  "name": "stephook",
+  "version": "0.4.0",
+  "description": "The short name of the StepHook command line: `npx stephook` runs @stephook/cli.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stephook/stephook-js.git",
+    "directory": "packages/stephook"
+  },
+  "type": "module",
+  "bin": {
+    "stephook": "./bin.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin.js",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check:package": "publint --strict"
+  },
+  "dependencies": {
+    "@stephook/cli": "workspace:*"
+  }
+}

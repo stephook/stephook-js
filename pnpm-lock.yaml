@@ -239,6 +239,9 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.43.2
         version: 0.43.3(astro@7.5.1(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(yaml@2.9.1))(supports-color@10.2.2)(typescript@6.0.3)
+      '@stephook/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@stephook/docs-theme':
         specifier: workspace:*
         version: link:../docs-theme
@@ -254,9 +257,6 @@ importers:
       starlight-llms-txt:
         specifier: ^0.12.0
         version: 0.12.0(@astrojs/markdown-satteri@0.5.0)(@astrojs/starlight@0.43.3(astro@7.5.1(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(yaml@2.9.1))(supports-color@10.2.2)(typescript@6.0.3))(astro@7.5.1(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(yaml@2.9.1))(supports-color@10.2.2)
-      stephook:
-        specifier: workspace:*
-        version: link:../../packages/cli
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -404,7 +404,7 @@ importers:
         version: 26.6.12
       stephook:
         specifier: workspace:*
-        version: link:../../packages/cli
+        version: link:../../packages/stephook
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -570,6 +570,12 @@ importers:
       vue-router:
         specifier: ^5.7.5
         version: 5.7.5(@vue/compiler-sfc@3.5.48)(rolldown@1.5.0)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))
+
+  packages/stephook:
+    dependencies:
+      '@stephook/cli':
+        specifier: workspace:*
+        version: link:../cli
 
 packages:
 

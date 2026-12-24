@@ -13,6 +13,9 @@ dependencies:
 npm i -D stephook
 ```
 
+The code is in `@stephook/cli`. The `stephook` package only runs it, at the same version, so install
+one of the two.
+
 Journeys, catalogs and briefs are written in the StepHook dashboard, never in your repository. The
 CLI uploads no journey. What it does with your project:
 

@@ -43,7 +43,7 @@ test('the link fills the page and stops at the button, which the person presses'
 
 test('the check passes, and names a marker that goes missing', () => {
   const copy = mkdtempSync(join(tmpdir(), 'stephook-quickstart-'));
-  const bin = join(root, 'node_modules/stephook/dist/cli.js');
+  const bin = join(root, 'node_modules/stephook/bin.js');
   const check = () => {
     try {
       return execFileSync('node', [bin, 'check', '--file', 'fixtures/bundle.json'], {

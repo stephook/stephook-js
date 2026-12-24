@@ -28,6 +28,12 @@ Pick the packages and the bump, then write the entry the way a user of the packa
 in the changelog. A pull request that needs no release (tests, docs, tooling) adds an empty
 changeset with `pnpm changeset --empty`. A check on each pull request fails without one.
 
+## The CLI is two packages
+
+`@stephook/cli` holds the code. `stephook` only runs it, so `npx stephook` works. Changesets releases
+both together at one version (`fixed` in `.changeset/config.json`), and `stephook` depends on exactly
+that version. Name `@stephook/cli` in a changeset for the CLI, so the entry lands in its changelog.
+
 ## Release pull request
 
 When changesets land on `main`, a bot opens or updates a pull request called "Version packages".
@@ -51,16 +57,18 @@ Publishing runs in GitHub Actions through
    approve pull requests". The release workflow needs it to open the "Version packages" PR.
 2. Own the `@stephook` scope on npmjs.com.
 3. Bootstrap the packages. npm only lets you add a trusted publisher to a package that already
-   exists, so publish an empty `0.0.0` placeholder of each once:
+   exists, so publish an empty `0.0.0` placeholder of each once. A new package needs this too, on
+   the day of its first release: npm drops a trusted publisher that hasn't published within 48 hours.
    1. Create a short-lived granular access token on npmjs.com with read and write access to the
       `@stephook` scope, or run `npm login`.
    2. Run `node scripts/publish-placeholder.mjs` to see what would be published, then
-      `node scripts/publish-placeholder.mjs --publish`.
+      `node scripts/publish-placeholder.mjs --publish`. It leaves out the packages npm already has.
    3. For each package, open its settings on npmjs.com, choose "Trusted publisher", pick GitHub
       Actions and enter the organization `stephook`, the repository `stephook-js`, the
       workflow file `release.yml` and the environment `production`. The publish job runs in that
       GitHub environment, so npm refuses a publish from anywhere else. Leave the permission on
-      **npm stage publish**: the workflow stages a version, it never publishes one on its own.
+      **npm stage publish**: the workflow stages a version, it never publishes one on its own. Or
+      run `npm trust github <package> --repo stephook/stephook-js --file release.yml --env production --allow-stage-publish`.
    4. Revoke the token. From then on every release goes through the workflow.
 4. Keep `NPM_TOKEN` out of the repository's secrets. The workflow has no use for one.
 
@@ -76,7 +84,8 @@ workflow can't put a version on the registry alone.
 1. Merge the "Version packages" pull request. The release workflow stages each changed package.
 2. On npmjs.com open your account menu, then **Staged Packages**, and review each version.
 3. Select the versions and click **Approve**, then complete the 2FA prompt. Or run
-   `npm stage approve <stage-id>` from a terminal.
+   `npm stage approve <stage-id>` from a terminal. Approve `@stephook/cli` before `stephook`, or
+   together: until it is public, `npx stephook` can't install it.
 
 If a stage fails (for example because the trusted publisher was wrong), fix it and run the
 **Release** workflow by hand from `main` (Actions, Release, Run workflow). It stages whatever is
