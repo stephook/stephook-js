@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
   "changelog": ["@changesets/changelog-github", { "repo": "stephook/stephook-js" }],
   "commit": false,
-  "fixed": [],
+  "fixed": [["@stephook/cli", "stephook"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
