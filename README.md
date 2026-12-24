@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/docs/src/assets/logo-dark.svg" />
-  <img src="apps/docs/src/assets/logo-light.svg" alt="StepHook" width="240" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/docs-theme/assets/logo-dark.svg" />
+  <img src="apps/docs-theme/assets/logo-light.svg" alt="StepHook" width="240" />
 </picture>
 
 [![npm version](https://img.shields.io/npm/v/%40stephook%2Fsdk?label=%40stephook%2Fsdk)](https://www.npmjs.com/package/@stephook/sdk)

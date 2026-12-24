@@ -18,3 +18,14 @@ test('drafts are left out of the build', () => {
   );
   expect(drafts.filter((page) => built(page.replace(/\.mdx?$/, '')))).toEqual([]);
 });
+
+test('the tabs lead to both halves of the docs and mark this one', () => {
+  const html = readFileSync(`${root}dist/sdk/index.html`, 'utf8');
+  const tabs = /<nav class="tabs".*?<\/nav>/s.exec(html)?.[0] ?? '';
+  expect(
+    [...tabs.matchAll(/href="([^"]+)"( aria-current="true")?/g)].map((m) => [m[1], !!m[2]]),
+  ).toEqual([
+    ['/', true],
+    ['/product-teams/', false],
+  ]);
+});

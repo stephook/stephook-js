@@ -3,6 +3,9 @@ name: Docs deploy
 # Deploys apps/docs to the DocsSite stack in the private stephook/stephook repo
 # (ADR-019, ADR-043, ENG-213). Pull requests build the docs in ci.yml.
 #
+# The dashboard's guides, under /product-teams/, are the other half of the site. That repo builds
+# and publishes them, and this role can't write there.
+#
 # - Staging (docs.staging.stephook.com): every push to main that touches the docs.
 # - Production (docs.stephook.com): after release.yml publishes packages (it calls
 #   this workflow with production: true), or by hand from main, in the `production`
@@ -23,6 +26,7 @@ on:
     # The quickstart page shows the example's own files.
     paths:
       - 'apps/docs/**'
+      - 'apps/docs-theme/**'
       - 'packages/**'
       - 'examples/quickstart/**'
       - '.github/workflows/docs-deploy.yml'

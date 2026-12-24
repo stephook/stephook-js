@@ -41,6 +41,8 @@ jobs:
       # cache is only in the full one.
       - run: pnpm --filter @stephook/sdk exec playwright install --with-deps chromium
       - run: pnpm test
+      # Links from the developer docs to the dashboard's guides, which another repository publishes.
+      - run: pnpm --filter @stephook/docs check:links
 
   # The SDK's tests that need a browser, and the examples' tests, also run in Firefox and WebKit
   # (Chromium is in `check`).
