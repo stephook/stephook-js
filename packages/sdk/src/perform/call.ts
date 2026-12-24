@@ -13,11 +13,12 @@ import {
   type StepErrorKind,
   type StepKind,
   type StepState,
+  type VariableOutcome,
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
 import { allMarked, describeMark, type Mark } from '../markers';
 import type { LinkCall, PerformContext } from '../seams';
-import { checkArgs, sortArgs, type Args } from './args';
+import { checkArgs, PATTERN_INPUT_MAX, problem, sortArgs, type Args } from './args';
 import { Cancelled, Pacer } from './pacer';
 import {
   choose,
@@ -29,9 +30,11 @@ import {
   isNavigation,
   isSecret,
   isShown,
+  isWrong,
   NotAControl,
   obstacle,
   Refused,
+  textIn,
   type Obstacle,
 } from './page';
 import type { CallErrorKind, CallResult } from './result';
@@ -50,7 +53,10 @@ export const defaultLimits: Limits = { ready: 10_000, react: 30_000, start: 3_00
 /** What calls have put on the page during one run. */
 export interface Memory {
   run?: RunView | undefined;
+  /** By step. Never one that came from a variable of the page. */
   values: Args;
+  /** What came of each step with a variable, as last told in an event. */
+  told: Map<string, VariableOutcome>;
 }
 
 export interface Call {
@@ -116,6 +122,11 @@ export async function performCall(call: Call, input: unknown): Promise<CallResul
 }
 
 class Performance {
+  /** The steps whose variable the page refused in this call: nobody types it again. */
+  readonly #refused = new Set<string>();
+  /** The steps whose variable has had its time to be set late. */
+  readonly #waited = new Set<string>();
+
   constructor(
     readonly call: Call,
     readonly pacer: Pacer,
@@ -134,15 +145,22 @@ class Performance {
       delete context.keep().owed;
       return this.#finished(pacer.run.snapshot());
     }
-    if (!resumed || memory.run !== pacer.run) memory.values = {};
+    if (!resumed || memory.run !== pacer.run) {
+      memory.values = {};
+      memory.told.clear();
+    }
     memory.run = resumed && pacer.run;
 
     // States are in the order of the journey's steps. A run at its goal is past every step.
     const order = Object.keys(machine.states);
     const at = order.indexOf(resumed?.value ?? machine.initial);
     const isPast = (step: string) => order.indexOf(step) < at;
-    const sorted = link && sortArgs(input as Record<string, unknown>, schema, isPast);
-    const checked = sorted ?? checkArgs(input, schema, isPast);
+    const isFromSite = (step: string) => {
+      const state = Object.hasOwn(machine.states, step) && (machine.states[step] as StepState);
+      return state && state.variable !== undefined && !state.override;
+    };
+    const sorted = link && sortArgs(input as Record<string, unknown>, schema, isPast, isFromSite);
+    const checked = sorted ?? checkArgs(input, schema, isPast, isFromSite);
     if ('error' in checked) return { status: 'not_run', error: checked.error };
     const { args } = checked;
     // From here the call answers for the run itself.
@@ -208,12 +226,29 @@ class Performance {
 
       const { moves } = pacer;
       if (state.type === 'step' && isAction(kind) && !acted.has(step)) {
-        const value = args[step];
-        if (kind !== 'click' && value === undefined && link) {
+        const isOwn = state.variable !== undefined && args[step] === undefined;
+        let own = isOwn ? this.#own(step) : undefined;
+        let value = own ? own.value : args[step];
+        const isSet = () => isOwn && this.#own(step).value !== undefined;
+        // The page may still be asking its server who the user is.
+        if (own?.outcome === 'not_set' && !this.#waited.has(step) && (!link || state.optional)) {
+          this.#waited.add(step);
+          await pacer.until(limits.start, moves, isSet);
+          continue;
+        }
+        const isUsers = link || (isFromSite(step) && call.atConfirm === 'wait');
+        if (kind !== 'click' && value === undefined && isUsers) {
           // The user fills this one. The run moves on once they have, and ends if nobody does.
-          const moved = await pacer.until(state.maxGap ?? LINK_WAIT, moves);
+          const moved = await pacer.until(state.maxGap ?? LINK_WAIT, moves, isSet);
+          // What the user typed doesn't hide that the page had nothing to give.
+          if (own && this.#own(step).outcome !== 'used') this.#tell(step, own.outcome);
+          if (isSet()) continue;
           if (moved || pacer.active()) continue;
           return this.#failed('timeout', errorMessages.timeout, step);
+        }
+        if (own && value === undefined) {
+          this.#tell(step, own.outcome);
+          if (!state.override) return this.#leave(step, 'fills in');
         }
         if (kind !== 'click' && value === undefined) {
           return this.#result({
@@ -239,6 +274,12 @@ class Performance {
             message: `The link stops at "${step}": the user presses it on the page.`,
           });
         }
+        if (isOwn) {
+          // As it is now: it may have changed, and the field may turn out to be one it can't fill.
+          own = this.#own(step);
+          value = own.value;
+          if (value === undefined) continue;
+        }
         // A field that came late, or on a later page, can turn out to take a secret.
         if (link && kind !== 'click' && spare(step)) {
           link.left({ missing: [], invalid: [], sensitive: [step], unknown: 0 }, this.#runId());
@@ -247,7 +288,13 @@ class Performance {
         }
         acted.add(step);
         actedAt = moves;
-        const refused = this.#act(step, value);
+        const refused = this.#act(step, value, isOwn);
+        if (refused?.status === 'rejected' && isOwn) {
+          this.#refused.add(step);
+          acted.delete(step);
+          this.#tell(step, 'refused');
+          continue;
+        }
         if (refused && link && state.from !== undefined && refused.status === 'rejected') {
           // The link names an item the page doesn't list. Nothing is picked: the user chooses.
           delete args[step];
@@ -261,6 +308,7 @@ class Performance {
         // The observer needs a moment to start a run. Without one, nothing follows this call.
         const followed = snapshot ?? (await pacer.until(limits.start, moves));
         if (!followed) return this.#failed('unexpected', errorMessages.unexpected, step);
+        if (state.variable !== undefined) this.#tell(step, own?.outcome ?? 'not_needed');
         continue;
       }
 
@@ -284,13 +332,67 @@ class Performance {
       const state = machine.states[step]!;
       if (state.type !== 'step') return step;
       // A link stops at every confirmation, whatever settings say of it.
+      const isLeftOut = state.kind !== 'read' && state.optional && args[step] === undefined;
+      const own = isLeftOut && state.variable !== undefined ? this.#own(step) : undefined;
+      // A variable gets its moment to be set, also for a value the run can do without.
+      const isComing =
+        own?.value !== undefined || (own?.outcome === 'not_set' && !this.#waited.has(step));
       const isSkipped =
         state.kind === 'confirm'
           ? !this.call.link && !context.confirmRequired(step).value
-          : state.kind !== 'read' && state.optional === true && args[step] === undefined;
+          : isLeftOut && !isComing;
       if (!isSkipped) return step;
+      if (own) this.#tell(step, own.outcome);
       step = state.on?.approve ?? state.on?.done ?? GOAL_STATE;
     }
+  }
+
+  /**
+   * What the page itself has for a step with a variable: a value to fill in, or none, and what to
+   * tell of it. Text that is in the field already comes first, since the user may have typed it.
+   */
+  #own(step: string): { value?: unknown; outcome: VariableOutcome } {
+    const { machine, context } = this.call;
+    const state = machine.states[step] as StepState;
+    if (this.#refused.has(step)) return { outcome: 'refused' };
+    const value = context.variable(state.variable!);
+    const field = find(markOf(state));
+    // Never a secret, and never a box to tick: that may be the user's consent.
+    const isBarred = field && (isSecret(field) || field.matches('[type=checkbox]'));
+    const text = field && !isBarred && state.kind === 'fill' && textIn(field);
+    if (text) {
+      // Whoever is typing gets to finish.
+      return { outcome: 'not_needed', ...(field !== document.activeElement && { value: text }) };
+    }
+    if (value === undefined) return { outcome: 'not_set' };
+    const isUsable =
+      !isBarred &&
+      (typeof value === 'string' || Number.isFinite(value)) &&
+      String(value).length <= PATTERN_INPUT_MAX &&
+      problem(value, state.schema ?? {}) === undefined;
+    return isUsable ? { value, outcome: 'used' } : { outcome: 'invalid' };
+  }
+
+  /** Says what came of a step's variable, once for each thing that can. Never the value. */
+  #tell(step: string, outcome: VariableOutcome): void {
+    const { memory, context } = this.call;
+    const last = memory.told.get(step);
+    // Once a value is in, only the site refusing it is news. A field that is typed again isn't.
+    if (last === outcome || (last && outcome === 'not_needed')) return;
+    if (last === 'used' && outcome !== 'refused') return;
+    memory.told.set(step, outcome);
+    const runId = this.#runId();
+    context.emit({ type: 'variable', stepId: step, outcome, ...(runId && { runId }) });
+  }
+
+  /** Leaves a field that no agent may fill to the user, and says so to the agent. */
+  #leave(step: string, what: 'fills in' | 'corrects'): CallResult {
+    const { context, name } = this.call;
+    if (this.pacer.active()) context.keep().owed = true;
+    return this.#result({
+      status: 'waiting_for_confirmation',
+      message: `The user ${what} "${step}" on the page. Tell them. Once they have, call ${name ?? 'this'} again with the same arguments.`,
+    });
   }
 
   /** A run starts at the first step's element, or by itself when the first step is one to wait at. */
@@ -372,7 +474,7 @@ class Performance {
   }
 
   /** Performs one step. Returns a result only if the control could not take it. */
-  #act(step: string, value: unknown): CallResult | undefined {
+  #act(step: string, value: unknown, isOwn = false): CallResult | undefined {
     const { machine, context, memory } = this.call;
     const state = machine.states[step] as StepState;
     const { kind } = state;
@@ -389,6 +491,8 @@ class Performance {
         failure = error;
       }
     });
+    // What a control says of a value quotes it, and the page's own is not for the agent.
+    if (failure instanceof Refused && isOwn) return { status: 'rejected' };
     if (failure instanceof Refused) return this.#rejected(step, failure.message);
     if (failure instanceof NotAControl) {
       return this.#failed(
@@ -398,7 +502,11 @@ class Performance {
       );
     }
     if (failure !== undefined) throw failure;
-    if (kind !== 'click') memory.values[step] = value;
+    if (kind !== 'click' && !isOwn) {
+      memory.values[step] = value;
+      // Another value took the place of the page's own.
+      if (memory.told.has(step)) memory.told.set(step, 'not_needed');
+    }
     return undefined;
   }
 
@@ -431,13 +539,30 @@ class Performance {
     });
   }
 
-  /** The site refused a value. Says which arguments, as the page marks them. */
+  /**
+   * The site refused a value. Says which arguments, as the page marks them. Of a value that came
+   * from the page itself it says no more than that, since the site's message can quote it, and one
+   * the agent may not give is left to the user.
+   */
   #rejected(step: string, message: string): CallResult {
-    const { machine, schema } = this.call;
+    const { machine, schema, memory, link, atConfirm } = this.call;
+    const stateOf = (name: string) => machine.states[name] as StepState;
+    const isPages = (name: string) => /^(used|refused)$/.test(memory.told.get(name) ?? '');
+    const wrong = Object.keys(machine.states).filter(
+      (name) =>
+        stateOf(name).variable !== undefined && (name === step || isWrong(markOf(stateOf(name)))),
+    );
+    for (const name of wrong) if (isPages(name)) this.#tell(name, 'refused');
+
     const fields = Object.keys(schema.properties).flatMap((argument) => {
-      const text = complaint(markOf(machine.states[argument] as StepState));
-      return text === undefined ? [] : [{ argument, message: text || errorMessages.rejected }];
+      const text = complaint(markOf(stateOf(argument)));
+      if (text === undefined) return [];
+      return [{ argument, message: (!isPages(argument) && text) || errorMessages.rejected }];
     });
+    const users = wrong.find((name) => !stateOf(name).override);
+    if (users !== undefined && !link && atConfirm === 'return') {
+      if (users === step || fields.length === 0) return this.#leave(users, 'corrects');
+    }
     const argument = Object.hasOwn(schema.properties, step) ? step : fields[0]?.argument;
     return this.#result({
       status: 'rejected',
@@ -446,7 +571,7 @@ class Performance {
         kind: 'rejected',
         step,
         ...(argument !== undefined && { argument }),
-        message: message || fields[0]?.message || errorMessages.rejected,
+        message: (!wrong.some(isPages) && message) || fields[0]?.message || errorMessages.rejected,
       },
       ...(fields.length > 1 && { fields }),
     });

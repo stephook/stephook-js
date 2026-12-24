@@ -64,6 +64,7 @@ export interface AgentContext {
     journeySchema: Record<string, unknown>;
     stepKinds: typeof STEP_KINDS;
     catalog: string;
+    variables: string;
   };
   markerRules: string[];
   site:
@@ -198,6 +199,8 @@ export async function agentContext(ctx: Context): Promise<AgentContext> {
       stepKinds: STEP_KINDS,
       catalog:
         'A catalog is { id, url, key }: a page on the site (url, a path where {name} stands for a value the reader supplies) whose rows all carry the marker key, each with its public id in data-stephook-value. A choose step takes its ids from one with `from: <catalog id>`.',
+      variables:
+        "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`. The site's own code sets it with stephook.setVariable('phone', value), the name written out. The step is then not an argument. With `override: true` a link or an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
     },
     markerRules: MARKER_RULES,
     site: { linked: false, reason: 'Not signed in. Call `login`, then `link`.' },

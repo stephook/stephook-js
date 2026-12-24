@@ -7,6 +7,7 @@ import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SentEvent } from '../src/events';
+import type { Stephook } from '../src/shell';
 import { browserType } from './engine.browser';
 
 const journey = {
@@ -78,7 +79,7 @@ interface Shop {
   warned: string[];
 }
 
-async function open(origin = 'http://localhost:5173') {
+async function open(origin = 'http://localhost:5173', the: object = journey) {
   const page: Page = await browser.newPage({ viewport: { width: 900, height: 700 } });
   await page.route(`${origin}/**`, (route) =>
     route.fulfill({ contentType: 'text/html', body: shop }),
@@ -97,7 +98,7 @@ async function open(origin = 'http://localhost:5173') {
     shop.stephook.on('event', (event) => shop.events.push(event));
     shop.stephook.init({ journeys: [each] });
     shop.overlay(shop.stephook, { open: true });
-  }, journey);
+  }, the);
   const panel = page.locator('stephook-dev-overlay').locator('.panel');
   return { page, panel };
 }
@@ -115,6 +116,19 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     ]);
     expect(await panel.locator('.tag').allTextContents()).toContain('link');
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
+  });
+
+  it('says whether the page has set a variable, and never what to', async () => {
+    const [day, ...rest] = journey.steps;
+    const the = { ...journey, steps: [{ ...day, variable: 'visitDay' }, ...rest] };
+    const { page, panel } = await open(undefined, the);
+    const first = panel.locator('li').first();
+    await expect.poll(() => first.textContent()).toContain('{{visitDay}}: not set on this page');
+    await page.evaluate(() =>
+      (window as unknown as { stephook: Stephook }).stephook.setVariable('visitDay', '2027-04-09'),
+    );
+    await expect.poll(() => first.textContent()).toContain('{{visitDay}}: set on this page');
+    expect(await panel.textContent()).not.toContain('2027-04-09');
   });
 
   it('draws the markers in its own layer and changes nothing on the page', async () => {

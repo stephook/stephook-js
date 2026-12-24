@@ -85,3 +85,19 @@ export function markersOf(journey: JourneyData): MarkerUse[] {
   }
   return found;
 }
+
+/** A variable a journey uses, and the step that takes its value. */
+export interface VariableUse {
+  name: string;
+  step: string;
+}
+
+/**
+ * Every variable a journey takes a value from, in document order. A name can come up twice. It
+ * takes an unfinished draft too.
+ */
+export function variablesOf(journey: Pick<JourneyData, 'steps'>): VariableUse[] {
+  return [...locateSteps(journey.steps)].flatMap(({ step }) =>
+    typeof step.variable === 'string' ? [{ name: step.variable, step: stepId(step) }] : [],
+  );
+}

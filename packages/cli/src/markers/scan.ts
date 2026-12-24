@@ -47,6 +47,8 @@ const SCRIPTED = [
   /setAttribute\(\s*["']data-stephook-key["']\s*,\s*(["'`])([a-z0-9-]{1,64})\1/g,
 ];
 const VALUE = 'data-stephook-value';
+/** `stephook.setVariable('phone', …)`: the page gives a value. Only a name written out is found. */
+const VARIABLE = /\bstephook\w*\s*[?!]?\.\s*setVariable\s*\(\s*(["'`])([^"'`$\n]{1,100})\1/g;
 
 export interface FoundKey {
   key: string;
@@ -60,6 +62,15 @@ export interface FoundKey {
   secret: boolean;
 }
 
+/** A variable the source sets, for journeys to fill a field with. */
+export interface FoundVariable {
+  name: string;
+  /** Where it is set, relative to the repository's root, with `/`. */
+  sources: string[];
+  /** The first place in each file. */
+  at: Place[];
+}
+
 export interface Place {
   file: string;
   line: number;
@@ -67,6 +78,7 @@ export interface Place {
 
 export interface ScanResult {
   keys: FoundKey[];
+  variables: FoundVariable[];
   files: number;
   /** The folder paths are relative to: the repository's root, or the folder scanned. */
   base: string;
@@ -130,6 +142,11 @@ export function extrasInText(text: string) {
   return { values, valuesOnFields, hashRouting };
 }
 
+/** The variables one file's text sets. */
+export function variablesInText(text: string): { name: string; line: number }[] {
+  return [...text.matchAll(VARIABLE)].map((m) => ({ name: m[2]!, line: lineAt(text, m.index) }));
+}
+
 const git = (cwd: string, args: string[]) =>
   new Promise<string | undefined>((resolve) => {
     execFile('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
@@ -181,13 +198,16 @@ async function readText(path: string): Promise<string | undefined> {
   }
 }
 
+const byFile = (a: Place, b: Place) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
+
 export async function scanMarkers(root: string): Promise<ScanResult> {
   const { files, base } = await sourceFiles(root);
   const keys = new Map<
     string,
     { repeats: boolean; secret: boolean; sources: Set<string>; at: Place[] }
   >();
-  const result: Omit<ScanResult, 'keys' | 'files' | 'base'> = {
+  const variables = new Map<string, Place[]>();
+  const result: Omit<ScanResult, 'keys' | 'variables' | 'files' | 'base'> = {
     values: [],
     valuesOnFields: [],
     hashRouting: [],
@@ -217,6 +237,11 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
         keys.set(key, entry);
       }
     }
+    for (const { name, line } of variablesInText(text)) {
+      const at = variables.get(name) ?? [];
+      if (!at.some(({ file }) => file === source)) at.push({ file: source, line });
+      variables.set(name, at);
+    }
     const extras = extrasInText(text);
     result.values.push(...extras.values.map((v) => ({ ...v, file: source })));
     result.valuesOnFields.push(...extras.valuesOnFields.map((line) => ({ file: source, line })));
@@ -229,9 +254,16 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
         repeats,
         secret,
         sources: [...sources].sort(),
-        at: at.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
+        at: at.sort(byFile),
       }))
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+    variables: [...variables]
+      .map(([name, at]) => ({
+        name,
+        sources: at.map(({ file }) => file).sort(),
+        at: at.sort(byFile),
+      }))
+      .sort((a, b) => (a.name < b.name ? -1 : 1)),
     files: searched,
     base,
     ...result,

@@ -164,6 +164,17 @@ export function isSecret(element: Element): boolean {
   );
 }
 
+/** What a text field holds now: the user, or the page itself, may have filled it in already. */
+export function textIn(element: HTMLElement): string {
+  if (isText(element)) return element.value;
+  return element.isContentEditable ? squash(element.textContent) : '';
+}
+
+/** Whether the page says that what the field holds is wrong, in any way it can. */
+export const isWrong = (mark: Mark): boolean =>
+  complaint(mark) !== undefined ||
+  (find(mark) as HTMLInputElement | undefined)?.validity?.valid === false;
+
 /** Types into a field, or sets a checkbox. */
 export function fill(element: HTMLElement, value: unknown): void {
   if (element instanceof HTMLInputElement && element.type === 'checkbox') {

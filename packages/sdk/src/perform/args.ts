@@ -9,7 +9,7 @@ const wrong = (argument: string, message: string): CallError => ({
 });
 
 /** What is wrong with one value, or nothing. Only the keywords an input field can have. */
-function problem(value: unknown, schema: JsonSchema): string | undefined {
+export function problem(value: unknown, schema: JsonSchema): string | undefined {
   if (typeof value === 'object') return 'must be one value, not a list or an object';
   const text = String(value);
   if (schema.enum && !schema.enum.some((each) => String(each) === text)) {
@@ -39,21 +39,32 @@ function problem(value: unknown, schema: JsonSchema): string | undefined {
 }
 
 /** The longest value a schema's `pattern` is tried on. */
-const PATTERN_INPUT_MAX = 1024;
+export const PATTERN_INPUT_MAX = 1024;
 
 export type Args = Record<string, unknown>;
 
-/** `isPast` says whether a step is behind the run already, so its argument may be left out. */
+/**
+ * `isPast` says whether a step is behind the run already, so its argument may be left out.
+ * `isFromSite` says whether only the page or the user fills a step in, so nobody else may.
+ */
 export function checkArgs(
   input: unknown,
   schema: ArgsSchema,
   isPast: (step: string) => boolean,
+  isFromSite: (step: string) => boolean = () => false,
 ): { args: Args } | { error: CallError } {
   const args: Args = {};
   if (typeof input === 'object' && input !== null) {
     for (const [name, value] of Object.entries(input)) {
       if (!Object.hasOwn(schema.properties, name)) {
-        return { error: wrong(name, `There is no argument "${name}".`) };
+        return {
+          error: wrong(
+            name,
+            isFromSite(name)
+              ? `The site fills in "${name}". Call again without it.`
+              : `There is no argument "${name}".`,
+          ),
+        };
       }
       // Some agents send null for an argument they leave out.
       if (value === undefined || value === null) continue;
@@ -76,7 +87,10 @@ export interface LinkLeft {
   missing: string[];
   /** Arguments whose value the journey does not take. */
   invalid: string[];
-  /** Arguments for a password, payment or one-time-code field, which a link never fills. */
+  /**
+   * What a link never fills: a password, payment or one-time-code field, or one that only the page
+   * fills in from a variable.
+   */
   sensitive: string[];
   /** How many names the journey has no argument for. */
   unknown: number;
@@ -90,12 +104,14 @@ export function sortArgs(
   input: Record<string, unknown>,
   schema: ArgsSchema,
   isPast: (step: string) => boolean,
+  isFromSite: (step: string) => boolean = () => false,
 ): { args: Args; left: LinkLeft } {
   const args: Args = {};
   const left: LinkLeft = { missing: [], invalid: [], sensitive: [], unknown: 0 };
   for (const [name, value] of Object.entries(input)) {
     const property = Object.hasOwn(schema.properties, name) ? schema.properties[name]! : undefined;
-    if (property === undefined) left.unknown++;
+    if (isFromSite(name)) left.sensitive.push(name);
+    else if (property === undefined) left.unknown++;
     // A schema can say so itself. The page says so too, once the field is there.
     else if (isSecret(property)) left.sensitive.push(name);
     else if (problem(value, property) !== undefined) left.invalid.push(name);

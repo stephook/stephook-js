@@ -68,8 +68,8 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.6.0/dist/browser.global.js"
-  integrity="sha384-KE7x9AF5letLf421SfnIEnwfQIWWSCK7B4LrcQsBHVat9xh9PZrV5B+QIT0Q5RFa"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.6.1/dist/browser.global.js"
+  integrity="sha384-AGLEUTSVntZTCs0DNnqu+Cy5hiGhi0R3iU55J0d9ZJePQINLgYcj5JT6ZQVE00KR"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>

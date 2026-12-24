@@ -373,6 +373,20 @@ const result = await stephook
 - A journey that is not registered answers `not_run` with `not_registered`, and one that settings
   turn off with `turned_off`.
 
+### Variables
+
+A `fill` or `choose` step with a `variable` takes the page's value (`#own` in `perform/call.ts`).
+Without `override` it is not an argument: `collectArgs` leaves it out, a call that gives it is
+refused, and a link's value for it is dropped and told as `ignored`.
+
+- The value is read when the field is filled, checked against the step's schema, and never put into
+  a secret field or a checkbox. Text that is already in the field stays.
+- With none, a link waits at the field. An agent's call waits 3 seconds (an optional step does on
+  every way in), then answers `waiting_for_confirmation`: the user fills it in.
+- A `variable` event says what came of the step. The last one of a run stands.
+- When the site refuses the value, neither its message nor the control's is passed on: both can
+  quote it.
+
 ## The statechart interpreter
 
 `src/engine` runs the machine that `compileJourney` from `@stephook/protocol` makes from a
@@ -424,16 +438,23 @@ check every event they hear against it too.
   own ids. A handler only listens: what it throws is reported once as an `sdk_error`.
 - **`stephook.identify({ sessionId, personId })`** gives the ids your own analytics uses, so results
   can be joined with it. Each is a string of at most 128 characters. Never a name or an address.
+- **`stephook.setVariable(name, value)`** gives what the page knows for the journeys that take it, and
+  `clearVariables()` forgets it all. The shell holds the values in a `Map` and hands them to the
+  performer alone, one name at a time, through `PerformContext.variable`. They go into a field and
+  nowhere else: not into `memory.values`, a link's kept values, a saved run, a message or an event.
 - **`pageVisitId`** is on every event: a random id made once for each load of a page and kept
   nowhere. It says which events came from one visit to a page, and nothing about the person.
 - **What was thrown** is on `sdk_error` and `connection` as `error`, for handlers on the page only.
   It can hold anything, so StepHook receives its name alone, as `thrown`.
 - **The beacon** (`src/beacon.ts`) exists only with a site key. It sends events as
-  `{ "events": [...] }` with `navigator.sendBeacon`, as `text/plain` so the browser asks nothing
+  `{ "events": [...] }` with a `keepalive` `fetch`, as `text/plain` so the browser asks nothing
   first, to the `ingest` address of the checked bundle: as a run ends, when 50 events or 32 KB
   wait, five seconds after the first that waits, when the page is left, and when it is hidden. Until a bundle names an address the newest 200 events wait.
   Nothing is retried, and nothing is sent to an address that is not `https`,
-  except on this machine.
+  except on this machine. It is not `navigator.sendBeacon`, because on a page with the referrer
+  policy `no-referrer` or `same-origin` Firefox and Safari send that with `Origin: null`, and StepHook
+  keeps events only from the site's own hosts. Firefox before 133 has no `keepalive`, so it still
+  gets `sendBeacon`.
 
 ## Site bundle
 

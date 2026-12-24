@@ -31,10 +31,10 @@ const html = (script: string) => `<!doctype html>
 <script>
   // What the page hands the browser to send, as it hands it over.
   window.beacons = [];
-  const send = navigator.sendBeacon.bind(navigator);
-  navigator.sendBeacon = (url, body) => {
-    window.beacons.push({ url: String(url), body });
-    return send(url, body);
+  const send = window.fetch.bind(window);
+  window.fetch = (url, init) => {
+    if (init?.method === 'POST') window.beacons.push({ url: String(url), body: init.body });
+    return send(url, init);
   };
 </script>
 <script>${script}</script>`;

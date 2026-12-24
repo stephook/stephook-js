@@ -20,7 +20,7 @@ No event holds what a person typed, what the page showed, or a link. The one exc
 
 ## Every event
 
-Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `partial_fill`, `unknown_journey`, `link_ignored`, `link_performed`, `tool_call`, `connection`, `settings_rejected`, `sdk_error`.
+Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `partial_fill`, `variable`, `unknown_journey`, `link_ignored`, `link_performed`, `tool_call`, `connection`, `settings_rejected`, `sdk_error`.
 It also has these fields.
 
 | Field           | Present         | Holds                                         | What it says                                                                                                                       |
@@ -143,6 +143,17 @@ A link was opened. The names of the arguments it left for the user. Never a valu
 | `ignored`   | Always          | A list of names             | Arguments no link may fill, such as a password.                 |
 | `unknown`   | Always          | A whole number              | How many names the journey does not have.                       |
 | `via`       | When it applies | Text, at most 64 characters | What the link says sent it. Checked by nobody.                  |
+
+## `variable`
+
+A call or a link came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands.
+
+| Field       | Present         | Holds                                                 | What it says                                                                                                                                                  |
+| ----------- | --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `journeyId` | Always          | A name                                                | The journey's id.                                                                                                                                             |
+| `runId`     | When it applies | Text, at most 64 characters                           | The run. One for the whole journey, over every page it crosses.                                                                                               |
+| `stepId`    | Always          | A name                                                | The id of the step.                                                                                                                                           |
+| `outcome`   | Always          | `used`, `not_needed`, `not_set`, `invalid`, `refused` | What came of it: used, not_needed (the field had a value, or the caller gave one), not_set, invalid (the step can't take the value) or refused (by the site). |
 
 ## `unknown_journey`
 

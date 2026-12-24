@@ -32,8 +32,13 @@ StepHook needs no `'unsafe-inline'` and no `'unsafe-eval'`.
 | `https://e.stephook.com/v1/events`                   | As runs go on and end, and when the page is left    | [Journey events](/security/data/#what-a-journey-event-holds), in batches                |
 
 - The page never waits for the bundle. The SDK gives it three seconds, then carries on without it.
-- Events go to the address your site bundle names, with `navigator.sendBeacon`. Nothing waits for an
-  answer. If your policy blocks the host, the events are lost and the page carries on.
+- Events go to the address your site bundle names, with a `keepalive` `fetch` that carries no
+  cookies. Nothing waits for an answer. If your policy blocks the host, the events are lost and the page
+  carries on.
+- StepHook reads your site's address from the request's `Origin` header and keeps events only from your
+  site's hosts. A page that hides its referrer still sends it, in every supported browser. The
+  exception is Firefox before 133 on a page with the referrer policy `no-referrer` or `same-origin`:
+  journeys run there, but their results don't reach StepHook.
 
 ## The script tag
 

@@ -142,6 +142,20 @@ An agent builds a link from what your brief tells it. A journey's **Results** ta
 StepHook never collects what a link carried for an argument: only the argument's name. A link
 never submits, and passwords, payment details and one-time codes never go in one.
 
+## What your site fills in
+
+When a journey takes a field's value from a [variable](/sdk/variables/), its **Results** tab shows
+under **What your site fills in** how that went, for the runs of the newest version:
+
+- **Filled in**: your site had a value and it was used.
+- **Missing**: your site had none, so the customer typed it, or the agent was asked where a link may
+  change the field. If this is common, ask a developer whether the page sets the variable in time,
+  and for every customer.
+- **Didn't fit or was refused**: the value broke the step's limits, or your form didn't accept it.
+
+The other runs had something in the field already, or used the link's own value. StepHook counts what
+happened and never receives the value.
+
 ## Links to journeys you don't offer
 
 **Links to journeys you don't offer** lists the journey IDs that links named over the period when

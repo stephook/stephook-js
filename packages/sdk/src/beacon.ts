@@ -21,6 +21,22 @@ export function toWire(event: SentEvent): Record<string, unknown> {
   return sent;
 }
 
+/**
+ * Hands the browser one batch, to send even if the page goes. A string leaves as `text/plain`, which
+ * needs no preflight request.
+ *
+ * StepHook keeps a batch only from one of the site's own hosts, which it reads from `Origin`. On a
+ * page whose referrer policy is `no-referrer` or `same-origin`, Firefox and Safari send `sendBeacon`
+ * with `Origin: null`; a CORS request always says the origin. Firefox before 133 has no `keepalive`.
+ */
+function send(url: string, body: string): void {
+  if ('keepalive' in Request.prototype) {
+    fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit' }).catch(() => {
+      // Offline or blocked: those events are lost.
+    });
+  } else navigator.sendBeacon(url, body);
+}
+
 const size = (text: string) => new TextEncoder().encode(text).length;
 
 /**
@@ -58,8 +74,7 @@ export function createBeacon(target: () => string | undefined): Beacon {
         }
         // One event too big to send alone: it goes, or it would block the rest for good.
         if (batch.length === 0) waiting.shift();
-        // A string is sent as `text/plain`, which needs no preflight request.
-        else navigator.sendBeacon(url, `{"events":[${batch.join(',')}]}`);
+        else send(url, `{"events":[${batch.join(',')}]}`);
       }
     } catch {
       // Events that can't be sent are lost. The page carries on.

@@ -4,6 +4,7 @@ import { reservedLinkNames, type BranchStep, type JsonSchema, type StepData } fr
 import { reservedStateNames } from '../machine';
 import { pathText, type DocumentPath } from '../path';
 import { stepId, type LocatedStep } from '../walk';
+import { isSecret } from '../rules';
 import { problem, reportTo, type ValidationError } from './error';
 import { NAME } from './schema';
 
@@ -14,6 +15,9 @@ const ACTION_STEPS = ['fill', 'choose', 'click', 'waitFor'] as const;
 
 /** The types a `read` can turn the page's text into. */
 const READ_TYPES = ['string', 'number', 'integer', 'boolean'];
+
+/** The types a variable can have. Never a boolean: a site doesn't tick a box for its user. */
+const VARIABLE_TYPES = ['string', 'number', 'integer'];
 
 /** What is valid but worth fixing in a journey's steps. */
 export function adviseSteps(steps: CheckedStep[]): ValidationError[] {
@@ -68,6 +72,29 @@ export function checkRules(steps: CheckedStep[]): ValidationError[] {
         'confirm_level',
         `Only the account holder can pass a ${step.level} confirmation, so it can't be optional. Remove \`required: false\`, or use \`level: 'ask'\`.`,
       );
+    }
+    if (step.override && step.variable === undefined) {
+      fail(
+        [...at, 'override'],
+        'invalid_variable',
+        '`override` lets a link or an agent replace the value of a variable. Name the `variable`, or remove `override`.',
+      );
+    }
+    if (step.variable !== undefined) {
+      const { schema } = step;
+      if (isSecret(schema)) {
+        fail(
+          [...at, 'variable'],
+          'invalid_variable',
+          'A password, payment detail or one-time code is never filled in from a variable. Remove `variable`: the user types it.',
+        );
+      } else if (schema.type !== undefined && !VARIABLE_TYPES.includes(schema.type)) {
+        fail(
+          [...at, 'variable'],
+          'invalid_variable',
+          `A variable is text or a number, so it can't fill in a ${schema.type}. Remove \`variable\`: the user answers this one.`,
+        );
+      }
     }
     const readType = step.read !== undefined ? step.schema?.type : undefined;
     if (readType !== undefined && !READ_TYPES.includes(readType)) {
@@ -162,4 +189,26 @@ export function adviseLink(journey: { intent?: unknown }, steps: CheckedStep[]):
       `A link fills this journey's form for the user to submit, and a link can come from anyone. For ${journey.intent}, give the confirmation \`level: 'passkey'\` or \`'out-of-band'\`, or offer it without a link.`,
     ),
   ];
+}
+
+/**
+ * What is valid but worth fixing where a link or an agent may replace what the page knows. The page
+ * puts the user's own details around the replaced value, which makes a form from somebody else's
+ * link look right. That matters where money moves or an account changes.
+ */
+export function adviseOverride(
+  journey: { intent?: unknown },
+  steps: CheckedStep[],
+): ValidationError[] {
+  const { intent } = journey;
+  if (typeof intent !== 'string' || !SENSITIVE.test(intent)) return [];
+  return steps
+    .filter(({ step }) => step.variable !== undefined && step.override)
+    .map(({ step, at }) =>
+      problem(
+        [...at, 'override'],
+        'sensitive_override',
+        `A link can replace the site's own value of "${stepId(step)}", and a link can come from anyone. For ${intent}, remove \`override\` unless users really need another value here.`,
+      ),
+    );
 }
