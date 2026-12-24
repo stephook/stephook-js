@@ -74,10 +74,28 @@ adds it again if it is still in the code.
 
 A site holds up to 2,000 elements.
 
+## Variables
+
+Below the elements is a list of **variables**: what your site already knows, such as the signed-in
+customer's phone number. A journey can [fill a field in with
+one](/product-teams/build-a-journey/#let-your-site-fill-a-field-in). StepHook has the names, never
+the values.
+
+They get here the same way. A developer [sets one in the site's code](/sdk/variables/), and
+`npx stephook register` reports its name and the files it was found in. A report never removes one.
+
+To ask for a value your journeys need, choose **Add variable**, give it a name such as
+`customerName`, and send your developers the line that **Copy call** copies.
+
+If a live journey uses a variable that the last report did not find, the list says so. The journey
+still works, but customers may be filling that field in themselves.
+
+A site holds up to 200 variables.
+
 ## Who can do what
 
-| Role                   | Can                                 |
-| ---------------------- | ----------------------------------- |
-| Viewer                 | See elements and copy attributes    |
-| Editor, admin          | Also add, edit and remove elements  |
-| Site token, `register` | Send the developers' report from CI |
+| Role                   | Can                                                              |
+| ---------------------- | ---------------------------------------------------------------- |
+| Viewer                 | See elements and variables, and copy what developers need        |
+| Editor, admin          | Also add, edit and remove elements, and add and remove variables |
+| Site token, `register` | Send the developers' report from CI                              |
