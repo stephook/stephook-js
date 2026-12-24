@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -176,5 +176,75 @@ describe('stephook doctor', () => {
     expect(result.out).toContain('▲ src/main.ts:1 has "YOUR_SITE_KEY" for a site key');
     expect(result.out).toContain('▲ index.html:2 uses site key us1_other, not the linked us1_abc');
     expect(result.out).toContain('Nothing is broken;');
+  });
+
+  it('leaves the files alone outside a project, such as in a home folder, and says so', async () => {
+    const h = await harness(new FakeStepHook());
+    await mkdir(join(h.cwd, 'other'));
+    await writeFile(join(h.cwd, 'other/main.ts'), "stephook.init({ siteKey: 'YOUR_SITE_KEY' });\n");
+    const result = await h.run('doctor');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('▲ Not in a project, so your source was not checked');
+    expect(result.out).not.toContain('YOUR_SITE_KEY');
+  });
+
+  it('checks the source of a git repository with no config, past a link to a folder', async () => {
+    const h = await harness(new FakeStepHook());
+    expect(spawnSync('git', ['init', '-q'], { cwd: h.cwd }).status).toBe(0);
+    await mkdir(join(h.cwd, 'src'));
+    await symlink('src', join(h.cwd, 'linked'), 'junction');
+    await writeFile(join(h.cwd, 'src/main.ts'), "stephook.init({ siteKey: 'YOUR_SITE_KEY' });\n");
+    const result = await h.run('doctor');
+    expect(result.out).toMatch(/src\/main\.ts:1 has "YOUR_SITE_KEY" for a site key/);
+    expect(result.out).not.toContain('Not in a project');
+    expect(result.out).not.toContain('Could not check your source');
+  });
+
+  // Root, and Windows, read a folder whatever its mode says.
+  it.skipIf(!process.getuid || process.getuid() === 0)(
+    'warns when a folder it cannot read stops the check of the source',
+    async () => {
+      const h = await harness(new FakeStepHook());
+      await writeFile(
+        join(h.cwd, 'stephook.config.ts'),
+        "export default { siteKey: 'us1_abc' };\n",
+      );
+      const locked = join(h.cwd, 'locked');
+      await mkdir(locked);
+      await chmod(locked, 0o000);
+      try {
+        const result = await h.run('doctor');
+        expect(result.code).toBe(0);
+        expect(result.out).toContain(
+          '▲ Could not check your source for site keys: EACCES at locked\n',
+        );
+        expect(result.out).toContain('▲ Not signed in');
+      } finally {
+        await chmod(locked, 0o700);
+      }
+    },
+  );
+
+  it('prints each line as soon as it is known', async () => {
+    const h = await harness(new FakeStepHook());
+    const printed: string[] = [];
+    h.ctx.out = (line = '') => void printed.push(line);
+    let before: string[] = [];
+    h.ctx.credentials.get = async () => {
+      before = [...printed];
+      return undefined;
+    };
+    await h.run('doctor');
+    expect(before.join('\n')).toContain('stephook 0.0.0-test');
+    expect(before.join('\n')).not.toContain('Not signed in');
+    expect(printed.join('\n')).toContain('Not signed in');
+  });
+
+  it('refuses a --url that is not an address before it prints anything', async () => {
+    const h = await harness(new FakeStepHook());
+    const result = await h.run('doctor', '--url', 'shop');
+    expect(result.code).toBe(2);
+    expect(result.out).toBe('');
+    expect(result.err).toContain('--url is the address of your site');
   });
 });
