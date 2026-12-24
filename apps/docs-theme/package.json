@@ -1,0 +1,44 @@
+{
+  "name": "@stephook/docs-theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The look, tabs and search the two halves of docs.stephook.com share.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stephook/stephook-js.git",
+    "directory": "apps/docs-theme"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    },
+    "./agent-markdown": "./agent-markdown.ts",
+    "./check-links": {
+      "types": "./check-links.d.mts",
+      "default": "./check-links.mjs"
+    },
+    "./*": "./*"
+  },
+  "bin": {
+    "docs-check-links": "./check-links-cli.mjs"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.2.0",
+    "@fontsource-variable/figtree": "^5.2.0",
+    "@fontsource-variable/public-sans": "^5.2.0",
+    "posthog-js": "1.467.4"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14"
+  }
+}

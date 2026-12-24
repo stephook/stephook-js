@@ -7,6 +7,6 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@stephook/docs", "@stephook/example-*"],
+  "ignore": ["@stephook/docs", "@stephook/docs-theme", "@stephook/example-*"],
   "stagedPublishing": true
 }

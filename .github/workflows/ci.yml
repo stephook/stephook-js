@@ -35,6 +35,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm build
+      # Links from the developer docs to the dashboard's guides, which another repository publishes.
+      - run: pnpm --filter @stephook/docs check:links
       - run: pnpm check:pack
       - run: pnpm check:packages
       # The observer's tests run in a real browser. Most use its headless shell; the back-forward

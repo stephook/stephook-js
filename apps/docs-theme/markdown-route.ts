@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
-import { agentMarkdown } from '../lib/agent-markdown';
+import { agentMarkdown } from './agent-markdown';
 
 // Every page is also served as Markdown at the same address plus `.md`, for coding agents.
 export const getStaticPaths = (async () => {

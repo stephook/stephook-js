@@ -46,10 +46,13 @@ h3 {
   font-family: var(--sh-font-display);
 }
 
-/* Room for the row of sections under the header. */
+/* Room for the row of tabs under the header. */
+:root {
+  --sh-tabs-height: 2.25rem;
+  --sl-nav-height: 5.75rem;
+}
 @media (min-width: 50rem) {
   :root {
-    --sh-sections-height: 2.25rem;
     --sl-nav-height: 6rem;
   }
 }
