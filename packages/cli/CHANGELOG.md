@@ -1,5 +1,17 @@
 # @stephook/cli
 
+## 0.5.0
+
+### Minor Changes
+
+- [#161](https://github.com/stephook/stephook-js/pull/161) [`70e10e3`](https://github.com/stephook/stephook-js/commit/70e10e3fe906afdb847996659c9b336d87ee51b9) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The CLI is now the package `@stephook/cli`, next to `@stephook/sdk` and `@stephook/protocol`. Before this version it was published as `stephook`.
+
+  You don't have to change anything. The command is still `stephook`, and the `stephook` package stays: it runs `@stephook/cli` at the same version, so `npx stephook` and an installed `stephook` work as before.
+
+### Patch Changes
+
+- [#162](https://github.com/stephook/stephook-js/pull/162) [`cb6b7ef`](https://github.com/stephook/stephook-js/commit/cb6b7ef6c0800d6f8f0121f57a99eb80720688d4) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.7.0.
+
 ## 0.4.0
 
 ### Minor Changes
