@@ -1,5 +1,5 @@
 {
-  "name": "stephook",
+  "name": "@stephook/cli",
   "version": "0.3.2",
   "description": "The StepHook command line: sign in, link a site, register its markers and pull its published journeys for local work and CI.",
   "license": "Apache-2.0",
@@ -13,6 +13,7 @@
     "stephook": "./dist/cli.js"
   },
   "exports": {
+    "./bin": "./dist/cli.js",
     "./package.json": "./package.json"
   },
   "files": [

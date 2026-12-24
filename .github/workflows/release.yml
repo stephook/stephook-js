@@ -108,7 +108,7 @@ jobs:
             file="sbom-$(echo "${tag%@*}" | tr '/@' '--' | sed 's/^-//').cdx.json"
             # The CLI bundles dev dependencies into what it ships, so its SBOM lists them too.
             prod=--prod
-            [ "${tag%@*}" = stephook ] && prod=
+            [ "${tag%@*}" = @stephook/cli ] && prod=
             (cd "$dir" && pnpm --silent sbom --sbom-format cyclonedx $prod) > "$file"
             gh release upload "$tag" "$file" --clobber
           done

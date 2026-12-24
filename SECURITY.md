@@ -12,8 +12,9 @@ Include what you found, how to reproduce it and what an attacker could do with i
 
 ## Supported versions
 
-Fixes go into the latest release of each package (`@stephook/sdk`, `@stephook/protocol` and the
-`stephook` CLI). Packages are 0.x until 1.0, so upgrade to the latest to get a fix.
+Fixes go into the latest release of each package (`@stephook/sdk`, `@stephook/protocol` and
+`@stephook/cli`, which `stephook` runs). Packages are 0.x until 1.0, so upgrade to the latest to get
+a fix.
 
 ## How we keep the supply chain safe
 

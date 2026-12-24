@@ -127,7 +127,8 @@ part is experimental.
 | Package                                   | What it is                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
 | [`@stephook/sdk`](packages/sdk)           | Runs journeys on your page, serves briefs from your server, tests journeys. |
-| [`stephook`](packages/cli)                | The command line: set up, register markers, check them in CI.               |
+| [`@stephook/cli`](packages/cli)           | The command line: set up, register markers, check them in CI.               |
+| [`stephook`](packages/stephook)           | The short name of the CLI, so `npx stephook` works.                         |
 | [`@stephook/protocol`](packages/protocol) | The journey format: types, JSON Schema and validator.                       |
 
 The docs site is in [`apps/docs`](apps/docs).

@@ -1,4 +1,4 @@
-# stephook
+# @stephook/cli
 
 ## 0.3.2
 
