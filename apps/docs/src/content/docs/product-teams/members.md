@@ -73,7 +73,8 @@ The only admin can't leave until someone else is an admin.
 
 Your plan sets how many members an organization can have, counting invitations that are still
 open. The free plan allows one. When the organization is full, the page shows the limit in place of
-the invite form. Write to `hello@stephook.com` to raise it.
+the invite form. To raise it, write to `hello@stephook.com` with your organization ID. An admin finds
+the ID, with a button to copy it, further down the **Members** page.
 
 ## The organization's name
 
