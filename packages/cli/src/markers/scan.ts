@@ -154,6 +154,11 @@ const git = (cwd: string, args: string[]) =>
     );
   });
 
+/** Whether `dir` is in a git repository, whose files git can list. */
+export async function isInRepository(dir: string): Promise<boolean> {
+  return (await git(dir, ['rev-parse', '--show-toplevel'])) !== undefined;
+}
+
 function skipped(path: string): boolean {
   return path.split(/[\\/]/).some((part) => SKIPPED_DIRS.has(part)) || BINARY.test(path);
 }
@@ -188,8 +193,9 @@ async function readText(path: string): Promise<string | undefined> {
   const handle = await open(path, 'r').catch(() => undefined);
   if (!handle) return undefined;
   try {
-    const { size } = await handle.stat();
-    if (size > MAX_BYTES) return undefined;
+    const stats = await handle.stat();
+    // git lists a link to a folder, and a submodule, as one path: there is no text in either.
+    if (!stats.isFile() || stats.size > MAX_BYTES) return undefined;
     const buffer = await handle.readFile();
     if (buffer.subarray(0, 8000).includes(0)) return undefined;
     return buffer.toString('utf8');
