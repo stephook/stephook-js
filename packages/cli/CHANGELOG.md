@@ -1,5 +1,22 @@
 # @stephook/cli
 
+## 0.4.0
+
+### Minor Changes
+
+- [#158](https://github.com/stephook/stephook-js/pull/158) [`a460f9d`](https://github.com/stephook/stephook-js/commit/a460f9d44fe9901486d1f3a0a906af11e680b6a3) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Variables: a journey can fill in what the page already knows, such as the signed-in customer's phone number.
+
+  - Your code sets one with `stephook.setVariable('phone', user.phone)`, and forgets them all with `stephook.clearVariables()`. The value goes into the field. It is never stored, never in an event and never in an answer to an agent.
+  - A `fill` or `choose` step takes it with `variable: 'phone'`. The step is then not an argument, and a link's value for it is left out. With `override: true` a link or an agent may give another value.
+  - A new event, `variable`, says whether a step used its variable, and never the value.
+  - `stephook register` reports the names of the variables your code sets. `stephook check` fails when a live journey uses one your code doesn't set.
+  - An SDK or a CLI from before this release doesn't know the field: update them before a journey uses a variable.
+  - A run kept for the next page no longer holds the site's own message about a value it refused.
+
+### Patch Changes
+
+- [#156](https://github.com/stephook/stephook-js/pull/156) [`bc78ea5`](https://github.com/stephook/stephook-js/commit/bc78ea5a4e09be9114ce9bd60a968c38f4ba2917) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.6.1.
+
 ## 0.3.2
 
 ### Patch Changes

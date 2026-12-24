@@ -14,7 +14,7 @@ const publish = process.argv.includes('--publish');
 /** Only npm's own "not found" counts: with no network, nothing is published. */
 async function exists(name) {
   const { status } = await globalThis.fetch(
-    `https://registry.npmjs.org/${name.replace('/', '%2f')}`,
+    `https://registry.npmjs.org/${encodeURIComponent(name)}`,
   );
   if (status !== 200 && status !== 404) throw new Error(`npm answered ${status} for ${name}`);
   return status === 200;
