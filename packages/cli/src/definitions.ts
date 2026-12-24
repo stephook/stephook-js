@@ -127,7 +127,7 @@ export const DEFINITIONS = {
     summary: "Report the repository's marker keys to the linked site",
     usage: 'stephook register [--dry-run]',
     description:
-      'Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them.',
+      'Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.',
     options: {
       'dry-run': {
         type: 'boolean',
@@ -145,7 +145,7 @@ export const DEFINITIONS = {
     summary: 'Check the pulled journeys against the markers in your code',
     usage: 'stephook check [--file <path>] [--format text|json|sarif|prompt]',
     description:
-      'Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks. See the [rules](#check-rules) below.',
+      'Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks, or a variable it never sets. See the [rules](#check-rules) below.',
     options: {
       file: {
         type: 'string',
@@ -230,7 +230,7 @@ export const DEFINITIONS = {
     summary: 'Show what is set up, for you or an issue report',
     usage: 'stephook doctor [--url <site>]',
     description:
-      'Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, or a key other than the linked one. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.',
+      'Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, or a key other than the linked one. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.',
     options: {
       url: {
         type: 'string',

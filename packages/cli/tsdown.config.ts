@@ -7,7 +7,7 @@ export default defineConfig({
   platform: 'node',
   fixedExtension: false,
   dts: false,
-  // Nothing at run time but Node itself, so `npx stephook` installs one package.
+  // Nothing at run time but Node itself, so the CLI installs no other package.
   deps: { alwaysBundle: [/.*/] },
   outputOptions: { banner: '#!/usr/bin/env node' },
 });

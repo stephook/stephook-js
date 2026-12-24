@@ -41,6 +41,12 @@ export default tseslint.config(
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
   },
   {
+    files: ['apps/docs-theme/*.mjs'],
+    languageOptions: {
+      globals: { process: 'readonly', console: 'readonly', URL: 'readonly', fetch: 'readonly' },
+    },
+  },
+  {
     // A page's own script, in a browser.
     files: ['examples/html/app.js'],
     languageOptions: { globals: { document: 'readonly' } },

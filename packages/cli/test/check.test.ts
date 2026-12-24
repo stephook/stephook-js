@@ -117,6 +117,31 @@ describe('stephook check', () => {
     }
   });
 
+  describe('a journey that fills in a variable', () => {
+    const [first, ...rest] = JOURNEY.steps;
+    const journeys = [{ ...JOURNEY, steps: [{ ...first, variable: 'visitDay' }, ...rest] }];
+    const set = (name: string) => `${PAGE}<script>stephook.setVariable('${name}', day);</script>`;
+
+    it('passes when the source sets it, and fails when it no longer does', async () => {
+      const found = await project(set('visitDay'), bundle({ journeys }));
+      expect((await found.run('check')).code).toBe(0);
+      const gone = await (await project(PAGE, bundle({ journeys }))).run('check');
+      expect(gone.code).toBe(1);
+      expect(gone.out).toContain(
+        'The journey "book-visit", step "day", fills in the variable "visitDay", which the source doesn\'t set.',
+      );
+      expect(gone.out).toContain('  variable-missing');
+    });
+
+    it('only warns for a draft, and about a name no journey can use', async () => {
+      const h = await project(set('visit-day'), bundle({ journeys, draft: true, version: 0 }));
+      const result = await h.run('check');
+      expect(result.code).toBe(0);
+      expect(result.out).toContain('  draft-variable-missing');
+      expect(result.out).toContain('variable-name');
+    });
+  });
+
   it('reports invalid content with where it is', async () => {
     const h = await project(PAGE, bundle({ journeys: [{ ...JOURNEY, steps: [{ run: 'x' }] }] }));
     const result = await h.run('check', '--format', 'json');

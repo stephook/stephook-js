@@ -106,6 +106,8 @@ export interface ObserverContext extends JourneyContext {
 export interface PerformContext extends JourneyContext {
   /** Runs one synchronous action on the page, such as a click, so the observer knows who acted. */
   act(action: () => void): void;
+  /** A variable the page has set, or `undefined`. It goes into a field and nowhere else. */
+  variable(name: string): unknown;
   /** Says a caller is waiting for the journey's results. Returns a function that ends the call. */
   startCall(): () => void;
   /** Sets the values of a link that are still to fill, for the run to keep. `undefined` drops them. */

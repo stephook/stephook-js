@@ -1,4 +1,41 @@
-# stephook
+# @stephook/cli
+
+## 0.5.0
+
+### Minor Changes
+
+- [#161](https://github.com/stephook/stephook-js/pull/161) [`70e10e3`](https://github.com/stephook/stephook-js/commit/70e10e3fe906afdb847996659c9b336d87ee51b9) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The CLI is now the package `@stephook/cli`, next to `@stephook/sdk` and `@stephook/protocol`. Before this version it was published as `stephook`.
+
+  You don't have to change anything. The command is still `stephook`, and the `stephook` package stays: it runs `@stephook/cli` at the same version, so `npx stephook` and an installed `stephook` work as before.
+
+### Patch Changes
+
+- [#162](https://github.com/stephook/stephook-js/pull/162) [`cb6b7ef`](https://github.com/stephook/stephook-js/commit/cb6b7ef6c0800d6f8f0121f57a99eb80720688d4) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.7.0.
+
+## 0.4.0
+
+### Minor Changes
+
+- [#158](https://github.com/stephook/stephook-js/pull/158) [`a460f9d`](https://github.com/stephook/stephook-js/commit/a460f9d44fe9901486d1f3a0a906af11e680b6a3) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Variables: a journey can fill in what the page already knows, such as the signed-in customer's phone number.
+
+  - Your code sets one with `stephook.setVariable('phone', user.phone)`, and forgets them all with `stephook.clearVariables()`. The value goes into the field. It is never stored, never in an event and never in an answer to an agent.
+  - A `fill` or `choose` step takes it with `variable: 'phone'`. The step is then not an argument, and a link's value for it is left out. With `override: true` a link or an agent may give another value.
+  - A new event, `variable`, says whether a step used its variable, and never the value.
+  - `stephook register` reports the names of the variables your code sets. `stephook check` fails when a live journey uses one your code doesn't set.
+  - An SDK or a CLI from before this release doesn't know the field: update them before a journey uses a variable.
+  - A run kept for the next page no longer holds the site's own message about a value it refused.
+
+### Patch Changes
+
+- [#156](https://github.com/stephook/stephook-js/pull/156) [`bc78ea5`](https://github.com/stephook/stephook-js/commit/bc78ea5a4e09be9114ce9bd60a968c38f4ba2917) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.6.1.
+
+## 0.3.2
+
+### Patch Changes
+
+- [#145](https://github.com/stephook/stephook-js/pull/145) [`b0ed9ce`](https://github.com/stephook/stephook-js/commit/b0ed9ce182bc3af53c93e39b566614f77ff8e920) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The command reference says that `stephook doctor` makes no request to StepHook, only to your site with `--url`.
+
+- [#141](https://github.com/stephook/stephook-js/pull/141) [`4d7ea2b`](https://github.com/stephook/stephook-js/commit/4d7ea2b86e358d7b55738b7a14e2f9772d05a195) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.6.0.
 
 ## 0.3.1
 

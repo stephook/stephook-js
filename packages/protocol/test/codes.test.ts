@@ -71,6 +71,11 @@ const cases: [ReturnType<typeof validateJourney>, Found][] = [
     journey({ ...linked, intent: 'pay.order', steps: [first, { confirm: 'pay' }] }),
     ['sensitive_link', 'steps'],
   ],
+  [steps({ ...first, id: 'b', override: true }), ['invalid_variable', 'steps', 1, 'override']],
+  [
+    journey({ intent: 'pay.order', steps: [{ ...first, variable: 'zip', override: true }] }),
+    ['sensitive_override', 'steps', 0, 'override'],
+  ],
 ];
 
 describe('the code and place of a problem', () => {

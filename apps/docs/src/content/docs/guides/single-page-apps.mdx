@@ -35,6 +35,11 @@ while your route loads. See [Markers](/sdk/markers/).
 - **Don't keep an old route's elements visible** while the next one is shown. If two visible elements
   have a step's marker, the step uses neither.
 
+## When the customer changes and the page doesn't
+
+If you set [variables](/sdk/variables/), they stay across routes. Call `stephook.clearVariables()` when
+the customer signs out or changes account, or the next one's form could get the last one's details.
+
 ## When agents are offered the tool
 
 A journey offered over WebMCP is a tool that agents find on the page. It is there only where it can

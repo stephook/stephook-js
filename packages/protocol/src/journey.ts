@@ -119,7 +119,15 @@ export type StepKind = (typeof stepKinds)[number];
 type Only<Field extends string> = {
   [
     Other in Exclude<
-      StepKind | 'schema' | 'optional' | 'required' | 'level' | 'approved' | 'from',
+      | StepKind
+      | 'schema'
+      | 'optional'
+      | 'variable'
+      | 'override'
+      | 'required'
+      | 'level'
+      | 'approved'
+      | 'from',
       Field
     >
   ]?: never;
@@ -137,8 +145,28 @@ interface StepBase {
   maxGap?: number;
 }
 
+/** Where a `fill` or `choose` step takes its value from, when it is the page. */
+interface FromVariable {
+  /**
+   * The name of a variable the page sets, with `stephook.setVariable('phone', user.phone)`. The
+   * step takes its value, and is no longer an argument: agents aren't offered it, and a link's value
+   * for it is left out. Where the page has none, the user fills the field in. 1 to 64 letters and
+   * digits, starting with a lowercase letter.
+   *
+   * It is not an access control. A person can edit the field, so the site's server still checks what
+   * it is sent.
+   */
+  variable?: string;
+  /**
+   * With `variable`: a link or an agent may give another value, and theirs is then used. The step
+   * is an optional argument. Defaults to `false`.
+   */
+  override?: boolean;
+}
+
 export type FillStep<S = SchemaInput> = StepBase &
-  Only<'fill' | 'schema' | 'optional'> & {
+  FromVariable &
+  Only<'fill' | 'schema' | 'optional' | keyof FromVariable> & {
     /** Type a value into the marked field. The value is an argument of the journey. */
     fill: Locator;
     schema: S;
@@ -146,7 +174,8 @@ export type FillStep<S = SchemaInput> = StepBase &
   };
 
 export type ChooseStep<S = SchemaInput> = StepBase &
-  Only<'choose' | 'schema' | 'optional' | 'from'> & {
+  FromVariable &
+  Only<'choose' | 'schema' | 'optional' | 'from' | keyof FromVariable> & {
     /** Pick from the marked list, select or radio group. The pick is an argument. */
     choose: Locator;
     schema: S;

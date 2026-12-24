@@ -34,10 +34,14 @@ export const validationCodes = [
   'needs_action',
   /** The confirmation's level doesn't allow this. */
   'confirm_level',
+  /** The step can't take its value from a variable, or has `override` without one. */
+  'invalid_variable',
   /** Advice: nothing tells the run when an out-of-band approval arrived. */
   'no_approved_marker',
   /** Advice: a link fills in something that moves money or changes an account. */
   'sensitive_link',
+  /** Advice: a link or an agent may replace a value of the page in such a journey. */
+  'sensitive_override',
 ] as const;
 
 export type ValidationCode = (typeof validationCodes)[number] | BriefRule;

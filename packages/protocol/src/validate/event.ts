@@ -16,6 +16,7 @@ import {
   markerProblems,
   runEndReasons,
   transitionCauses,
+  variableOutcomes,
   type AnyEvent,
   type EventBatch,
 } from '../event';
@@ -223,6 +224,19 @@ const kinds = [
       ignored: names('Arguments no link may fill, such as a password.'),
       unknown: described(z.int().nonnegative(), 'How many names the journey does not have.'),
       via: described(label(64), 'What the link says sent it. Checked by nobody.').optional(),
+    },
+  ),
+  kind(
+    'variable',
+    'A call or a link came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands.',
+    {
+      journeyId,
+      runId: run.runId.optional(),
+      stepId,
+      outcome: described(
+        z.enum(variableOutcomes),
+        "What came of it: used, not_needed (the field had a value, or the caller gave one), not_set, invalid (the step can't take the value) or refused (by the site).",
+      ),
     },
   ),
   kind('unknown_journey', 'A link named a journey the site does not have.', {

@@ -175,6 +175,10 @@ export interface StepState {
   value?: string;
   /** A `fill`, `choose` or `read` the run may skip. */
   optional?: true;
+  /** The variable of the page a `fill` or `choose` takes its value from. */
+  variable?: string;
+  /** With `variable`: a link or an agent may give another value. */
+  override?: true;
   /** At a `choose` that takes its options' ids from a catalog: the catalog's id. */
   from?: string;
   /** A `confirm` the product team may turn off. Defaults to required. */
@@ -183,7 +187,7 @@ export interface StepState {
   level?: ConfirmLevel;
   /** At an out-of-band `confirm`: the marker that appears once the user approved elsewhere. */
   approved?: string;
-  /** What a `read` turns its text into. */
+  /** What a `read` turns its text into, or what a variable's value has to be. */
   schema?: JsonSchema;
   on?: Exits;
   /** At a `branch`: the first case, in list order, whose marker is visible. */
@@ -265,6 +269,11 @@ export function compileJourney(data: JourneyData, options: CompileOptions = {}):
       else own.url = pageOf(step)!;
       if (value !== undefined) own.value = value;
       if (step.optional) own.optional = true;
+      if (step.variable !== undefined) {
+        own.variable = step.variable;
+        if (step.override) own.override = true;
+        own.schema = step.schema;
+      }
       if (step.choose !== undefined && step.from !== undefined) own.from = step.from;
       if (step.confirm !== undefined) {
         if (step.required === false) own.required = false;

@@ -1,7 +1,0 @@
-extends: existence
-message: "This page is for product teams. Say 'action' or 'journey', not '%s'."
-level: error
-ignorecase: true
-tokens:
-  - tool
-  - tools

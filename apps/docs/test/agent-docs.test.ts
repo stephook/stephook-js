@@ -1,7 +1,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import { agentMarkdown } from '../src/lib/agent-markdown';
+import { agentMarkdown } from '@stephook/docs-theme/agent-markdown';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = (file: string) => `${root}dist/${file}`;

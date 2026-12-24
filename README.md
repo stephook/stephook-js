@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/docs/src/assets/logo-dark.svg" />
-  <img src="apps/docs/src/assets/logo-light.svg" alt="StepHook" width="240" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/docs-theme/assets/logo-dark.svg" />
+  <img src="apps/docs-theme/assets/logo-light.svg" alt="StepHook" width="240" />
 </picture>
 
 [![npm version](https://img.shields.io/npm/v/%40stephook%2Fsdk?label=%40stephook%2Fsdk)](https://www.npmjs.com/package/@stephook/sdk)
@@ -68,8 +68,8 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.6.0/dist/browser.global.js"
-  integrity="sha384-KE7x9AF5letLf421SfnIEnwfQIWWSCK7B4LrcQsBHVat9xh9PZrV5B+QIT0Q5RFa"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.7.0/dist/browser.global.js"
+  integrity="sha384-CM8G58t8ZCK048p700cAvoFMEFX+hTEThplYTYao89BxQjx8yGyqoCu8hwZVuq8i"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>
@@ -127,7 +127,8 @@ part is experimental.
 | Package                                   | What it is                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
 | [`@stephook/sdk`](packages/sdk)           | Runs journeys on your page, serves briefs from your server, tests journeys. |
-| [`stephook`](packages/cli)                | The command line: set up, register markers, check them in CI.               |
+| [`@stephook/cli`](packages/cli)           | The command line: set up, register markers, check them in CI.               |
+| [`stephook`](packages/stephook)           | The short name of the CLI, so `npx stephook` works.                         |
 | [`@stephook/protocol`](packages/protocol) | The journey format: types, JSON Schema and validator.                       |
 
 The docs site is in [`apps/docs`](apps/docs).

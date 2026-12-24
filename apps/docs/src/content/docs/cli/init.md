@@ -34,5 +34,8 @@ still need; a `✖` is broken and makes the command fail. It warns when a journe
 under the path your site serves briefs on, so a brief would hide it. It makes no network request
 and never prints a token, so its output is safe to paste into an issue.
 
+Run it from your site's folder. With no config file and no git repository there, it doesn't check your
+source for site keys, and says so.
+
 Pass your site's address to also check that its `robots.txt` lets agents read your briefs:
 `npx stephook doctor --url https://shop.example`. That reads only your site's `robots.txt`.

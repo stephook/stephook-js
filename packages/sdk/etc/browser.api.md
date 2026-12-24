@@ -92,6 +92,7 @@ export type RejectReason = 'bad_shape' |
 
 // @public (undocumented)
 export interface Stephook {
+    clearVariables(): void;
     identify(ids: {
         personId?: string;
         sessionId?: string;
@@ -102,6 +103,7 @@ export interface Stephook {
     // (undocumented)
     on(type: 'event', handler: (event: StephookEvent) => void): () => void;
     register(journey: JourneyData): () => void;
+    setVariable(name: string, value: string | number | null | undefined): void;
 }
 
 // @public

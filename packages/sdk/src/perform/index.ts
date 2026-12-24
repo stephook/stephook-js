@@ -16,7 +16,7 @@ export function createPerformer(limits: Limits = defaultLimits): Performer {
     async perform({ journey, ...request }, input) {
       let known = journeys.get(journey);
       if (known === undefined) {
-        const memory: Memory = { values: {} };
+        const memory: Memory = { values: {}, told: new Map() };
         known = {
           machine: compileJourney(journey),
           schema: collectArgs(journey),

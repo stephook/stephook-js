@@ -31,4 +31,4 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter stephook test credentials
+      - run: pnpm --filter @stephook/cli test credentials

@@ -6,6 +6,8 @@ import {
   markersOf,
   originOf,
   stepId,
+  variableNamePattern,
+  variablesOf,
   walkSteps,
   type DocumentPath,
   type JourneyData,
@@ -36,6 +38,18 @@ export const CHECKS = {
   'marker-unused': {
     level: 'warn',
     summary: 'A data-stephook-key in the source that no journey or catalog uses.',
+  },
+  'variable-missing': {
+    level: 'error',
+    summary: 'A live journey fills in a variable that the source does not set.',
+  },
+  'draft-variable-missing': {
+    level: 'warn',
+    summary: 'A draft or switched-off journey fills in a variable that the source does not set.',
+  },
+  'variable-name': {
+    level: 'warn',
+    summary: 'The source sets a variable with a name that no journey can use.',
   },
   'value-on-field': {
     level: 'warn',
@@ -208,6 +222,29 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
       message: `data-stephook-key="${found.key}" is in the source, but no journey or catalog uses it.`,
       key: found.key,
       ...(found.at[0] ? { place: found.at[0] } : {}),
+    });
+  }
+
+  const isSet = new Set(scan.variables.map(({ name }) => name));
+  for (const journey of bundle.journeys) {
+    for (const { name, step } of variablesOf(journey)) {
+      if (isSet.has(name)) continue;
+      findings.push({
+        check: isLive(bundle, journey) ? 'variable-missing' : 'draft-variable-missing',
+        journey: journey.id,
+        step,
+        message: `The journey "${journey.id}", step "${step}", fills in the variable "${name}", which the source doesn't set. The user has to type it.`,
+        fix: `Call stephook.setVariable('${name}', …) where the page knows the value, with the name written out in full so a text search finds it.`,
+      });
+    }
+  }
+  for (const { name, at } of scan.variables) {
+    if (variableNamePattern.test(name)) continue;
+    findings.push({
+      check: 'variable-name',
+      ...(at[0] ? { place: at[0] } : {}),
+      message: `The source sets the variable "${name}", which no journey can use. A name has 1 to 64 letters and digits and starts with a lowercase letter.`,
+      fix: 'Rename the variable, such as `customerName` or `phone`.',
     });
   }
 

@@ -7,7 +7,7 @@ import { findConfig, isSiteKey, loadProject } from '../config';
 import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
 import { MARK, paint } from '../ui';
-import { siteKeysInSource } from '../markers/scan';
+import { isInRepository, siteKeysInSource } from '../markers/scan';
 import { deadline, when } from '../unclaimed';
 import { asLocalBundle } from './dev';
 import { BUNDLE_FILE, PULL_DIR } from './pull';
@@ -70,13 +70,45 @@ export function robotsBlocks(robots: string, path: string): boolean {
   return best !== undefined && !best.allow;
 }
 
+/** Why the search of the source stopped, with a path from `root`, so no home folder is shown. */
+function scanFailure(error: unknown, root: string): string {
+  const { code, path } = error as NodeJS.ErrnoException;
+  if (!code) return (error as Error).message;
+  return path ? `${code} at ${relative(root, path) || '.'}` : code;
+}
+
+function robotsAddress(url: string): URL {
+  try {
+    const address = new URL('/robots.txt', url);
+    if (address.protocol === 'https:' || address.protocol === 'http:') return address;
+  } catch {
+    // Not an address: the error below says what one looks like.
+  }
+  throw new CliError('--url is the address of your site, such as https://shop.example.', 2);
+}
+
 /**
  * What is set up and what isn't, for a person or an issue report. Reads only. It makes no request
- * to StepHook; with `url`, it reads that site's robots.txt.
+ * to StepHook; with `url`, it reads that site's robots.txt. Each line is printed as soon as it is
+ * known, so a slow check never looks like a hang.
  */
 export async function doctor(ctx: Context, version: string, url?: string): Promise<number> {
-  const lines: [Status, string][] = [];
-  const add = (status: Status, text: string) => lines.push([status, text]);
+  const robotsUrl = url === undefined ? undefined : robotsAddress(url);
+
+  const p = paint(ctx);
+  const marks: Record<Status, string> = {
+    ok: p.green(MARK.ok),
+    warn: p.yellow(MARK.warn),
+    fail: p.red(MARK.fail),
+  };
+  // Backticks mark a command to run: shown in colour, and kept as they are without it.
+  const commands = (text: string) =>
+    ctx.color ? text.replace(/`([^`]+)`/g, (_, command: string) => p.cyan(command)) : text;
+  const count: Record<Status, number> = { ok: 0, warn: 0, fail: 0 };
+  const add = (status: Status, text: string) => {
+    count[status] += 1;
+    ctx.out(`${marks[status]} ${commands(text)}`);
+  };
 
   const major = Number(process.versions.node.split('.')[0]);
   add(major >= 22 ? 'ok' : 'fail', `Node ${process.versions.node}, stephook ${version}`);
@@ -115,7 +147,21 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
         () => undefined,
       )
     : undefined;
-  for (const { key, file: where, line } of await siteKeysInSource(root).catch(() => [])) {
+  let inSource: Awaited<ReturnType<typeof siteKeysInSource>> = [];
+  if (!configPath && !(await isInRepository(root))) {
+    // Nothing marks where a project starts or ends: in a home folder, a search would read all of it.
+    add(
+      'warn',
+      "Not in a project, so your source was not checked for site keys: run this from your site's folder",
+    );
+  } else {
+    try {
+      inSource = await siteKeysInSource(root);
+    } catch (error) {
+      add('warn', `Could not check your source for site keys: ${scanFailure(error, root)}`);
+    }
+  }
+  for (const { key, file: where, line } of inSource) {
     if (!isSiteKey(key)) {
       add(
         'warn',
@@ -186,14 +232,7 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
       : 'Playwright is not installed: needed only for tests with @stephook/sdk/testing',
   );
 
-  if (url !== undefined) {
-    let robotsUrl: URL;
-    try {
-      robotsUrl = new URL('/robots.txt', url);
-      if (robotsUrl.protocol !== 'https:' && robotsUrl.protocol !== 'http:') throw new Error();
-    } catch {
-      throw new CliError('--url is the address of your site, such as https://shop.example.', 2);
-    }
+  if (robotsUrl) {
     try {
       const response = await ctx.fetch(robotsUrl);
       if (response.status >= 400) {
@@ -211,18 +250,7 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     }
   }
 
-  const p = paint(ctx);
-  const marks: Record<Status, string> = {
-    ok: p.green(MARK.ok),
-    warn: p.yellow(MARK.warn),
-    fail: p.red(MARK.fail),
-  };
-  // Backticks mark a command to run: shown in colour, and kept as they are without it.
-  const commands = (text: string) =>
-    ctx.color ? text.replace(/`([^`]+)`/g, (_, command: string) => p.cyan(command)) : text;
-  for (const [status, text] of lines) ctx.out(`${marks[status]} ${commands(text)}`);
-  const failed = lines.filter(([status]) => status === 'fail').length;
-  const warned = lines.filter(([status]) => status === 'warn').length;
+  const { fail: failed, warn: warned } = count;
   ctx.out('');
   ctx.out(
     p.dim(

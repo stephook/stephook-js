@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { keysInText, scanMarkers } from '../src/markers/scan';
+import { keysInText, scanMarkers, variablesInText } from '../src/markers/scan';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
 const FIXTURES = new URL('./fixtures/frameworks/', import.meta.url).pathname;
@@ -84,6 +84,22 @@ describe('the marker search', () => {
     ).toEqual([]);
   });
 
+  it('finds the variables a page sets, by a name written out', () => {
+    const source = `
+      stephook.setVariable('customerName', user.fullName);
+      window.stephook?.setVariable("phone", user.phone);
+      stephook.setVariable(
+        \`usualGarage\`, id);
+      stephook.setVariable(name, value);
+      stephook.setVariable(\`extra\${n}\`, value);
+      rive.setVariable('colour', 'red');`;
+    expect(variablesInText(source)).toEqual([
+      { name: 'customerName', line: 2 },
+      { name: 'phone', line: 3 },
+      { name: 'usualGarage', line: 4 },
+    ]);
+  });
+
   it('respects .gitignore and skips dependencies and build output', async () => {
     const h = await harness(new FakeStepHook());
     const git = (...args: string[]) => execFileSync('git', args, { cwd: h.cwd, stdio: 'ignore' });
@@ -138,6 +154,41 @@ describe('stephook register', () => {
 
     const again = await h.run('register');
     expect(again.out).toContain(': 0 new, 10 unchanged');
+  });
+
+  it('reports the names of variables, never their values', async () => {
+    const api = withSite();
+    api.variables = ['fax'];
+    const h = await project(api);
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    await writeFile(
+      join(h.cwd, 'src/account.ts'),
+      "stephook.setVariable('phone', '+15550142');\nstephook.setVariable('Bad-Name', 1);\n",
+    );
+    const result = await h.run('register');
+    expect(result.code).toBe(0);
+    const put = api.requests.find(({ path }) => path.endsWith('/variables'))!;
+    expect(JSON.parse(put.body!)).toEqual({
+      variables: [{ name: 'phone', sources: ['src/account.ts'] }],
+    });
+    expect(result.out).toContain('Found 1 variable the page sets');
+    expect(result.out).toContain('Variables: 1 new, 0 unchanged, 1 gone');
+    expect(result.out).toContain('+ phone');
+
+    const dry = await h.run('register', '--dry-run');
+    expect(dry.out).toMatch(/phone +src\/account.ts/);
+  });
+
+  it('still reports the keys to a StepHook that keeps no variables', async () => {
+    const api = withSite();
+    api.variables = undefined;
+    const h = await project(api);
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    expect((await h.run('register')).out).not.toContain('ariable');
+    await writeFile(join(h.cwd, 'src/account.ts'), "stephook.setVariable('phone', 1);\n");
+    const result = await h.run('register');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("StepHook doesn't keep variables yet");
   });
 
   it('prints the keys and sends nothing with --dry-run, even signed out', async () => {

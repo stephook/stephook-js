@@ -686,6 +686,15 @@
             "optional": {
               "type": "boolean"
             },
+            "variable": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]{0,63}$",
+              "description": "The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out."
+            },
+            "override": {
+              "type": "boolean",
+              "description": "With variable: a link or an agent may give another value, and theirs is then used."
+            },
             "id": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]*$",
@@ -761,6 +770,15 @@
             },
             "optional": {
               "type": "boolean"
+            },
+            "variable": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]{0,63}$",
+              "description": "The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out."
+            },
+            "override": {
+              "type": "boolean",
+              "description": "With variable: a link or an agent may give another value, and theirs is then used."
             },
             "id": {
               "type": "string",

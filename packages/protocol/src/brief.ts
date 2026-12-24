@@ -1,4 +1,4 @@
-import { collectArgs } from './args';
+import { collectArgs, isFromSite } from './args';
 import type { Brief, Catalog } from './bundle';
 import type { JourneyData, JsonSchema } from './journey';
 import { pathText, type DocumentPath } from './path';
@@ -192,6 +192,13 @@ function catalogsOf(journey: JourneyData): Map<string, string> {
   return from;
 }
 
+/** The names of the fields only the page or the user fills in, as a reader of the brief sees them. */
+function siteFieldsOf(journey: JourneyData): string[] {
+  return [...walkSteps(journey.steps)]
+    .filter(isFromSite)
+    .map((step) => plain(step.schema?.title ?? stepId(step).replaceAll('-', ' ')).trim());
+}
+
 /** Whether the journey is offered by link, by its own `expose` or by the site's settings. */
 function byLink(journey: JourneyData, settings: Settings | undefined): boolean {
   if (settings && isStopped({ killed: { site: false, journeys: [] }, settings }, journey.id)) {
@@ -297,6 +304,9 @@ export function checkBrief(
       const shown = [schema.description ?? schema.title ?? '', rulesOf(schema)].join(' ');
       words(at, shown, `What the journey "${id}" says of "${name}"`);
     }
+    for (const name of siteFieldsOf(journey)) {
+      words(at, name, `What the journey "${id}" calls the field "${name}"`);
+    }
   });
   return errors;
 }
@@ -351,6 +361,10 @@ export function renderBrief(
       );
     }
     if (fields.length > 0) lines.push(...table(fields), '');
+    const known = siteFieldsOf(journey);
+    if (known.length > 0) {
+      lines.push(`Filled in on the page by the site or the customer: ${known.join(', ')}.`, '');
+    }
     if (listed.length < Object.keys(args.properties).length) {
       lines.push('The page also asks for details that are never part of a link.', '');
     }

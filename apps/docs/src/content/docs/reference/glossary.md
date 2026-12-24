@@ -88,5 +88,8 @@ request. See [working offline](/guides/offline/).
 **Tool.** A journey offered to agents through WebMCP. Its name and description are the words an
 agent reads about it, and your product team can change them without a release.
 
+**Variable.** A value your page knows about its customer, such as a phone number, that a journey can
+fill a field with. Your code sets it; StepHook never receives it. See [variables](/sdk/variables/).
+
 **WebMCP.** A proposed browser standard that lets a page offer tools to agents in the browser. The
 SDK supports it through the WebMCP adapter, which is experimental.
