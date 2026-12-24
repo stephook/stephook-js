@@ -96,6 +96,38 @@ public ID, the one your developers put in `data-stephook-value`.
 The **argument name** is the name an agent gives the value under. Leave it empty to use the
 element's key.
 
+### Let your site fill a field in
+
+Your site may already know a value, such as the signed-in customer's phone number. Then nobody has
+to ask for it, and it doesn't travel in a link. Your developers set it as a
+[variable](/sdk/variables/), and you pick it here.
+
+1. On a **Fill in** or **Choose from** step, set **Where does it come from?** to **Your site, from a
+   variable**.
+2. Under **Variable**, pick a name your developers registered, such as `phone`. You can also type one
+   they haven't set yet: saving adds it to [Elements](/product-teams/elements/#variables), where you
+   copy the line of code to send them.
+
+StepHook knows only the variable's name. The value stays on your page.
+
+**If your site has no value, the customer fills the field in.** A value in a link is left out then
+too. The same happens when the value breaks one of the step's limits.
+
+Tick **Let the link change this** when the customer may want something else this time, such as
+delivery to the office. The link's or the agent's value is then used, and your site's when there is
+none. Leave it off for everything else. Anyone can write a link, and your page would show it among
+the customer's real details. **Check** warns when it is ticked in a journey that pays, or that
+changes or cancels an account.
+
+The customer can still edit the field on the page. A value that must be right, such as an account
+number, is for your server to check.
+
+Fields are filled in order, and a link waits at one that is empty. Put the steps that use a variable
+last where the page allows it.
+
+If the editor says your site runs an SDK that doesn't know variables, ask a developer to update it
+before you publish. Until then links can still set the field.
+
 ## Catalogs
 
 A link to a journey can name the exact thing to pick, such as one service, only when that step
