@@ -1,6 +1,6 @@
 {
   "name": "stephook",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "The short name of the StepHook command line: `npx stephook` runs @stephook/cli.",
   "license": "Apache-2.0",
   "repository": {

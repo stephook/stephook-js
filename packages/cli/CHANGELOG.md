@@ -1,5 +1,30 @@
 # @stephook/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- [#171](https://github.com/stephook/stephook-js/pull/171) [`7f8267e`](https://github.com/stephook/stephook-js/commit/7f8267ed00e603a5456a0d0d49f3675ca56ebb74) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Try StepHook with no account.
+
+  - `stephook drafts` saves, reads and removes draft journeys and catalogs. With no site linked they are kept on your machine, in your home folder, never in your repository.
+  - `stephook try` runs a journey on your page on localhost, and says which step stopped it and what to do next.
+  - `stephook guide` and `stephook context` give a coding agent the steps, the journey format and the marker rules.
+  - `stephook link` uploads your drafts and your marker keys to the site, switched off, and stops before it changes anything if the site has something else under the same id.
+  - `stephook sites` lists your sites or adds one.
+  - Every command that a coding agent uses takes `--json`.
+  - Every tool of `stephook mcp` now runs one command and gives the same answer. New tools: `try`, `drafts` and `read_draft`.
+  - `stephook pull` keeps its copy in your home folder instead of `.stephook/bundle.json`. An old copy is still read. `--out <file>` writes it somewhere else.
+
+### Patch Changes
+
+- [#168](https://github.com/stephook/stephook-js/pull/168) [`cda3f90`](https://github.com/stephook/stephook-js/commit/cda3f901595eec3f97ce2e1af5ad9707b29a557a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook doctor --url` now reads the site's `Content-Security-Policy` and warns when `connect-src` (or `default-src`, when there is no `connect-src`) leaves out `https://cdn.stephook.com` or `https://e.stephook.com`, naming what is missing and what that stops.
+
+- [#168](https://github.com/stephook/stephook-js/pull/168) [`0c8b7ef`](https://github.com/stephook/stephook-js/commit/0c8b7ef6344dd3b9893b28023adc9eb9f837d32a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook doctor --json` prints the checks as a JSON array of `{ "status", "message" }` objects, for scripts and issue reports.
+
+- [#168](https://github.com/stephook/stephook-js/pull/168) [`13b6dec`](https://github.com/stephook/stephook-js/commit/13b6decb16b534ff61993b23aa8477cd68abf3b4) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` recognises React Router 7 projects by `@react-router/dev` and prints its brief route, `app/routes/steps.$slug.ts`.
+
+- [#169](https://github.com/stephook/stephook-js/pull/169) [`fd4fd62`](https://github.com/stephook/stephook-js/commit/fd4fd6250de14856afc05c8016085f9ee8888b96) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.7.1.
+
 ## 0.5.1
 
 ### Patch Changes
