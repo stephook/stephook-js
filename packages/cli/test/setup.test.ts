@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { chmod, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -117,17 +118,12 @@ describe('stephook.config.ts', () => {
         expect(result.stderr, `${JSON.stringify(pkg)} ${file}`).not.toMatch(/warning/i);
       }
       // A reader that has gone, as `head` goes once it has its lines, is no failure.
-      const piped = spawnSync(
-        'sh',
-        [
-          '-c',
-          '{ "$0" "$1" --help; echo "code $?" >&2; } | true',
-          process.execPath,
-          join(out, 'cli.js'),
-        ],
-        { encoding: 'utf8' },
-      );
-      expect(piped.stderr).toBe('code 0\n');
+      const piped = spawn(process.execPath, [join(out, 'cli.js'), '--help']);
+      piped.stdout.destroy();
+      let stderr = '';
+      piped.stderr.setEncoding('utf8').on('data', (text: string) => (stderr += text));
+      const [code] = await once(piped, 'close');
+      expect({ code, stderr }).toEqual({ code: 0, stderr: '' });
     },
   );
 });
