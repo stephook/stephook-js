@@ -1,5 +1,5 @@
 /** Checks a call's arguments before anything on the page is touched. The site checks them again. */
-import { isSecret, type ArgsSchema, type JsonSchema } from '@stephook/protocol';
+import { fitsPattern, isSecret, type ArgsSchema, type JsonSchema } from '@stephook/protocol';
 import type { CallError } from './result';
 
 const wrong = (argument: string, message: string): CallError => ({
@@ -30,7 +30,7 @@ export function problem(value: unknown, schema: JsonSchema): string | undefined 
   if (pattern !== undefined && text.length > PATTERN_INPUT_MAX) {
     return `must have at most ${PATTERN_INPUT_MAX} characters`;
   }
-  if (pattern !== undefined && !new RegExp(pattern, 'u').test(text)) {
+  if (pattern !== undefined && !fitsPattern(text, pattern)) {
     return `must match the pattern ${pattern}`;
   }
   if (text.length < minLength) return `must have at least ${minLength} characters`;

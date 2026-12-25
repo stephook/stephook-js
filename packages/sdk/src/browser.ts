@@ -35,7 +35,7 @@ export const stephook = createStephook({
     return (await import('./perform')).performer;
   },
   hasPage: () => typeof document !== 'undefined',
-  recognize: async () => (await import('./agent')).createRecognizer(),
+  recognize: async (isActing) => (await import('./agent')).createRecognizer(isActing),
 });
 
 export type * from './index';

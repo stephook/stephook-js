@@ -22,6 +22,30 @@ describe('validateJourney', () => {
     expect(errorsOf(journey({ steps }))).toEqual([]);
   });
 
+  it('warns of a pattern that is no regular expression', () => {
+    const steps = [{ fill: 'phone', schema: { type: 'string', pattern: '^\\d{3}\\-\\d{4}$' } }];
+    const result = validateJourney(journey({ steps }));
+    expect(result.ok && result.warnings).toMatchObject([
+      { code: 'invalid_schema', path: '$.steps[0].schema.pattern' },
+    ]);
+  });
+
+  it('says how to write a start page and a variable', () => {
+    expect(errorsOf(journey({ start: 'book' }))).toEqual([
+      {
+        path: '$.start',
+        message: "Use the page's path, such as `/book/details`, with no query or fragment.",
+      },
+    ]);
+    const steps = [{ fill: 'phone', schema: { type: 'string' }, variable: 'phone_number' }];
+    expect(errorsOf(journey({ steps }))).toEqual([
+      {
+        path: '$.steps[0].variable',
+        message: 'Use up to 64 letters and digits, starting with a lowercase letter.',
+      },
+    ]);
+  });
+
   it.each(demos)('accepts $id', (demo) => {
     expect(errorsOf(demo)).toEqual([]);
   });

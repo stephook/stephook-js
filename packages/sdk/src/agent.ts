@@ -60,9 +60,10 @@ const MACHINE_GAP = 20;
  * Tells agents from people with cooperative signals only: what the browser says about itself, and
  * how input arrives. It reads and counts, never traps, blocks or changes the page, and never keeps
  * what was typed. Behaviour only counts in pairs, because keyboard and screen-reader users, and
- * autofill, each trip one of them.
+ * autofill, each trip one of them. What the SDK does itself while `isActing`, such as filling in a
+ * link's values, says nothing about the visitor.
  */
-export function createRecognizer(): Recognizer {
+export function createRecognizer(isActing: () => boolean = () => false): Recognizer {
   const fired = new Set<AgentSignal>();
   const listeners = new Set<() => void>();
   const { userAgent } = navigator;
@@ -97,6 +98,7 @@ export function createRecognizer(): Recognizer {
     addEventListener(
       type,
       (event) => {
+        if (isActing()) return;
         if (!event.isTrusted) note('untrusted_events');
         handle(event);
       },
@@ -111,7 +113,8 @@ export function createRecognizer(): Recognizer {
   });
   watch('keydown', (event) => {
     if (event.target) typed.add(event.target);
-    if ((event as KeyboardEvent).key.length !== 1) return;
+    // The browser's autofill sends a `keydown` with no key.
+    if ((event as KeyboardEvent).key?.length !== 1) return;
     const at = event.timeStamp;
     if (lastKey) gaps.push(at - lastKey);
     lastKey = at;

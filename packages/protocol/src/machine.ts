@@ -10,6 +10,7 @@ import type {
   StepData,
   StepKind,
 } from './journey';
+import { fitsPattern } from './rules';
 import { kindsOf, locatorOf, pageOf, stepId, walkSteps } from './walk';
 
 /** The name and version of the machine format. A change that breaks readers bumps the version. */
@@ -375,7 +376,7 @@ export function coerceRead(raw: unknown, schema?: JsonSchema): ReadResult {
     value = text.toLowerCase() === 'true';
   } else if (type !== 'string') {
     return { ok: false };
-  } else if (schema?.pattern !== undefined && !new RegExp(schema.pattern, 'u').test(text)) {
+  } else if (schema?.pattern !== undefined && !fitsPattern(text, schema.pattern)) {
     return { ok: false };
   }
   if (schema?.enum !== undefined && !schema.enum.includes(value)) return { ok: false };

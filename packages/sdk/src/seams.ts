@@ -181,7 +181,8 @@ export interface Parts {
   hasPage?: () => boolean;
   /**
    * Tells agents from people, for events and targeting. Made in `init`, and may load as its own
-   * chunk. Until it is there, and without it, events say nothing about the visitor.
+   * chunk. Until it is there, and without it, events say nothing about the visitor. `isActing` says
+   * whether the SDK is the one doing something on the page right now.
    */
-  recognize?: () => Recognizer | Promise<Recognizer>;
+  recognize?: (isActing: () => boolean) => Recognizer | Promise<Recognizer>;
 }

@@ -27,6 +27,13 @@ function openBrowser(url: string) {
   }
 }
 
+// A reader such as `head` closes the pipe once it has enough. That is no failure of the command.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EPIPE' && error.code !== 'ERR_STREAM_DESTROYED') throw error;
+  });
+}
+
 const env = process.env;
 // A person can answer only at a real terminal: not in CI, not when piped, not in a dumb terminal.
 const interactive =

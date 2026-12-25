@@ -418,6 +418,16 @@ describe('openJourneyLink', { timeout: 30_000 }, () => {
     expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
   });
 
+  it('hears all of a page that loads, however much the page before had said', async () => {
+    const page = await open('/other');
+    await page.evaluate(() => {
+      const w = window as unknown as { __stephookTest?: { events: unknown[] } };
+      (w.__stephookTest ??= { events: [] }).events.push(...Array(20).fill({ type: 'sdk_error' }));
+    });
+    const opened = await openJourneyLink(page, link, { timeout: 5000 });
+    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
+  });
+
   it('fails with the field when the form was not filled as expected', async () => {
     const page = await open('/other');
     await expect(openJourneyLink(page, link, { fields: { day: '2027-04-01' } })).rejects.toThrow(

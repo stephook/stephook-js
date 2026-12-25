@@ -365,6 +365,9 @@ export interface FinalState {
 export function findBriefCommands(text: string): string[];
 
 // @public
+export function fitsPattern(text: string, pattern: string): boolean;
+
+// @public
 export interface Flags {
     killed: boolean;
     version: number;

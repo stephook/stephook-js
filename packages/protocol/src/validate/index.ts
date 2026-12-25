@@ -96,6 +96,10 @@ function explain(issue: z.core.$ZodIssue, root: unknown, base: DocumentPath): Va
     return say('Use up to 64 letters, numbers and underscores, starting with a letter.');
   }
   if (field === 'marker' && issue.code === 'invalid_format') return say(BAD_KEY, 'invalid_marker');
+  if (inJourney && field === 'start') return say(BAD_PAGE);
+  if (field === 'variable') {
+    return say('Use up to 64 letters and digits, starting with a lowercase letter.');
+  }
   if (issue.code === 'invalid_format') {
     return say(
       inJourney && field === 'id'
@@ -125,6 +129,8 @@ function removed(atJourney: boolean, key: string, value: unknown): string | unde
   return undefined;
 }
 
+const BAD_PAGE = "Use the page's path, such as `/book/details`, with no query or fragment.";
+
 const BAD_KEY =
   'Use the value of a `data-stephook-key` attribute: 1 to 64 lowercase letters, digits and hyphens.';
 
@@ -145,11 +151,7 @@ function locatorProblem(locator: unknown, kind: StepKind, base: DocumentPath): V
     const { url } = locator;
     return typeof url === 'string' && PAGE.test(url) && url.length <= 2048
       ? []
-      : bad(
-          ['url'],
-          "Use the page's path, such as `/book/details`, with no query or fragment.",
-          'invalid_value',
-        );
+      : bad(['url'], BAD_PAGE, 'invalid_value');
   }
   const unknown = Object.keys(locator).filter((field) => field !== 'key' && field !== 'value');
   if (unknown.length > 0) {

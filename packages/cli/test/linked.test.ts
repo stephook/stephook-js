@@ -213,6 +213,42 @@ describe('stephook link', () => {
     );
   });
 
+  it('leaves a commented-out key alone', async () => {
+    const h = await harness(withSite());
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    const path = join(h.cwd, 'stephook.config.ts');
+    await writeFile(
+      path,
+      "export default {\n  // siteKey: 'us1_old',\n  siteKey: 'us1_now',\n};\n",
+    );
+    expect((await h.run('link', '--yes')).code).toBe(0);
+    expect(await readFile(path, 'utf8')).toBe(
+      "export default {\n  // siteKey: 'us1_old',\n  siteKey: 'us1_abc',\n};\n",
+    );
+    await writeFile(path, "export default {\n  /* siteKey: 'us1_old', */\n};\n");
+    expect((await h.run('link', '--yes')).code).toBe(0);
+    expect(await readFile(path, 'utf8')).toBe(
+      "export default {\n  siteKey: 'us1_abc',\n  /* siteKey: 'us1_old', */\n};\n",
+    );
+  });
+
+  it('says it could not reach StepHook when the connection drops during the answer', async () => {
+    const h = await harness(withSite());
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    h.ctx.fetch = async () =>
+      new Response(new ReadableStream({ start: (body) => body.error(new Error('terminated')) }));
+    const result = await h.run('whoami');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`Could not reach ${ORIGIN}: terminated`);
+  });
+
+  it('knows no command by the name of something every object has', async () => {
+    const h = await harness(withSite());
+    const result = await h.run('constructor');
+    expect(result.code).toBe(2);
+    expect(result.err).toContain('constructor');
+  });
+
   it('adds the key to a config file without one', async () => {
     const h = await harness(withSite());
     h.credentials.tokens.set(ORIGIN, 'shu_user');

@@ -700,7 +700,7 @@ export function createStephook(parts: Parts): Stephook {
         if (parts.recognize) {
           const { recognize } = parts;
           recognized = Promise.resolve()
-            .then(recognize)
+            .then(() => recognize(() => actor !== undefined))
             .then((made) => {
               recognizer = made;
               // A visitor taken for someone else is offered what the rules give them now.

@@ -235,6 +235,8 @@ describe('coerceRead', () => {
     ['TRUE', { type: 'boolean' }, true],
     ['false', { type: 'boolean' }, false],
     ['AB-123', { type: 'string', pattern: '^[A-Z]{2}-\\d+$' }, 'AB-123'],
+    // No regular expression with the `u` flag: it rules nothing out.
+    ['555-0100', { type: 'string', pattern: '^\\d{3}\\-\\d{4}$' }, '555-0100'],
     ['gold', { type: 'string', enum: ['silver', 'gold'] }, 'gold'],
     ['2', { type: 'integer', enum: [1, 2] }, 2],
   ])('reads %j as %j', (raw, schema, value) => {

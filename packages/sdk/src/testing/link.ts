@@ -44,15 +44,17 @@ export async function openJourneyLink(
 ): Promise<LinkRun> {
   const timeout = options.timeout ?? 15_000;
   await page.addInitScript(listen, []);
-  // A link opened on the page that is already there is read without a page load.
+  // A link opened on the page that is already there is read without a page load, so what was heard
+  // before it doesn't count. A page that loads starts with nothing heard.
   const held = () =>
-    page.evaluate(
-      () =>
+    page.evaluate(() => ({
+      load: performance.timeOrigin,
+      count:
         (window as unknown as { __stephookTest?: { events: unknown[] } }).__stephookTest?.events
           .length ?? 0,
-    );
+    }));
   await page.evaluate(listen, []).catch(() => undefined);
-  const from = await held().catch(() => 0);
+  const before = await held().catch(() => undefined);
   await page.goto(url);
   await attach(page, timeout);
   const settled = (events: HeardEvent[]) =>
@@ -61,11 +63,11 @@ export async function openJourneyLink(
     );
   const read = () =>
     page.evaluate(
-      (start) =>
+      (earlier) =>
         (
           window as unknown as { __stephookTest: { events: HeardEvent[] } }
-        ).__stephookTest.events.slice(start),
-      from,
+        ).__stephookTest.events.slice(earlier?.load === performance.timeOrigin ? earlier.count : 0),
+      before,
     );
   const deadline = Date.now() + timeout;
   let events = await read();

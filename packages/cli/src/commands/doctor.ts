@@ -31,6 +31,14 @@ async function versionOf(root: string, name: string): Promise<string | undefined
   }
 }
 
+/** Whether a rule's pattern matches a path from its start: `*` is any text, a last `$` the end. */
+function matchesRule(pattern: string, path: string): boolean {
+  const ends = pattern.endsWith('$');
+  const parts = (ends ? pattern.slice(0, -1) : pattern).split('*');
+  const source = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+  return new RegExp(`^${source}${ends ? '$' : ''}`).test(path);
+}
+
 /**
  * Whether robots.txt keeps every crawler out of `path`: the rules of the `*` group, where the longest
  * matching rule wins and `Allow` wins a tie, as RFC 9309 has it.
@@ -38,7 +46,7 @@ async function versionOf(root: string, name: string): Promise<string | undefined
 export function robotsBlocks(robots: string, path: string): boolean {
   let inStar = false;
   let lastWasAgent = false;
-  const rules: { allow: boolean; prefix: string }[] = [];
+  const rules: { allow: boolean; pattern: string }[] = [];
   for (const raw of robots.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, '').trim();
     const match = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line);
@@ -53,20 +61,26 @@ export function robotsBlocks(robots: string, path: string): boolean {
     }
     lastWasAgent = false;
     if (!inStar || (field !== 'allow' && field !== 'disallow') || value === '') continue;
-    rules.push({ allow: field === 'allow', prefix: value.replace(/\*$/, '').replace(/\$$/, '') });
+    rules.push({ allow: field === 'allow', pattern: value });
   }
-  let best: { allow: boolean; prefix: string } | undefined;
+  let best: { allow: boolean; pattern: string } | undefined;
   for (const rule of rules) {
-    if (!path.startsWith(rule.prefix)) continue;
+    if (!matchesRule(rule.pattern, path)) continue;
     if (
       !best ||
-      rule.prefix.length > best.prefix.length ||
-      (rule.prefix.length === best.prefix.length && rule.allow)
+      rule.pattern.length > best.pattern.length ||
+      (rule.pattern.length === best.pattern.length && rule.allow)
     ) {
       best = rule;
     }
   }
   return best !== undefined && !best.allow;
+}
+
+/** Whether the CLI runs on this version of Node: 22.18 and later, as `engines` in package.json has it. */
+export function supportsNode(version: string): boolean {
+  const [major = 0, minor = 0] = version.split('.').map(Number);
+  return major > 22 || (major === 22 && minor >= 18);
 }
 
 /** Why the search of the source stopped, with a path from `root`, so no home folder is shown. */
@@ -109,8 +123,11 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     ctx.out(`${marks[status]} ${commands(text)}`);
   };
 
-  const major = Number(process.versions.node.split('.')[0]);
-  add(major >= 22 ? 'ok' : 'fail', `Node ${process.versions.node}, stephook ${version}`);
+  const isSupported = supportsNode(process.versions.node);
+  add(
+    isSupported ? 'ok' : 'fail',
+    `Node ${process.versions.node}, stephook ${version}${isSupported ? '' : ': needs Node 22.18 or later'}`,
+  );
 
   const sdk = await versionOf(ctx.cwd, '@stephook/sdk');
   add(
@@ -227,7 +244,7 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
       const response = await ctx.fetch(robotsUrl);
       if (response.status >= 400) {
         add('ok', `${robotsUrl.host} has no robots.txt, so nothing blocks ${prefix}`);
-      } else if (robotsBlocks(await response.text(), `${prefix}/`)) {
+      } else if (robotsBlocks(await response.text(), `${prefix}/a-brief`)) {
         add(
           'warn',
           `${robotsUrl.host}'s robots.txt blocks ${prefix}, so agents that follow it won't read your briefs`,

@@ -101,6 +101,18 @@ describe('a person', () => {
     expect(await read(tab)).toEqual({ agent: 'human', signals: ['instant_fill'] });
     await tab.context().close();
   });
+
+  it('whose browser fills a field with a keydown that has no key breaks nothing', async () => {
+    const tab = await open();
+    const errors: Error[] = [];
+    tab.on('pageerror', (error) => errors.push(error));
+    await tab.evaluate(() =>
+      document.querySelector('#zip')!.dispatchEvent(new Event('keydown', { bubbles: true })),
+    );
+    expect((await read(tab)).agent).toBe('human');
+    expect(errors).toEqual([]);
+    await tab.context().close();
+  });
 });
 
 describe('an agent', () => {

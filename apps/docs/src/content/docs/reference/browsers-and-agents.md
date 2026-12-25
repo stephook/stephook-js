@@ -147,7 +147,8 @@ never changes the page, and it keeps no value anyone typed: it only notes that a
 The last four count only in pairs. One alone is common in people's own sessions: a keyboard or
 screen-reader user, the browser's autofill, dictation, or a script of the site's own each trips one
 of them. A click from the keyboard or from assistive technology never counts as a click without a
-pointer.
+pointer. What the SDK fills in or presses itself, such as the values of a link, is no signal: a person
+who opens a link stays `human`.
 
 `run_ended` lists the signals that had fired in the visit by then, in `agentSignals`, so the
 classes can be checked against real sessions.

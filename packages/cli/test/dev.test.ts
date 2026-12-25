@@ -122,6 +122,28 @@ describe('stephook dev', () => {
     await running;
   });
 
+  it('answers a request whose path is no address, and says why it can not listen', async () => {
+    const h = await harness(new FakeStepHook());
+    const file = join(h.cwd, 'bundle.json');
+    await writeFile(file, JSON.stringify(DRAFT));
+    const server = await startDevServer({ file, port: 0 });
+    try {
+      const { request } = await import('node:http');
+      const { port } = new URL(server.url);
+      const status = await new Promise<number | undefined>((resolve, reject) => {
+        request({ host: 'localhost', port, path: '//' }, (response) =>
+          resolve(response.resume().statusCode),
+        )
+          .on('error', reject)
+          .end();
+      });
+      expect(status).toBe(404);
+      await expect(startDevServer({ file, port: Number(port) })).rejects.toThrow(/is in use/);
+    } finally {
+      await server.close();
+    }
+  });
+
   it('says to pull first, and refuses a bad port', async () => {
     const h = await harness(new FakeStepHook());
     expect((await h.run('dev')).err).toContain('stephook pull');

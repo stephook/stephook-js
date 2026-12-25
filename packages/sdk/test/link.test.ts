@@ -78,6 +78,10 @@ describe('the page a journey names', () => {
     ['/book', '/#/book?day=1', true],
     ['/', '/#/', true],
     ['/', '/#/account', false],
+    // The address bar escapes what a journey may write as it is.
+    ['/réservation', '/réservation', true],
+    ['/r%C3%A9servation', '/réservation', true],
+    ['/réservation/*', '/#/réservation/12', true],
     // A site whose router lives on one page puts the root route there by itself.
     ['/shop', '/shop#/', true],
     ['/shop', '/shop#/basket', false],

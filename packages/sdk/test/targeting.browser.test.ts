@@ -23,6 +23,22 @@ const quote = {
   steps: [{ fill: 'zip', schema: { type: 'string' } }, { click: 'go' }],
 };
 
+/** Offered by link, to everyone but likely agents. */
+const visitJourney = {
+  id: 'book-visit',
+  intent: 'create.appointment',
+  title: 'Book a visit',
+  tool: { name: 'book_visit', description: 'Book a visit.' },
+  expose: ['url'],
+  start: '/',
+  goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
+  steps: [
+    { fill: 'day', schema: { type: 'string' } },
+    { fill: 'name', schema: { type: 'string' } },
+    { confirm: 'book' },
+  ],
+};
+
 const pulled = {
   site: SITE,
   environment: 'production',
@@ -30,12 +46,15 @@ const pulled = {
   configHash: 'ab'.repeat(32),
   draft: true,
   killed: { site: false, journeys: [] },
-  journeys: [quote],
+  journeys: [quote, visitJourney],
   catalogs: [],
   briefs: [],
   settings: {
     journeys: {
       'get-quote': {
+        targeting: [{ id: 'no-unknown-agents', agent: 'likely_agent', enabled: false }],
+      },
+      'book-visit': {
         targeting: [{ id: 'no-unknown-agents', agent: 'likely_agent', enabled: false }],
       },
     },
@@ -47,6 +66,11 @@ const html = (script: string) => `<!doctype html>
   this.insertAdjacentHTML('afterend', '<p data-stephook-key=price>$40</p>')">
   <label>ZIP <input data-stephook-key="zip"></label>
   <button data-stephook-key="go">Go</button>
+</form>
+<form data-stephook-key="visit-form" onsubmit="event.preventDefault()">
+  <label>Day <input data-stephook-key="day"></label>
+  <label>Name <input data-stephook-key="name"></label>
+  <button data-stephook-key="book">Book</button>
 </form>
 <script>window.heard = [];</script>
 <script>${script}</script>`;
@@ -90,7 +114,7 @@ interface Heard {
 }
 
 /** A visit, by a browser that says it is automated or by one that looks like a person's. */
-async function visit(automated: boolean) {
+async function visit(automated: boolean, hash = '') {
   const context = await browser.newContext({
     userAgent:
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36',
@@ -107,7 +131,7 @@ async function visit(automated: boolean) {
   );
   await serveLocalBundle(page, { file });
   await page.route('https://cdn.stephook.com/**', (route) => route.abort());
-  await page.goto(`${ORIGIN}/`);
+  await page.goto(`${ORIGIN}/${hash}`);
   const heard = () => page.evaluate(() => (window as never as { heard: Heard[] }).heard);
   return { page, heard };
 }
@@ -125,6 +149,17 @@ describe('a rule that switches a journey off for likely agents', { timeout: 20_0
     await expect
       .poll(async () => (await heard()).filter(({ type }) => type === 'run_ended'))
       .toMatchObject([{ agent: 'human' }]);
+    await page.context().close();
+  });
+
+  it('fills in the whole link a person opens: what the SDK types is not taken for an agent', async () => {
+    const link = '#sh.journey=book-visit&sh.day=2027-03-01&sh.name=Ada';
+    const { page, heard } = await visit(false, link);
+    await expect
+      .poll(async () => (await heard()).filter(({ type }) => type === 'link_performed'))
+      .toMatchObject([{ status: 'waiting_for_confirmation', agent: 'human' }]);
+    expect(await page.getByLabel('Day').inputValue()).toBe('2027-03-01');
+    expect(await page.getByLabel('Name').inputValue()).toBe('Ada');
     await page.context().close();
   });
 
