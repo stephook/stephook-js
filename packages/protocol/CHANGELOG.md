@@ -1,5 +1,11 @@
 # @stephook/protocol
 
+## 0.8.0
+
+### Minor Changes
+
+- [#171](https://github.com/stephook/stephook-js/pull/171) [`7f8267e`](https://github.com/stephook/stephook-js/commit/7f8267ed00e603a5456a0d0d49f3675ca56ebb74) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Two new entry points: `@stephook/protocol/local` says where a project's drafts are kept on a machine, and `@stephook/protocol/sentences` writes a journey's steps as plain sentences.
+
 ## 0.7.1
 
 ### Patch Changes

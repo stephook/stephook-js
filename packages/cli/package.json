@@ -1,6 +1,6 @@
 {
   "name": "@stephook/cli",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "The StepHook command line: try journeys on your own page with no account, then link a site, check its markers and pull its journeys for local work and CI.",
   "license": "Apache-2.0",
   "repository": {
