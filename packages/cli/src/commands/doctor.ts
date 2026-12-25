@@ -1,35 +1,18 @@
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { homedir } from 'node:os';
+import { relative } from 'node:path';
 import { validateBundle } from '@stephook/protocol/validate';
 import { credential, DEFAULT_ORIGIN, origin } from '../api';
 import { findConfig, isSiteKey, loadProject } from '../config';
 import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
+import { versionOf } from '../installed';
+import { placeOf, projectBundle } from '../local';
 import { MARK, paint } from '../ui';
 import { isInRepository, siteKeysInSource } from '../markers/scan';
 import { asLocalBundle } from './dev';
-import { BUNDLE_FILE, PULL_DIR } from './pull';
 
 type Status = 'ok' | 'warn' | 'fail';
-
-async function versionOf(root: string, name: string): Promise<string | undefined> {
-  // Look in this folder and each one above, as Node does.
-  let dir = root;
-  for (;;) {
-    const path = join(dir, 'node_modules', name, 'package.json');
-    if (existsSync(path)) {
-      try {
-        return (JSON.parse(await readFile(path, 'utf8')) as { version?: string }).version;
-      } catch {
-        return undefined;
-      }
-    }
-    const parent = join(dir, '..');
-    if (parent === dir) return undefined;
-    dir = parent;
-  }
-}
 
 /** Whether a rule's pattern matches a path from its start: `*` is any text, a last `$` the end. */
 function matchesRule(pattern: string, path: string): boolean {
@@ -158,16 +141,11 @@ function siteAddress(url: string): URL {
 /**
  * What is set up and what isn't, for a person or an issue report. Reads only. It makes no request
  * to StepHook; with `url`, it reads that site's robots.txt and the page's Content-Security-Policy.
- * Each line is printed as soon as it is known, so a slow check never looks like a hang. With `json`,
- * it prints the checks at the end, as a JSON array of `{ status, message }`, with no colour and
- * nothing else on stdout.
+ * Each line is printed as soon as it is known, so a slow check never looks like a hang. With `--json`,
+ * it gives the checks at the end, as an array of `{ status, message }`.
  */
-export async function doctor(
-  ctx: Context,
-  version: string,
-  url?: string,
-  json = false,
-): Promise<number> {
+export async function doctor(ctx: Context, version: string, url?: string): Promise<number> {
+  const json = ctx.report !== undefined;
   const pageUrl = url === undefined ? undefined : siteAddress(url);
 
   const p = paint(ctx);
@@ -214,7 +192,7 @@ export async function doctor(
         project.config.siteKey ? 'ok' : 'warn',
         project.config.siteKey
           ? `${where} links site key ${project.config.siteKey}`
-          : `${where} has no site key: run \`stephook link\``,
+          : `${where} has no site key, so drafts stay on this machine until you run \`stephook link\``,
       );
     } catch (error) {
       add('fail', (error as Error).message);
@@ -261,25 +239,49 @@ export async function doctor(
       : 'Not signed in: `stephook login`, or STEPHOOK_TOKEN in CI',
   );
 
-  const file = join(root, PULL_DIR, BUNDLE_FILE);
-  const shown = relative(ctx.cwd, file);
-  if (!existsSync(file)) {
-    add('warn', `No ${shown}: run \`stephook pull\``);
-  } else {
+  const project = await loadProject(ctx.cwd).catch(() => ({ root, config: {} }));
+  let found: Awaited<ReturnType<typeof projectBundle>>;
+  try {
+    found = await projectBundle(ctx, project);
+    if (!found) {
+      add(
+        'warn',
+        linked === undefined
+          ? 'No drafts yet: ask your coding agent for one, or run `stephook drafts save`'
+          : 'Nothing is pulled: run `stephook pull`',
+      );
+    }
+  } catch (error) {
+    add('fail', (error as Error).message);
+  }
+  if (found) {
+    const shown =
+      found.from === 'old' ? relative(ctx.cwd, found.file) : `The project's folder on this machine`;
     try {
-      const raw = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+      const raw = JSON.parse(await readFile(found.file, 'utf8')) as Record<string, unknown>;
       const result = validateBundle({
         ...(asLocalBundle(raw) as object),
         configHash: '0'.repeat(64),
       });
       const journeys = Array.isArray(raw.journeys) ? raw.journeys.length : 0;
-      const what = raw.draft === true ? 'the draft' : `version ${String(raw.version)}`;
+      const what =
+        found.from === 'drafts'
+          ? 'your local drafts'
+          : raw.draft === true
+            ? 'the draft you pulled'
+            : `version ${String(raw.version)}`;
       add(
         result.ok ? 'ok' : 'fail',
         result.ok
           ? `${shown} holds ${what}, ${journeys} journey${journeys === 1 ? '' : 's'}`
-          : `${shown} is not valid: run \`stephook check\` for details`,
+          : `${shown} holds something that is not valid: run \`stephook check\` for details`,
       );
+      if (found.from === 'old') {
+        add(
+          'warn',
+          `${shown} is from an earlier CLI: run \`stephook pull\` to move it out of here`,
+        );
+      }
       if (result.ok) {
         const shadowed = shadowedStarts(result.bundle, prefix);
         if (shadowed.length > 0) {
@@ -290,17 +292,21 @@ export async function doctor(
         }
       }
     } catch {
-      add('fail', `${shown} is not JSON: run \`stephook pull\` again`);
+      add('fail', `${shown} holds a file that is not JSON: run \`stephook pull\` again`);
     }
   }
+  add(
+    'ok',
+    `Drafts and pulled files are kept in ${placeOf(ctx, project).dir.replace(homedir(), '~')}`,
+  );
 
   const playwright =
     (await versionOf(root, '@playwright/test')) ?? (await versionOf(root, 'playwright'));
   add(
     playwright ? 'ok' : 'warn',
     playwright
-      ? `Playwright ${playwright}, for tests with @stephook/sdk/testing`
-      : 'Playwright is not installed: needed only for tests with @stephook/sdk/testing',
+      ? `Playwright ${playwright}, for \`stephook try\` and tests with @stephook/sdk/testing`
+      : 'Playwright is not installed: needed for `stephook try` and tests with @stephook/sdk/testing',
   );
 
   if (pageUrl) {
@@ -351,7 +357,7 @@ export async function doctor(
 
   const { fail: failed, warn: warned } = count;
   if (json) {
-    ctx.out(JSON.stringify(checks, null, 2));
+    ctx.report?.(checks);
     return failed ? 1 : 0;
   }
   ctx.out('');

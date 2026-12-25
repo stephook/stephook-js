@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -35,12 +34,9 @@ export interface ProjectInfo {
   root: string;
   /** Where the developer's app runs, from the last `stephook try`. */
   url?: string;
-  /** The site an upload was started for, so that a second try goes on with the same one. */
-  uploadingTo?: string;
 }
 
-const place = (ctx: Context, project: Project): ProjectPlace =>
-  projectPlace(project.root, ctx.env);
+const place = (ctx: Context, project: Project): ProjectPlace => projectPlace(project.root, ctx.env);
 
 /** The project's folder on this machine. */
 export const placeOf = place;
@@ -151,14 +147,20 @@ export function bundleOf(drafts: LocalDraft[]): SiteBundle & { draft: true } {
   };
 }
 
-/** Writes the bundle again from the drafts, or removes it when none is left. */
+/**
+ * Writes the bundle again when the drafts have changed, or removes it when none is left. A command
+ * that only reads writes nothing when it is in step already.
+ */
 async function rebuild(at: ProjectPlace): Promise<void> {
   const drafts = await localDrafts(at);
-  if (drafts.length > 0) {
-    await writeWhole(at.bundle, `${JSON.stringify(bundleOf(drafts), null, 2)}\n`);
-  } else if ((await readJson(at.bundle))?.site === LOCAL_SITE) {
-    await rm(at.bundle, { force: true });
+  const current = await readJson(at.bundle);
+  if (drafts.length === 0) {
+    if (current?.site === LOCAL_SITE) await rm(at.bundle, { force: true });
+    return;
   }
+  const bundle = bundleOf(drafts);
+  if (current?.site === LOCAL_SITE && current.configHash === bundle.configHash) return;
+  await writeWhole(at.bundle, `${JSON.stringify(bundle, null, 2)}\n`);
 }
 
 export async function saveLocalDraft(
@@ -202,8 +204,13 @@ export async function projectBundle(
     await rebuild(at);
     return { file: at.bundle, from: 'drafts' };
   }
-  if (existsSync(at.bundle) && (await readJson(at.bundle))?.site !== LOCAL_SITE) {
-    return { file: at.bundle, from: 'pulled' };
+  if (existsSync(at.bundle)) {
+    const site = (await readJson(at.bundle))?.site;
+    // Drafts are uploaded once a site is linked, and another site's file says nothing of this one.
+    const { siteKey } = project.config;
+    if (site !== LOCAL_SITE && (!siteKey || site === undefined || site === siteKey)) {
+      return { file: at.bundle, from: 'pulled' };
+    }
   }
   const old = join(project.root, OLD_BUNDLE);
   return existsSync(old) ? { file: old, from: 'old' } : undefined;

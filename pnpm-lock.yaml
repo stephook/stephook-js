@@ -442,6 +442,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
+      '@playwright/test':
+        specifier: ~1.65.2
+        version: 1.65.2
       '@stephook/protocol':
         specifier: workspace:*
         version: link:../protocol

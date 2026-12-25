@@ -40,7 +40,7 @@ export async function linkedSite(api: Client, project: Project): Promise<Linked>
       const environment = all[0]?.environments.find((env) => env.name === 'production');
       if (environment) return { site: all[0]!.site, environment };
     }
-    throw new CliError('No site is linked here. Run `stephook link` first.');
+    throw new CliError('No site is linked here. Run `stephook link` first.', 1, 'not_linked');
   }
   for (const { site, environments } of all) {
     const environment = environments.find((env) => env.siteKey === siteKey);

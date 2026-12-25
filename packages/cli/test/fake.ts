@@ -1,6 +1,8 @@
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { projectPlace, projectRoot } from '@stephook/protocol/local';
+import { startDevServer } from '../src/commands/dev';
 import type { Context } from '../src/context';
 import type { CredentialStore } from '../src/credentials';
 import { main } from '../src/main';
@@ -293,7 +295,10 @@ export interface Run {
 export async function harness(api: FakeStepHook, options: { interactive?: boolean } = {}) {
   const cwd = await mkdtemp(join(tmpdir(), 'stephook-cli-'));
   const credentials = memoryStore();
-  const env: Record<string, string | undefined> = {};
+  // Outside the project, as the home folder is.
+  const data = await mkdtemp(join(tmpdir(), 'stephook-data-'));
+  const env: Record<string, string | undefined> = { STEPHOOK_DATA_DIR: data };
+  let stdin = '';
   const answers: string[] = [];
   const opened: string[] = [];
   const executed: { command: string; args: string[]; cwd: string }[] = [];
@@ -311,6 +316,7 @@ export async function harness(api: FakeStepHook, options: { interactive?: boolea
     color: false,
     out: (line = '') => void (out += `${line}\n`),
     err: (line = '') => void (err += `${line}\n`),
+    stdin: async () => stdin,
     prompt: {
       // A scripted answer per question: a choice's number or label, y or n, or the text typed.
       select: async (question, choices) => {
@@ -348,7 +354,19 @@ export async function harness(api: FakeStepHook, options: { interactive?: boolea
     const code = await main(ctx, argv, '0.0.0-test');
     return { code, out, err };
   };
-  return { ctx, cwd, env, credentials, answers, opened, executed, run };
+  /** The project's folder in the data folder, where drafts and what was pulled are. */
+  const place = () => projectPlace(projectRoot(cwd), env);
+  const type = (text: string) => void (stdin = text);
+  return { ctx, cwd, env, credentials, answers, opened, executed, run, place, type };
 }
+
+/** A dev server that serves one file. */
+export const serve = (file: string, options: Partial<Parameters<typeof startDevServer>[0]> = {}) =>
+  startDevServer({
+    source: async () => ({ file, shown: 'bundle.json' }),
+    project: 'this project',
+    port: 0,
+    ...options,
+  });
 
 export const ORIGIN = 'https://app.stephook.com';

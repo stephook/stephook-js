@@ -1,6 +1,6 @@
 import { originOf } from '@stephook/protocol';
 import { briefSite, DEFAULT_BRIEF_PREFIX, localBrief } from '../briefs';
-import { bundleFile, loadBundle } from '../bundle-file';
+import { findBundleFile, loadBundle } from '../bundle-file';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
 import {
@@ -47,13 +47,8 @@ export async function llmsReport(
   options: { file?: string | undefined; host?: string | undefined },
 ): Promise<LlmsReport> {
   const project = await loadProject(ctx.cwd);
-  const path = bundleFile(
-    ctx,
-    project,
-    options.file,
-    'No briefs yet. Run `stephook pull` (or `stephook pull --drafts`), or pass a file.',
-  );
-  const bundle = await loadBundle(ctx, path);
+  const found = await findBundleFile(ctx, project, options.file);
+  const bundle = await loadBundle(found);
   const prefix = project.config.briefPrefix ?? DEFAULT_BRIEF_PREFIX;
   const site = briefSite(bundle, options.host);
   const { entries, skipped } = llmsEntries(bundle, site, prefix);
@@ -83,16 +78,12 @@ export async function llmsReport(
  */
 export async function brief(ctx: Context, options: BriefOptions): Promise<number> {
   const project = await loadProject(ctx.cwd);
-  const path = bundleFile(
-    ctx,
-    project,
-    options.file,
-    'No briefs to show yet. Run `stephook pull` (or `stephook pull --drafts`), or pass --file.',
-  );
+  const found = await findBundleFile(ctx, project, options.file);
   if (options.llms) {
     if (options.slug !== undefined)
       throw new CliError('--llms lists every brief: leave out the slug.', 2);
     const report = await llmsReport(ctx, options);
+    ctx.report?.(report);
     if (report.lines.length === 0) {
       ctx.out('The site serves no brief yet, so llms.txt needs no line for StepHook.');
     } else {
@@ -101,8 +92,9 @@ export async function brief(ctx: Context, options: BriefOptions): Promise<number
     for (const { slug, reason } of report.skipped) ctx.err(`Left out "${slug}": ${reason}`);
     return 0;
   }
-  const bundle = await loadBundle(ctx, path);
+  const bundle = await loadBundle(found);
   if (options.slug === undefined) {
+    ctx.report?.({ briefs: bundle.briefs.map(({ slug, title }) => ({ slug, title })) });
     if (bundle.briefs.length === 0) {
       ctx.out('The file has no briefs. Briefs are written in the StepHook dashboard.');
       return 0;
@@ -122,10 +114,12 @@ export async function brief(ctx: Context, options: BriefOptions): Promise<number
         `Every journey the brief "${options.slug}" names is stopped or switched off, so the site serves no brief there.`,
       );
     case 'invalid':
+      ctx.report?.({ slug: options.slug, written: false, errors: result.errors });
       ctx.err(`The brief "${options.slug}" can't be written:`);
       for (const error of result.errors) ctx.err(`  ${error.message} (${error.rule})`);
       return 1;
     case 'ok':
+      ctx.report?.({ slug: options.slug, written: true, markdown: result.markdown });
       ctx.out(result.markdown.replace(/\n$/, ''));
       return 0;
   }

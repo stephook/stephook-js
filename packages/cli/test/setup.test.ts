@@ -21,10 +21,12 @@ describe('stephook init', () => {
     expect(result.code).toBe(0);
     expect(h.executed).toEqual([{ command: 'pnpm', args: ['add', '@stephook/sdk'], cwd: h.cwd }]);
     expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toContain(
-      'export default {};',
+      'export default {} as { siteKey?: string };',
     );
     expect(result.out).toContain('Start the SDK (Vite)\nIn your entry file, such as src/main.ts:');
     expect(result.out).toContain("import { stephook } from '@stephook/sdk/browser';");
+    expect(result.out).toContain('stephook.init({ siteKey: config.siteKey });');
+    expect(result.out).toContain('npx stephook guide');
     expect(result.out).toContain('with brief() from @stephook/sdk/server');
     expect(result.out).toContain('This step can wait');
   });
@@ -151,7 +153,7 @@ describe('stephook doctor', () => {
     expect(result.code).toBe(0);
     expect(result.out).toContain('▲ No stephook.config.ts');
     expect(result.out).toContain('▲ Not signed in');
-    expect(result.out).toContain('▲ No .stephook/bundle.json');
+    expect(result.out).toContain('▲ No drafts yet');
   });
 
   it('reports a linked, signed-in project with a pulled file, and fails on a broken file', async () => {
@@ -178,12 +180,12 @@ describe('stephook doctor', () => {
     const ok = await h.run('doctor');
     expect(ok.out).toContain('✔ stephook.config.ts links site key us1_abc');
     expect(ok.out).toContain('✔ Signed in with `stephook login`');
-    expect(ok.out).toContain('✔ .stephook/bundle.json holds the draft, 0 journeys');
+    expect(ok.out).toContain('✔ .stephook/bundle.json holds the draft you pulled, 0 journeys');
     expect(ok.out).not.toContain('shu_user');
     await writeFile(file, '{');
     const broken = await h.run('doctor');
     expect(broken.code).toBe(1);
-    expect(broken.out).toContain('✖ .stephook/bundle.json is not JSON');
+    expect(broken.out).toContain('✖ .stephook/bundle.json holds a file that is not JSON');
   });
 
   it('warns about a placeholder site key and a key other than the linked one in the source', async () => {

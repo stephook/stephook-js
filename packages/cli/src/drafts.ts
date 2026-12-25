@@ -1,5 +1,6 @@
 import {
   locateSteps,
+  markersOf,
   pathText,
   stepId,
   type DocumentPath,
@@ -11,8 +12,11 @@ import {
   type ValidationError,
 } from '@stephook/protocol/validate';
 import { ApiError, client, enc, origin, requireCredential } from './api';
-import { loadProject } from './config';
+import { runChecks } from './check/rules';
+import { loadProject, type Project } from './config';
 import { CliError, type Context } from './context';
+import { bundleOf, localDrafts, placeOf, saveLocalDraft } from './local';
+import { scanMarkers, type ScanResult } from './markers/scan';
 import { linkedSite } from './site';
 
 /** What a coding agent may save as a draft. Briefs and settings stay with people. */
@@ -29,8 +33,28 @@ export interface DraftIssue {
   code: string;
 }
 
+/** Something that doesn't stop a draft from being saved, and would stop it from working. */
+export interface DraftWarning {
+  /** The name of the check in `stephook check` that finds it. */
+  code: string;
+  message: string;
+  key?: string;
+  step?: string;
+}
+
 export type SaveDraftResult =
-  | { saved: true; kind: AgentDraftKind; id: string; revision: number; dashboardUrl: string }
+  | {
+      saved: true;
+      kind: AgentDraftKind;
+      id: string;
+      /** Where the draft is now. */
+      in: 'this machine' | 'stephook';
+      revision?: number;
+      dashboardUrl?: string;
+      warnings: DraftWarning[];
+      /** What to do next, in a sentence. */
+      next: string;
+    }
   | { saved: false; reason: 'invalid'; issues: DraftIssue[] }
   | { saved: false; reason: 'draft_published' | 'conflict'; message: string };
 
@@ -67,10 +91,72 @@ export function dashboardUrl(ctx: Context, siteId: string, kind: AgentDraftKind,
   return kind === 'journey' ? `${site}/journeys/${enc(id)}` : `${site}/journeys`;
 }
 
+/** The kind of a document, from what it holds: a journey has steps, a catalog a page and a key. */
+export function kindOfDocument(document: unknown): AgentDraftKind | undefined {
+  if (!document || typeof document !== 'object') return undefined;
+  if ('steps' in document || 'goal' in document) return 'journey';
+  return 'url' in document && 'key' in document ? 'catalog' : undefined;
+}
+
+/** The keys a draft uses that aren't written in the source. */
+export function missingKeys(
+  kind: AgentDraftKind,
+  document: Record<string, unknown>,
+  scan: ScanResult,
+): DraftWarning[] {
+  const known = new Set(scan.keys.map(({ key }) => key));
+  const uses =
+    kind === 'journey'
+      ? markersOf(document as unknown as JourneyData)
+      : [{ key: String(document.key) }];
+  const seen = new Set<string>();
+  return uses.flatMap((use) => {
+    const { key } = use;
+    if (known.has(key) || seen.has(key)) return [];
+    seen.add(key);
+    return [
+      {
+        code: 'draft-marker-missing',
+        message: `data-stephook-key="${key}" is not in your source yet. Add it to the element, or change the ${kind}.`,
+        key,
+        ...('step' in use && use.step ? { step: use.step } : {}),
+      },
+    ];
+  });
+}
+
+/** Saves a draft on this machine, for a project with no linked site. */
+async function saveHere(
+  ctx: Context,
+  project: Project,
+  kind: AgentDraftKind,
+  document: Record<string, unknown>,
+): Promise<SaveDraftResult> {
+  const id = String(document.id);
+  await saveLocalDraft(ctx, project, { kind, id, document });
+  const scan = await scanMarkers(project.root);
+  // The other drafts too: a journey can name a catalog that isn't saved yet.
+  const drafts = await localDrafts(placeOf(ctx, project));
+  const others = runChecks(bundleOf(drafts), scan)
+    .filter(({ check, journey }) => check === 'bundle-invalid' && journey === id)
+    .map(({ check, message }) => ({ code: check, message }));
+  return {
+    saved: true,
+    kind,
+    id,
+    in: 'this machine',
+    warnings: [...others, ...missingKeys(kind, document, scan)],
+    next:
+      kind === 'journey'
+        ? `Run \`stephook try ${id}\` to try it on the page.`
+        : 'Save the journeys that take their choices from it.',
+  };
+}
+
 /**
- * Validates a journey or catalog, then saves it to the linked site's draft as a coding agent's
- * work. StepHook refuses an agent's change to anything already published, and switches a new
- * journey off, so a person decides what goes live.
+ * Validates a journey or catalog, then saves it: on this machine while no site is linked, or else to
+ * the linked site's draft as a coding agent's work. StepHook refuses an agent's change to anything
+ * already published, and switches a new journey off, so a person decides what goes live.
  */
 export async function saveDraft(
   ctx: Context,
@@ -79,10 +165,13 @@ export async function saveDraft(
 ): Promise<SaveDraftResult> {
   const issues = checkDraft(kind, document);
   if (issues.length > 0) return { saved: false, reason: 'invalid', issues };
-  const id = (document as { id: string }).id;
-
+  const { id } = document as { id: string };
+  const project = await loadProject(ctx.cwd);
+  if (!project.config.siteKey) {
+    return saveHere(ctx, project, kind, document as Record<string, unknown>);
+  }
   const api = client(ctx, await requireCredential(ctx));
-  const { site } = await linkedSite(api, await loadProject(ctx.cwd));
+  const { site } = await linkedSite(api, project);
   const path = `/sites/${enc(site.id)}/draft/${kind}/${enc(id)}`;
   let revision = 0;
   try {
@@ -101,8 +190,15 @@ export async function saveDraft(
       saved: true,
       kind,
       id,
+      in: 'stephook',
       revision: saved.revision,
       dashboardUrl: dashboardUrl(ctx, site.id, kind, id),
+      warnings: missingKeys(
+        kind,
+        document as Record<string, unknown>,
+        await scanMarkers(project.root),
+      ),
+      next: 'Run `stephook pull --drafts` to test it here. A person reviews it at dashboardUrl, switches it on and publishes it.',
     };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;

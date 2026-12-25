@@ -76,8 +76,8 @@ export function framework(
 }
 
 const CONFIG = `// StepHook's settings for this repository. \`stephook link\` adds your site key.
-// Journeys are not written here: your product team builds them in the StepHook dashboard.
-export default {};
+// Journeys are not written here. They live in StepHook, or in local drafts outside this repository.
+export default {} as { siteKey?: string };
 `;
 
 /**
@@ -137,7 +137,14 @@ export async function init(ctx: Context): Promise<void> {
     }
     ctx.out('');
     ctx.out(code(`import { stephook } from '${SDK}/browser';`));
-    ctx.out(code("stephook.init({ siteKey: 'YOUR_SITE_KEY' });"));
+    ctx.out(code("import config from './stephook.config';"));
+    ctx.out(code('stephook.init({ siteKey: config.siteKey });'));
+    ctx.out('');
+    ctx.out(
+      p.dim(
+        `Write the path from that file to ${existing ? relative(root, existing) || existing : 'stephook.config.ts'}. With no site key yet, the SDK runs your local drafts on localhost and does nothing anywhere else.`,
+      ),
+    );
     const route = found && briefRoute(found.name);
     ctx.out('');
     if (route) {
@@ -170,18 +177,19 @@ export async function init(ctx: Context): Promise<void> {
     ctx.out('');
     ctx.out(
       p.dim(
-        `stephook.config.ts is for the CLI only (link, register, pull); the page never reads it. See ${p.underline('https://docs.stephook.com/cli/init/')}`,
+        `With no site key yet, leave data-site-key out. stephook.config.ts is for the CLI only (link, register, pull); the page never reads it. See ${p.underline('https://docs.stephook.com/cli/init/')}`,
       ),
     );
   }
   ctx.out('');
   ctx.out(p.bold('Next steps:'));
   const steps: [string, string][] = [
-    ['npx stephook login', 'get a free site key'],
-    ['npx stephook link', 'write it into stephook.config.ts'],
-    ['npx stephook register', 'tell StepHook which data-stephook-key markers you have'],
+    ['npx stephook guide', 'the steps for your coding agent: ask it to run this and follow it'],
+    ['npx stephook dev', 'let your page on localhost run the drafts it saves'],
+    ['npx stephook link', 'when your product team is ready: upload them to your site'],
   ];
   steps.forEach(([command, what], index) =>
     ctx.out(`  ${p.dim(`${index + 1}.`)} ${p.cyan(command.padEnd(22))} ${p.dim(what)}`),
   );
+  ctx.out(p.dim('\nNone of it needs an account until `stephook link`.'));
 }

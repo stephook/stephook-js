@@ -1,17 +1,16 @@
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { isAbsolute, join, relative } from 'node:path';
+import { basename } from 'node:path';
 import { isLoopback, type SiteBundle } from '@stephook/protocol';
 import { validateBundle } from '@stephook/protocol/validate';
 import { briefSite, DEFAULT_BRIEF_PREFIX, localBrief, type LocalBrief } from '../briefs';
-import { invalid } from '../bundle-file';
+import { findBundleFile, invalid } from '../bundle-file';
 import { forValidation } from '../check/rules';
 import { loadProject } from '../config';
-import { MARK, paint } from '../ui';
+import { bundleOf, projectBundle } from '../local';
+import { clean, MARK, paint } from '../ui';
 import { CliError, type Context } from '../context';
-import { BUNDLE_FILE, PULL_DIR } from './pull';
 
 export const DEFAULT_PORT = 4319;
 export const BUNDLE_PATH = '/bundle.json';
@@ -41,12 +40,21 @@ export interface DevServer {
   close(): Promise<void>;
 }
 
+/** What a request is answered from: a file, and what to call it. */
+export interface Source {
+  file: string;
+  shown: string;
+}
+
 /**
- * Serves the file on this machine only, read again on each request so a new pull shows at once.
- * Only pages on this machine may read it.
+ * Serves a bundle on this machine only. It is found and read again on each request, so a saved
+ * draft or a new pull shows at once. Only pages on this machine may read it.
  */
 export function startDevServer(options: {
-  file: string;
+  /** The file to serve now, or why there is none. Without a file or a reason it serves no journeys. */
+  source: () => Promise<Source | { none: string } | undefined>;
+  /** What the project is called, for another `stephook dev` that finds the port taken. */
+  project: string;
   port: number;
   /** Where briefs are served, such as `/steps`. */
   briefPrefix?: string;
@@ -64,10 +72,15 @@ export function startDevServer(options: {
   ) => {
     let bundle: SiteBundle;
     try {
-      const raw = JSON.parse(await readFile(options.file, 'utf8')) as Record<string, unknown>;
+      const source = await options.source();
+      if (!source || 'none' in source) {
+        text(res, 404, `${source?.none ?? 'There are no briefs yet.'}\n`);
+        return;
+      }
+      const raw = JSON.parse(await readFile(source.file, 'utf8')) as Record<string, unknown>;
       const result = validateBundle(forValidation(raw));
       if (!result.ok) {
-        text(res, 500, `${invalid(options.file, result.errors)}\n`);
+        text(res, 500, `${invalid(source.shown, result.errors)}\n`);
         return;
       }
       bundle = result.bundle;
@@ -76,7 +89,7 @@ export function startDevServer(options: {
         return;
       }
     } catch (error) {
-      text(res, 500, `Could not read ${options.file}: ${(error as Error).message}\n`);
+      text(res, 500, `Could not read the briefs: ${(error as Error).message}\n`);
       return;
     }
     let result: LocalBrief;
@@ -129,6 +142,11 @@ export function startDevServer(options: {
       await serveBrief(req, res, upstream[2]!, upstream[1]!);
       return;
     }
+    if (req.method === 'GET' && path === '/') {
+      const about = { stephook: 'dev', project: options.project };
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(about));
+      return;
+    }
     if (req.method !== 'GET' || path !== BUNDLE_PATH) {
       res
         .writeHead(404, { 'content-type': 'text/plain' })
@@ -136,23 +154,40 @@ export function startDevServer(options: {
       return;
     }
     try {
-      const bundle = asLocalBundle(JSON.parse(await readFile(options.file, 'utf8')));
+      const source = await options.source();
+      if (source && 'none' in source) {
+        text(res, 404, `${source.none}\n`);
+        return;
+      }
+      const bundle = asLocalBundle(
+        source ? JSON.parse(await readFile(source.file, 'utf8')) : bundleOf([]),
+      );
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(bundle));
     } catch (error) {
       res
         .writeHead(500, { 'content-type': 'text/plain' })
-        .end(`Could not read ${options.file}: ${(error as Error).message}\n`);
+        .end(`Could not read the journeys: ${(error as Error).message}\n`);
     }
   };
   const server = createServer((req, res) => void respond(req, res));
   return new Promise((resolve, reject) => {
-    server.once('error', (error: NodeJS.ErrnoException) =>
-      reject(
-        error.code === 'EADDRINUSE'
-          ? new CliError(`Port ${options.port} is in use. Pass another with --port.`)
-          : new CliError(`Could not listen on port ${options.port}: ${error.message}`),
-      ),
-    );
+    server.once('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EADDRINUSE') {
+        reject(new CliError(`Could not listen on port ${options.port}: ${error.message}`));
+        return;
+      }
+      void whoHas(options.port).then((other) =>
+        reject(
+          new CliError(
+            other === undefined
+              ? `Port ${options.port} is in use. Pass another with --port.`
+              : `\`stephook dev\` is already running for ${other === options.project ? 'this project' : `the project "${clean(other)}"`}. Stop that one first, or pass another port with --port.`,
+            1,
+            'port_in_use',
+          ),
+        ),
+      );
+    });
     // On this machine only: nothing on the network can read it.
     server.listen(options.port, '127.0.0.1', () => {
       const address = server.address();
@@ -164,6 +199,19 @@ export function startDevServer(options: {
       });
     });
   });
+}
+
+/** The project whose `stephook dev` answers on a port, when it is one. */
+async function whoHas(port: number): Promise<string | undefined> {
+  try {
+    const answer = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1_000) });
+    const about = (await answer.json()) as { stephook?: unknown; project?: unknown };
+    return about.stephook === 'dev' && typeof about.project === 'string'
+      ? about.project
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface DevOptions {
@@ -183,43 +231,58 @@ async function briefSlugs(file: string): Promise<string[]> {
   }
 }
 
-/** A local data source: serves the pulled file to the SDK, and its briefs, on this machine. */
+/** Serves the local drafts, or what was pulled, to pages on this machine, with the briefs. */
 export async function dev(ctx: Context, options: DevOptions): Promise<void> {
   const port = options.port === undefined ? DEFAULT_PORT : Number(options.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new CliError('--port is a number from 0 to 65535.', 2);
   }
   const project = await loadProject(ctx.cwd);
-  const file = options.file
-    ? isAbsolute(options.file)
-      ? options.file
-      : join(ctx.cwd, options.file)
-    : join(project.root, PULL_DIR, BUNDLE_FILE);
-  if (!existsSync(file)) {
-    throw new CliError(
-      options.file
-        ? `No file at ${options.file}.`
-        : 'Nothing to serve yet. Run `stephook pull` (or `stephook pull --drafts`), or pass --file.',
-    );
-  }
+  const found =
+    options.file === undefined ? undefined : await findBundleFile(ctx, project, options.file);
+  /** Looked up again each time: a draft may be saved, or the site linked, while this runs. */
+  const source = async (): Promise<Source | { none: string } | undefined> => {
+    if (found) return found;
+    const now = await loadProject(ctx.cwd);
+    const bundle = await projectBundle(ctx, now);
+    if (bundle) {
+      const shown = bundle.from === 'drafts' ? 'your local drafts' : 'the pulled file';
+      return { file: bundle.file, shown };
+    }
+    return now.config.siteKey
+      ? { none: 'Nothing is pulled yet. Run `stephook pull` or `stephook pull --drafts`.' }
+      : undefined;
+  };
   const briefPrefix = project.config.briefPrefix ?? DEFAULT_BRIEF_PREFIX;
-  const server = await startDevServer({ file, port, briefPrefix, host: options.host });
+  const server = await startDevServer({
+    source,
+    project: basename(project.root),
+    port,
+    briefPrefix,
+    host: options.host,
+  });
   const p = paint(ctx);
-  const shown = relative(ctx.cwd, file) || file;
+  const first = await source();
   const row = (label: string, value: string) =>
     `  ${p.green(MARK.arrow)}  ${p.bold(label.padEnd(8))}${value}`;
-  ctx.out(`${p.green(MARK.ok)} Serving ${p.bold(shown)}`);
+  if (first && 'none' in first) {
+    ctx.out(`${p.yellow(MARK.warn)} ${first.none}`);
+  } else {
+    ctx.out(
+      first
+        ? `${p.green(MARK.ok)} Serving ${p.bold(first.shown)}`
+        : `${p.green(MARK.ok)} Ready. No drafts are saved yet, and the first one shows up as soon as it is.`,
+    );
+  }
   ctx.out('');
   ctx.out(row('Bundle', p.cyan(server.url)));
-  const slugs = await briefSlugs(file);
+  const slugs = first && 'file' in first ? await briefSlugs(first.file) : [];
   slugs.forEach((slug, index) =>
     ctx.out(row(index === 0 ? 'Briefs' : '', p.cyan(`${server.briefs}${slug}`))),
   );
   ctx.out('');
   if (port === DEFAULT_PORT) {
-    ctx.out(
-      `  ${p.dim('Pages on localhost with your site key use it, with no change to your code.')}`,
-    );
+    ctx.out(`  ${p.dim('Pages on localhost with the SDK use it, with no change to your code.')}`);
   } else {
     ctx.out(`  ${p.dim('Point the SDK at it, on a page on this machine:')}`);
     ctx.out(`  ${p.cyan(`stephook.init({ bundleUrl: '${server.url}', debug: true })`)}`);
@@ -235,7 +298,9 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
   }
   ctx.out('');
   ctx.out(
-    `  ${p.dim('Only pages on localhost can read it. Run')} ${p.cyan('stephook pull')} ${p.dim('again to update it.')}`,
+    project.config.siteKey
+      ? `  ${p.dim('Only pages on localhost can read it. Run')} ${p.cyan('stephook pull')} ${p.dim('again to update it.')}`
+      : `  ${p.dim('Only pages on localhost can read it. Reload the page after a draft changes.')}`,
   );
   ctx.out(`  ${p.dim('Press')} ${p.bold('Ctrl+C')} ${p.dim('to stop.')}`);
   await (options.until ??

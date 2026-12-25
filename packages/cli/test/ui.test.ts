@@ -61,7 +61,7 @@ describe('the command line', () => {
     const h = await harness(new FakeStepHook());
     const result = await h.run();
     expect(result.out).toContain('Set up\n  init');
-    expect(result.out).toContain('Work locally\n  pull');
+    expect(result.out).toContain('Journeys\n  drafts');
     // eslint-disable-next-line no-control-regex
     expect(result.out).not.toMatch(/\x1b\[/);
   });

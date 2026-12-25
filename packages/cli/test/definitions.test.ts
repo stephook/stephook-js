@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { COMMANDS } from '../src/main';
+import { COMMANDS } from '../src/run';
 
 test('every command and every flag says what it does', () => {
   for (const [name, command] of Object.entries(COMMANDS)) {

@@ -1,9 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { startDevServer } from '../src/commands/dev';
 import { robotsBlocks } from '../src/commands/doctor';
-import { FakeStepHook, harness } from './fake';
+import { FakeStepHook, harness, serve } from './fake';
 
 const BOOK = {
   id: 'book-visit',
@@ -164,7 +163,7 @@ describe('briefs in stephook dev', () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');
     await writeFile(file, JSON.stringify(bundle()));
-    const server = await startDevServer({ file, port: 0, host: 'localhost:5173' });
+    const server = await serve(file, { host: 'localhost:5173' });
     try {
       const response = await fetch(`${server.briefs}visit`);
       expect(response.status).toBe(200);
@@ -199,7 +198,7 @@ describe('briefs in stephook dev', () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');
     await writeFile(file, JSON.stringify(bundle()));
-    const server = await startDevServer({ file, port: 0 });
+    const server = await serve(file);
     try {
       const origin = new URL(server.url).origin;
       const response = await fetch(`${origin}/us1_abc/briefs/visit`);
@@ -224,7 +223,7 @@ describe('briefs in stephook dev', () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');
     await writeFile(file, JSON.stringify(bundle()));
-    const server = await startDevServer({ file, port: 0, briefPrefix: '/help/agents' });
+    const server = await serve(file, { briefPrefix: '/help/agents' });
     try {
       expect(server.briefs).toMatch(/\/help\/agents\/$/);
       expect((await fetch(`${server.briefs}visit`)).status).toBe(200);

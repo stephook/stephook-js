@@ -1,9 +1,9 @@
 import { relative } from 'node:path';
 import { variableNamePattern } from '@stephook/protocol';
-import { ApiError, client, enc, requireCredential } from '../api';
+import { ApiError, client, enc, requireCredential, type Client } from '../api';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
-import { scanMarkers } from '../markers/scan';
+import { scanMarkers, type ScanResult } from '../markers/scan';
 import { linkedSite } from '../site';
 import { clean, count, MARK, paint, spinner, wrap } from '../ui';
 
@@ -16,6 +16,50 @@ interface Report {
   added: string[];
   seen: number;
   missing: string[];
+}
+
+/** The variables a journey can use: the rest have a name the format doesn't allow. */
+const usable = (scan: ScanResult) =>
+  scan.variables.filter(({ name }) => variableNamePattern.test(name));
+
+/**
+ * Sends a scan's marker keys and variable names to a site. The variables' report is `undefined` from
+ * a StepHook that keeps none.
+ */
+export async function reportKeys(
+  api: Client,
+  siteId: string,
+  scan: ScanResult,
+): Promise<{ elements: Report; variables: Report | undefined }> {
+  const variables = usable(scan);
+  if (scan.keys.length > MAX_ELEMENTS) {
+    throw new CliError(`Found ${scan.keys.length} keys; a site holds at most ${MAX_ELEMENTS}.`);
+  }
+  if (variables.length > MAX_VARIABLES) {
+    throw new CliError(
+      `Found ${variables.length} variables; a site holds at most ${MAX_VARIABLES}.`,
+    );
+  }
+  const elements = await api.send<Report>('PUT', `/sites/${enc(siteId)}/elements`, {
+    elements: scan.keys.map(({ key, repeats, sources }) => ({
+      key,
+      repeats,
+      sources: sources.slice(0, MAX_SOURCES),
+    })),
+  });
+  const ofVariables = await api
+    .send<Report>('PUT', `/sites/${enc(siteId)}/variables`, {
+      variables: variables.map(({ name, sources }) => ({
+        name,
+        sources: sources.slice(0, MAX_SOURCES),
+      })),
+    })
+    .catch((error: unknown) => {
+      // A StepHook that keeps no variables yet. The keys are reported all the same.
+      if (error instanceof ApiError && error.status === 404) return undefined;
+      throw error;
+    });
+  return { elements, variables: ofVariables };
 }
 
 const foundVariables = (total: number) => `Found ${count(total, 'variable')} the page sets`;
@@ -32,7 +76,11 @@ export async function register(ctx: Context, options: { dryRun?: boolean | undef
   const searching = spinner(ctx, 'Searching the files git tracks for data-stephook-key…');
   const scan = await scanMarkers(project.root).finally(() => searching.stop());
   const where = relative(ctx.cwd, project.root) || '.';
-  const variables = scan.variables.filter(({ name }) => variableNamePattern.test(name));
+  const variables = usable(scan);
+  const listed = {
+    keys: scan.keys.map(({ key, repeats, sources }) => ({ key, repeats, sources })),
+    variables: variables.map(({ name }) => name),
+  };
   const found = `Found ${count(scan.keys.length, 'marker key')} in ${count(scan.files, 'file')} in ${where}`;
 
   if (options.dryRun) {
@@ -53,19 +101,14 @@ export async function register(ctx: Context, options: { dryRun?: boolean | undef
       ctx.out(`  ${p.cyan(name)}  ${p.dim(sources.join(', '))}`);
     }
     ctx.out(`${p.blue(MARK.info)} Nothing was sent (--dry-run).`);
+    ctx.report?.({ sent: false, ...listed });
     return;
   }
   if (scan.keys.length === 0) {
     throw new CliError(
       'Found no data-stephook-key markers, so nothing was sent. Run this in your project folder.',
-    );
-  }
-  if (scan.keys.length > MAX_ELEMENTS) {
-    throw new CliError(`Found ${scan.keys.length} keys; a site holds at most ${MAX_ELEMENTS}.`);
-  }
-  if (variables.length > MAX_VARIABLES) {
-    throw new CliError(
-      `Found ${variables.length} variables; a site holds at most ${MAX_VARIABLES}.`,
+      1,
+      'no_markers',
     );
   }
   ctx.out(`${p.green(MARK.ok)} ${found}`);
@@ -79,28 +122,19 @@ export async function register(ctx: Context, options: { dryRun?: boolean | undef
   try {
     const { site } = await linkedSite(api, project);
     name = clean(site.name ?? 'the site');
-    const elements = scan.keys.map(({ key, repeats, sources }) => ({
-      key,
-      repeats,
-      sources: sources.slice(0, MAX_SOURCES),
-    }));
-    report = await api.send<Report>('PUT', `/sites/${enc(site.id)}/elements`, { elements });
-    ofVariables = await api
-      .send<Report>('PUT', `/sites/${enc(site.id)}/variables`, {
-        variables: variables.map(({ name, sources }) => ({
-          name,
-          sources: sources.slice(0, MAX_SOURCES),
-        })),
-      })
-      .catch((error: unknown) => {
-        // A StepHook that keeps no variables yet. The keys are reported all the same.
-        if (error instanceof ApiError && error.status === 404) return undefined;
-        throw error;
-      });
+    ({ elements: report, variables: ofVariables } = await reportKeys(api, site.id, scan));
   } finally {
     sending.stop();
   }
 
+  ctx.report?.({
+    sent: true,
+    site: name,
+    ...listed,
+    added: report.added,
+    unchanged: report.seen,
+    gone: report.missing,
+  });
   const summary = (of: Report) =>
     [
       of.added.length ? p.green(`${of.added.length} new`) : '0 new',

@@ -49,7 +49,7 @@ async function importConfig(configPath: string): Promise<{ default?: unknown }> 
       },
     });
   }
-  return (await import(`${url}?t=${Date.now()}`)) as { default?: unknown };
+  return (await import(`${url}?at=${process.hrtime.bigint()}`)) as { default?: unknown };
 }
 
 export async function loadProject(cwd: string): Promise<Project> {

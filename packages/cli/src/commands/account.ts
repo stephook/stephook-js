@@ -50,6 +50,16 @@ export async function whoami(ctx: Context): Promise<void> {
   const cred = await requireCredential(ctx);
   const me = await client(ctx, cred).get<Me>('/me');
   const { principal, organization } = me;
+  ctx.report?.({
+    organization: clean(organization.name),
+    plan: organization.plan,
+    ...(principal.credential === 'site_token'
+      ? { credential: 'site token', scope: principal.scope }
+      : { credential: 'user token', role: principal.role }),
+    token: mask(cred.token),
+    from: cred.from === 'env' ? 'STEPHOOK_TOKEN' : 'stephook login',
+    ...(origin(ctx) === DEFAULT_ORIGIN ? {} : { stephook: origin(ctx) }),
+  });
   const p = paint(ctx);
   const label = (text: string) => p.dim(text.padEnd(14));
   ctx.out(
