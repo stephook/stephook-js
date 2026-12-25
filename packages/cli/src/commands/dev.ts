@@ -112,7 +112,8 @@ export function startDevServer(options: {
     }
     res.setHeader('vary', 'Origin');
     res.setHeader('cache-control', 'no-store');
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    // Not through `new URL`: a target such as `//` is no address, and would throw.
+    const path = (req.url ?? '/').split('?', 1)[0]!;
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { 'access-control-allow-methods': 'GET' }).end();
       return;
@@ -149,7 +150,7 @@ export function startDevServer(options: {
       reject(
         error.code === 'EADDRINUSE'
           ? new CliError(`Port ${options.port} is in use. Pass another with --port.`)
-          : error,
+          : new CliError(`Could not listen on port ${options.port}: ${error.message}`),
       ),
     );
     // On this machine only: nothing on the network can read it.

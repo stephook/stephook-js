@@ -1,7 +1,8 @@
 /** Whether a path is the page a journey names: `*` stands for one segment, a last `/` counts for nothing. */
 export function isPath(pattern: string, path: string): boolean {
   const trim = (each: string) => each.replace(/\/+$/, '');
-  const source = trim(pattern)
+  // As the address bar has it: a journey may write `/réservation`, and the browser `/r%C3%A9servation`.
+  const source = trim(new URL(`http://a${pattern}`).pathname)
     .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
     .replace(/\*/g, '[^/]+');
   return new RegExp(`^${source}$`).test(trim(path));

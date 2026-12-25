@@ -132,6 +132,13 @@ export function isSiteKey(value: string): boolean {
   return SITE_KEY.test(value);
 }
 
+/** The source with its comments blanked out, each character in its place. Strings stay. */
+const withoutComments = (source: string) =>
+  source.replace(
+    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (found, text: string | undefined) => text ?? found.replace(/[^\n]/g, ' '),
+  );
+
 /**
  * Sets `siteKey` in the config file and returns the file's path. A new file holds only the key. In
  * a file that exists, the line with `siteKey` is changed, or one is added at the top of the default
@@ -147,12 +154,15 @@ export async function writeSiteKey(project: Project, siteKey: string): Promise<s
   }
   const source = await readFile(project.configPath, 'utf8');
   const existing = /(["']?)siteKey\1\s*:\s*(["'`])[^"'`\n]*\2/;
+  // A commented-out key is not the one in use.
+  const code = withoutComments(source);
+  const found = existing.exec(code);
   let next: string | undefined;
-  if (existing.test(source)) {
-    next = source.replace(existing, line);
+  if (found) {
+    next = `${source.slice(0, found.index)}${line}${source.slice(found.index + found[0].length)}`;
   } else {
     const opening = /export\s+default\s+(?:defineConfig\(\s*)?\{[ \t]*\n?/;
-    const match = opening.exec(source);
+    const match = opening.exec(code);
     if (match) {
       const at = match.index + match[0].length;
       const newline = match[0].endsWith('\n') ? '' : '\n';

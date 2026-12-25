@@ -116,6 +116,18 @@ describe('stephook.config.ts', () => {
         );
         expect(result.stderr, `${JSON.stringify(pkg)} ${file}`).not.toMatch(/warning/i);
       }
+      // A reader that has gone, as `head` goes once it has its lines, is no failure.
+      const piped = spawnSync(
+        'sh',
+        [
+          '-c',
+          '{ "$0" "$1" --help; echo "code $?" >&2; } | true',
+          process.execPath,
+          join(out, 'cli.js'),
+        ],
+        { encoding: 'utf8' },
+      );
+      expect(piped.stderr).toBe('code 0\n');
     },
   );
 });

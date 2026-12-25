@@ -176,7 +176,7 @@ export async function main(ctx: Context, argv: string[], version: string): Promi
     ctx.out(version);
     return 0;
   }
-  const command = COMMANDS[name];
+  const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) {
     const guess = closest(name, Object.keys(COMMANDS));
     printError(

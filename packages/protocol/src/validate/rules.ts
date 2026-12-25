@@ -21,15 +21,35 @@ const VARIABLE_TYPES = ['string', 'number', 'integer'];
 
 /** What is valid but worth fixing in a journey's steps. */
 export function adviseSteps(steps: CheckedStep[]): ValidationError[] {
-  return steps
-    .filter(({ step }) => step.level === 'out-of-band' && step.approved === undefined)
-    .map(({ at }) =>
-      problem(
+  return steps.flatMap(({ step, at }) => {
+    const advice: ValidationError[] = [];
+    const warn = reportTo(advice);
+    if (step.level === 'out-of-band' && step.approved === undefined) {
+      warn(
         at,
         'no_approved_marker',
         "An out-of-band confirm has no `approved` marker, so the run can't tell when the user approved elsewhere: it waits for the site's own control. Name the element the site shows once approval arrives.",
-      ),
-    );
+      );
+    }
+    const pattern = step.schema?.pattern;
+    if (pattern !== undefined && !isPattern(pattern)) {
+      warn(
+        [...at, 'schema', 'pattern'],
+        'invalid_schema',
+        'The pattern is not a regular expression with the `u` flag, so it checks nothing. Put no `\\` before a character that needs none, such as `-`.',
+      );
+    }
+    return advice;
+  });
+}
+
+function isPattern(text: string): boolean {
+  try {
+    new RegExp(text, 'u');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function checkRules(steps: CheckedStep[]): ValidationError[] {

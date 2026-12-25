@@ -44,10 +44,10 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   } else if (sites === 1 && production && !ctx.interactive) {
     chosen = production;
   } else if (!ctx.interactive) {
-    const width = Math.max(...choices.map((choice) => (choice.name ?? 'Site').length));
+    const width = Math.max(...choices.map((choice) => clean(choice.name ?? 'Site').length));
     const rows = choices.map(
       (choice) =>
-        `  ${(choice.name ?? 'Site').padEnd(width)}  ${choice.environment.name.padEnd(10)}  ${choice.environment.siteKey}`,
+        `  ${clean(choice.name ?? 'Site').padEnd(width)}  ${clean(choice.environment.name).padEnd(10)}  ${choice.environment.siteKey}`,
     );
     throw new CliError(
       [

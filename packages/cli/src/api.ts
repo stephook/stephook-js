@@ -82,6 +82,7 @@ export function client(ctx: Context, cred: Credential): Client {
     extra: Record<string, string> = {},
   ): Promise<T> => {
     let response: Response;
+    let text: string;
     try {
       response = await ctx.fetch(`${base}${path}`, {
         method,
@@ -93,10 +94,11 @@ export function client(ctx: Context, cred: Credential): Client {
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
+      // The connection can also drop while the answer is on its way.
+      text = await response.text();
     } catch (error) {
       throw new CliError(`Could not reach ${origin(ctx)}: ${(error as Error).message}`);
     }
-    const text = await response.text();
     let parsed: unknown;
     try {
       parsed = text ? JSON.parse(text) : undefined;
@@ -141,7 +143,11 @@ export function describe(error: unknown): string {
 
 export interface Me {
   principal:
-    | { credential: 'session' | 'user_token'; userId: string; role: 'admin' | 'editor' | 'viewer' }
+    | {
+        credential: 'session' | 'user_token';
+        userId: string;
+        role: 'admin' | 'editor' | 'contributor' | 'viewer';
+      }
     | {
         credential: 'site_token';
         tokenId: string;

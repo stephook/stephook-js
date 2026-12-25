@@ -41,6 +41,18 @@ export const isSecret = (schema: JsonSchema): boolean =>
   schema.format === 'password' || schema.writeOnly === true;
 
 /**
+ * Whether a text matches a schema's `pattern`. One that is no regular expression rules nothing out,
+ * as in an HTML field: the site still checks what it is sent.
+ */
+export function fitsPattern(text: string, pattern: string): boolean {
+  try {
+    return new RegExp(pattern, 'u').test(text);
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Whether a host, with or without a port, is the reader's own machine: `localhost`, a name under
  * `.localhost`, `127.0.0.0/8` or `::1`.
  */

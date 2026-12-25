@@ -269,5 +269,9 @@ describe('briefs in stephook doctor', () => {
     expect(robotsBlocks('User-agent: a\nUser-agent: *\nDisallow: /st', '/steps/')).toBe(true);
     expect(robotsBlocks('User-agent: *\nDisallow:', '/steps/')).toBe(false);
     expect(robotsBlocks('User-agent: *\nDisallow: /admin', '/steps/')).toBe(false);
+    expect(robotsBlocks('User-agent: *\nDisallow: /$', '/steps/a')).toBe(false);
+    expect(robotsBlocks('User-agent: *\nDisallow: /*/a', '/steps/a')).toBe(true);
+    expect(robotsBlocks('User-agent: *\nDisallow: /*.pdf$', '/steps/a')).toBe(false);
+    expect(robotsBlocks('User-agent: *\nDisallow: /*\nAllow: /steps', '/steps/a')).toBe(false);
   });
 });
