@@ -258,7 +258,7 @@ describe('briefs in stephook doctor', () => {
       return new Response('User-agent: *\nDisallow: /steps\n');
     }) as typeof fetch;
     const result = await h.run('doctor', '--url', 'https://shop.example/some/page');
-    expect(asked).toEqual(['https://shop.example/robots.txt']);
+    expect(asked).toEqual(['https://shop.example/robots.txt', 'https://shop.example/some/page']);
     expect(result.out).toContain("shop.example's robots.txt blocks /steps");
   });
 

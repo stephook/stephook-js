@@ -38,8 +38,9 @@ and never prints a token, so its output is safe to paste into an issue.
 Run it from your site's folder. With no config file and no git repository there, it doesn't check your
 source for site keys, and says so.
 
-Pass your site's address to also check that its `robots.txt` lets agents read your briefs:
-`npx stephook doctor --url https://shop.example`. That reads only your site's `robots.txt`.
+Pass your site's address to also check that its `robots.txt` lets agents read your briefs and that
+its `Content-Security-Policy` lets StepHook connect: `npx stephook doctor --url https://shop.example`.
+That reads only your site's `robots.txt` and the headers of the page at that address.
 
 Add `--json` to print the same checks as a JSON array of `{ "status", "message" }` objects, one
 for each check, with no colour and nothing else on stdout, for a script or an issue report:

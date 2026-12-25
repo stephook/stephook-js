@@ -222,7 +222,7 @@ export const DEFINITIONS = {
         type: 'string',
         value: 'site',
         description:
-          "Also read this site's robots.txt, and warn when it blocks your briefs from agents that follow it.",
+          "Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook's events.",
       },
       json: {
         type: 'boolean',
