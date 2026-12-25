@@ -36,6 +36,9 @@ Put the route where your briefs should be. With the folder names below, they are
 
 <Code code={remix} lang="ts" title="Remix or React Router: app/routes/steps.$slug.ts" />
 
+A new React Router app lists its routes in `app/routes.ts`. Unless yours uses `flatRoutes()`, add
+`route('steps/:slug', 'routes/steps.$slug.ts')` there.
+
 The route writes your published briefs. To use it while you develop, before anything is published,
 see [try it before you publish](#try-it-before-you-publish).
 

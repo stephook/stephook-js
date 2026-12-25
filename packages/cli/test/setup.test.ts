@@ -68,6 +68,7 @@ describe('stephook init', () => {
     expect(result.out).toContain(
       "export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: 'YOUR_SITE_KEY' });",
     );
+    expect(result.out).toContain("list it there: route('steps/:slug', 'routes/steps.$slug.ts')");
   });
 
   it('keeps an existing config and an installed SDK', async () => {

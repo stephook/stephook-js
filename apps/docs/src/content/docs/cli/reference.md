@@ -181,7 +181,7 @@ stephook doctor [--url <site>] [--json]
 
 | Flag     | Takes    | What it does                                                                                                                                     |
 | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--url`  | `<site>` | Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook's events.              |
+| `--url`  | `<site>` | Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook.                       |
 | `--json` | No value | Print the checks as a JSON array of `{ "status", "message" }` objects, for scripts and issue reports, with no colour and nothing else on stdout. |
 
 | Reads                                        | Writes  | Network                 |
