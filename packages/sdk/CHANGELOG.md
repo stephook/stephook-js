@@ -1,5 +1,17 @@
 # @stephook/sdk
 
+## 0.7.1
+
+### Patch Changes
+
+- [#167](https://github.com/stephook/stephook-js/pull/167) [`9fcd8ba`](https://github.com/stephook/stephook-js/commit/9fcd8ba80d8108f3af1c65c3a9e6dfdc906d588d) Thanks [@spandrelsys](https://github.com/spandrelsys)! - - A person who opens a journey link is no longer counted as `likely_agent` because the SDK filled in the form. With a targeting rule for likely agents, that also stopped the link half-way.
+  - The browser's autofill no longer causes an error in the page's console, from a `keydown` event with no key.
+  - A journey whose `start` page or `waitFor` address has letters such as `é` is now found on that page.
+  - An argument whose `pattern` is not a valid regular expression no longer fails every call: the pattern is left out, and the site checks the value.
+  - `openJourneyLink` in `@stephook/sdk/testing` no longer misses events when the page before had already said more than the new one.
+- Updated dependencies [[`9fcd8ba`](https://github.com/stephook/stephook-js/commit/9fcd8ba80d8108f3af1c65c3a9e6dfdc906d588d)]:
+  - @stephook/protocol@0.7.1
+
 ## 0.7.0
 
 ### Minor Changes

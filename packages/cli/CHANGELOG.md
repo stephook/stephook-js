@@ -1,5 +1,19 @@
 # @stephook/cli
 
+## 0.5.1
+
+### Patch Changes
+
+- [#167](https://github.com/stephook/stephook-js/pull/167) [`9fcd8ba`](https://github.com/stephook/stephook-js/commit/9fcd8ba80d8108f3af1c65c3a9e6dfdc906d588d) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Fixes in the command line:
+
+  - A command whose output is piped into a reader that stops early, such as `stephook --help | head -1`, no longer ends with a stack trace.
+  - `stephook dev` no longer stops at a request such as `//`, and says why when it can't listen on a port.
+  - `stephook link` no longer writes the site key into a commented-out `siteKey` in your config.
+  - `stephook doctor --url` reads `*` and `$` in robots.txt rules as crawlers do, and `stephook doctor` says when Node is older than 22.18.
+  - A connection that drops while StepHook answers is reported as such, and a command named like a built-in, such as `constructor`, is an unknown command.
+
+- [#165](https://github.com/stephook/stephook-js/pull/165) [`1dd5dea`](https://github.com/stephook/stephook-js/commit/1dd5deab166f69d670625a1e65213966fa381c72) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook doctor` no longer searches every file under the folder it runs in when that folder is not a project, which could take very long in a home folder and looked like a hang. With no config file and no git repository it says so instead. It prints each line as soon as it is known, and warns when it could not check your source for site keys.
+
 ## 0.5.0
 
 ### Minor Changes
