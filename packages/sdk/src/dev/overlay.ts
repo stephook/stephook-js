@@ -12,6 +12,7 @@ import {
   type JsonSchema,
   type SiteBundle,
 } from '@stephook/protocol';
+import { journeyLines, journeySentences, type Sentence } from '@stephook/protocol/sentences';
 import { DEV, type DevView } from '../dev-hook';
 import type { StephookEvent } from '../events';
 import type { Stephook } from '../shell';
@@ -124,6 +125,53 @@ export function promptFor(
     '',
     stop,
   ].join('\n');
+}
+
+/** What a run came to, in the SDK's own names: a path, step ids and error kinds. */
+export interface Outcome {
+  path?: string;
+  goal?: string;
+  errors: readonly string[];
+}
+
+/**
+ * What to hand a coding agent when a run didn't work: what the journey does, what happened, and the
+ * commands to change it with. Like the prompt above, it holds nothing the page said.
+ */
+export function fixPromptFor(journey: JourneyData, outcome: Outcome): string {
+  const { path, goal, errors } = outcome;
+  return [
+    `The StepHook journey "${journey.id}" didn't work on my page (${location.pathname}). It does this:`,
+    '',
+    ...journeyLines(journey),
+    '',
+    `The run ended ${path ?? 'early'}${goal ? `, with its goal ${goal}` : ''}.`,
+    ...errors.map((error) => `- ${error}`),
+    '',
+    'Find out why, in the source and in the journey:',
+    '',
+    `1. Read it with \`npx stephook drafts show ${journey.id} --json\`, and the format with \`npx stephook context\`.`,
+    '2. Fix the data-stephook-key markers in the source, or change the journey and save it with `npx stephook drafts save <file>`. Don\u2019t change what the page shows or does.',
+    `3. Run it with \`npx stephook try ${journey.id} --url ${location.origin}\` until it works. It stops at a confirmation by itself. Leave that to me.`,
+  ].join('\n');
+}
+
+/** Each step's sentence by its id, with those inside a branch. */
+function sentencesOf(journey: JourneyData): Map<string, string> {
+  const found = new Map<string, string>();
+  const add = (sentences: Sentence[]): void => {
+    for (const { step, text, cases } of sentences) {
+      if (step !== undefined) found.set(step, text);
+      for (const { when, steps } of cases ?? []) {
+        // The first step of a case says when the case is taken.
+        const [first] = steps;
+        add(steps);
+        if (first?.step !== undefined) found.set(first.step, `${when} ${first.text}`);
+      }
+    }
+  };
+  add(journeySentences(journey));
+  return found;
 }
 
 const STYLE = `
@@ -307,14 +355,17 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     const toolDescription = resolver.tool('description').value;
     const stopped = resolver.stopped();
 
+    const sentences = sentencesOf(journey);
     const steps = stepsOf(journey).map(({ id, kind, key, variable }) => {
       const count = key ? document.querySelectorAll(markerSelector(key)).length : 0;
       const missing = key !== undefined && count === 0;
       const item = el(
         'li',
         { class: [run?.state === id ? 'current' : '', missing ? 'missing' : ''].join(' ').trim() },
-        `${kind} `,
-        key ? el('code', { class: 'key' }, key) : '',
+        sentences.get(id) ?? kind,
+        key && missing
+          ? el('span', { class: 'muted' }, ' ', el('code', { class: 'key' }, key))
+          : '',
         variable
           ? el(
               'span',
@@ -377,6 +428,23 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
           render();
         });
     });
+
+    const failed =
+      run !== undefined &&
+      (run.errors.length > 0 || (run.ended !== undefined && run.ended.goal !== 'met')) &&
+      run.ended?.path !== 'declined';
+    const fixButton =
+      failed && el('button', { class: 'small', type: 'button' }, 'Copy for your agent');
+    if (fixButton) {
+      fixButton.addEventListener(
+        'click',
+        () =>
+          void copy(
+            fixPromptFor(journey, { ...run.ended, errors: run.errors.slice(-3) }),
+            fixButton,
+          ),
+      );
+    }
 
     const brief = briefsOf(bundle, journey.id)[0];
     const briefUrl = brief ? `${location.origin}${prefix}/${brief.slug}` : undefined;
@@ -452,14 +520,14 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       el(
         'div',
         { class: 'muted' },
-        `Goal: from ${journey.goal.start?.marker ?? 'the first step'} to ${'marker' in journey.goal.done ? journey.goal.done.marker : 'a response'}`,
+        `Starts when ${journey.goal.start?.marker ?? 'the first step'} shows. ${journeySentences(journey).at(-1)!.text}`,
       ),
       brief ? el('div', { class: 'muted' }, `Brief: ${brief.title} (${prefix}/${brief.slug})`) : '',
       el('ol', {}, ...steps),
       el('div', {}, status),
       ...(run?.errors.slice(-3).map((error) => el('div', { class: 'tag off' }, error)) ?? []),
       input,
-      el('div', { class: 'row' }, runButton, promptButton, linkButton, briefButton),
+      el('div', { class: 'row' }, runButton, fixButton, promptButton, linkButton, briefButton),
       results.has(journey.id) ? el('pre', {}, results.get(journey.id)!) : '',
     );
   };
@@ -508,7 +576,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
             el(
               'section',
               { class: 'muted' },
-              'No journey is registered on this page. Pull your journeys and run `stephook dev`, or pass `journeys` to init.',
+              'No journey is on this page yet. Run `npx stephook dev` beside your app, and ask your coding agent to run `npx stephook guide` and follow it. A draft it saves shows here when you reload the page.',
             ),
           ]),
     );
@@ -521,6 +589,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     switch (event.type) {
       case 'run_started':
         Object.assign(entry, { runId: event.runId, channel: event.channel });
+        entry.errors = [];
         delete entry.state;
         delete entry.ended;
         break;
@@ -537,7 +606,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         break;
       case 'step_error':
         entry.errors.push(
-          `${event.stepId ?? 'step'}: ${event.errorKind}${event.problem ? ` (${event.problem})` : ''}`,
+          `${event.stepId ?? 'step'}: ${event.errorKind}${event.problem ? ` (${event.problem})` : ''}${event.marker ? `, data-stephook-key="${event.marker}"` : ''}`,
         );
         break;
       default:
