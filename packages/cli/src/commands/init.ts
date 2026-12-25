@@ -25,6 +25,7 @@ const FRAMEWORKS: [dependency: string, name: string, where: string][] = [
   ['@sveltejs/kit', 'SvelteKit', 'onMount in your root +layout.svelte'],
   ['astro', 'Astro', 'a <script> in your base layout'],
   ['@remix-run/react', 'Remix', 'a useEffect in app/root.tsx'],
+  ['@react-router/dev', 'React Router', 'a useEffect in app/root.tsx'],
   ['vite', 'Vite', 'your entry file, such as src/main.ts'],
 ];
 
@@ -43,6 +44,10 @@ const BRIEF_ROUTES: Record<string, [file: string, line: string]> = {
     'export const GET = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
   ],
   Remix: [
+    'app/routes/steps.$slug.ts',
+    'export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
+  ],
+  'React Router': [
     'app/routes/steps.$slug.ts',
     'export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
   ],
