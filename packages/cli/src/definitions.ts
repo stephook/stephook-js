@@ -214,7 +214,7 @@ export const DEFINITIONS = {
   doctor: {
     group: 'Set up',
     summary: 'Show what is set up, for you or an issue report',
-    usage: 'stephook doctor [--url <site>]',
+    usage: 'stephook doctor [--url <site>] [--json]',
     description:
       'Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, or a key other than the linked one. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.',
     options: {
@@ -222,7 +222,12 @@ export const DEFINITIONS = {
         type: 'string',
         value: 'site',
         description:
-          "Also read this site's robots.txt, and warn when it blocks your briefs from agents that follow it.",
+          "Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook.",
+      },
+      json: {
+        type: 'boolean',
+        description:
+          'Print the checks as a JSON array of `{ "status", "message" }` objects, for scripts and issue reports, with no colour and nothing else on stdout.',
       },
     },
     touches: {

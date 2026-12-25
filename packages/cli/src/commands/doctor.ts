@@ -77,6 +77,61 @@ export function robotsBlocks(robots: string, path: string): boolean {
   return best !== undefined && !best.allow;
 }
 
+/** The hosts a page with StepHook connects to, and what is lost when its policy leaves one out. */
+const CSP_ORIGINS: Record<string, string> = {
+  'https://cdn.stephook.com': 'no journey loads',
+  'https://e.stephook.com': 'results never reach StepHook',
+};
+
+/**
+ * Whether one CSP source expression lets the page connect to `origin`, which is https. A source with
+ * no scheme, or with http, matches https too, as browsers read it.
+ */
+function allowsOrigin(source: string, origin: URL): boolean {
+  if (source === '*' || source === 'https:' || source === 'http:') return true;
+  const match = /^(?:https?:\/\/)?([^/:\s]+)(?::(\d+|\*))?(?:\/.*)?$/.exec(source);
+  if (!match) return false;
+  if (match[2] !== undefined && match[2] !== '443' && match[2] !== '*') return false;
+  const host = origin.hostname;
+  const allowed = match[1]!;
+  if (allowed.startsWith('*.')) return host.endsWith(allowed.slice(1)) && host !== allowed.slice(2);
+  return host === allowed;
+}
+
+/**
+ * What a Content-Security-Policy does to StepHook: the origins it leaves out of `connect-src`, or of
+ * `default-src` when there is no `connect-src`, and the directives that leave them out. Undefined
+ * when no policy in the header has either directive, so connections are not restricted.
+ */
+export function cspBlocks(csp: string): { directives: string[]; missing: string[] } | undefined {
+  const missing = new Set<string>();
+  const directives = new Set<string>();
+  for (const policy of csp.split(',')) {
+    let connect: string[] | undefined;
+    let fallback: string[] | undefined;
+    for (const part of policy.split(';')) {
+      const tokens = part.trim().split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) continue;
+      const name = tokens[0]!.toLowerCase();
+      const sources = tokens.slice(1).map((source) => source.toLowerCase());
+      if (name === 'connect-src' && connect === undefined) connect = sources;
+      else if (name === 'default-src' && fallback === undefined) fallback = sources;
+    }
+    const sources = connect ?? fallback;
+    if (sources === undefined) continue;
+    const directive = connect !== undefined ? 'connect-src' : 'default-src';
+    for (const raw of Object.keys(CSP_ORIGINS)) {
+      const origin = new URL(raw);
+      if (!sources.some((source) => allowsOrigin(source, origin))) {
+        missing.add(raw);
+        directives.add(directive);
+      }
+    }
+  }
+  if (missing.size === 0) return undefined;
+  return { directives: [...directives], missing: [...missing] };
+}
+
 /** Whether the CLI runs on this version of Node: 22.18 and later, as `engines` in package.json has it. */
 export function supportsNode(version: string): boolean {
   const [major = 0, minor = 0] = version.split('.').map(Number);
@@ -90,9 +145,9 @@ function scanFailure(error: unknown, root: string): string {
   return path ? `${code} at ${relative(root, path) || '.'}` : code;
 }
 
-function robotsAddress(url: string): URL {
+function siteAddress(url: string): URL {
   try {
-    const address = new URL('/robots.txt', url);
+    const address = new URL(url);
     if (address.protocol === 'https:' || address.protocol === 'http:') return address;
   } catch {
     // Not an address: the error below says what one looks like.
@@ -102,11 +157,18 @@ function robotsAddress(url: string): URL {
 
 /**
  * What is set up and what isn't, for a person or an issue report. Reads only. It makes no request
- * to StepHook; with `url`, it reads that site's robots.txt. Each line is printed as soon as it is
- * known, so a slow check never looks like a hang.
+ * to StepHook; with `url`, it reads that site's robots.txt and the page's Content-Security-Policy.
+ * Each line is printed as soon as it is known, so a slow check never looks like a hang. With `json`,
+ * it prints the checks at the end, as a JSON array of `{ status, message }`, with no colour and
+ * nothing else on stdout.
  */
-export async function doctor(ctx: Context, version: string, url?: string): Promise<number> {
-  const robotsUrl = url === undefined ? undefined : robotsAddress(url);
+export async function doctor(
+  ctx: Context,
+  version: string,
+  url?: string,
+  json = false,
+): Promise<number> {
+  const pageUrl = url === undefined ? undefined : siteAddress(url);
 
   const p = paint(ctx);
   const marks: Record<Status, string> = {
@@ -118,9 +180,11 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
   const commands = (text: string) =>
     ctx.color ? text.replace(/`([^`]+)`/g, (_, command: string) => p.cyan(command)) : text;
   const count: Record<Status, number> = { ok: 0, warn: 0, fail: 0 };
-  const add = (status: Status, text: string) => {
+  const checks: { status: Status; message: string }[] = [];
+  const add = (status: Status, message: string) => {
     count[status] += 1;
-    ctx.out(`${marks[status]} ${commands(text)}`);
+    if (json) checks.push({ status, message });
+    else ctx.out(`${marks[status]} ${commands(message)}`);
   };
 
   const isSupported = supportsNode(process.versions.node);
@@ -239,7 +303,10 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
       : 'Playwright is not installed: needed only for tests with @stephook/sdk/testing',
   );
 
-  if (robotsUrl) {
+  if (pageUrl) {
+    const robotsUrl = new URL('/robots.txt', pageUrl);
+    // Without the query, which can hold a token.
+    const page = `${pageUrl.origin}${pageUrl.pathname}`;
     try {
       const response = await ctx.fetch(robotsUrl);
       if (response.status >= 400) {
@@ -255,9 +322,38 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     } catch (error) {
       add('warn', `Could not read ${robotsUrl.href}: ${(error as Error).message}`);
     }
+    try {
+      const response = await ctx.fetch(pageUrl);
+      // Only the headers are needed.
+      await response.body?.cancel();
+      const policy = response.headers.get('content-security-policy');
+      const blocked = policy === null ? undefined : cspBlocks(policy);
+      if (!response.ok) {
+        // An error page, or a bot check, has a policy of its own.
+        add(
+          'warn',
+          `Could not check the Content-Security-Policy: ${page} answered ${response.status}`,
+        );
+      } else if (policy === null || policy.trim() === '') {
+        add('ok', `${pageUrl.host} sends no Content-Security-Policy header`);
+      } else if (blocked) {
+        add(
+          'warn',
+          `${pageUrl.host}'s Content-Security-Policy leaves ${blocked.missing.join(' and ')} out of ${blocked.directives.join(' and ')}, so ${blocked.missing.map((host) => CSP_ORIGINS[host]).join(' and ')}`,
+        );
+      } else {
+        add('ok', `${pageUrl.host}'s Content-Security-Policy lets the page connect to StepHook`);
+      }
+    } catch (error) {
+      add('warn', `Could not read ${page}: ${(error as Error).message}`);
+    }
   }
 
   const { fail: failed, warn: warned } = count;
+  if (json) {
+    ctx.out(JSON.stringify(checks, null, 2));
+    return failed ? 1 : 0;
+  }
   ctx.out('');
   ctx.out(
     p.dim(

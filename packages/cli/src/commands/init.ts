@@ -25,11 +25,15 @@ const FRAMEWORKS: [dependency: string, name: string, where: string][] = [
   ['@sveltejs/kit', 'SvelteKit', 'onMount in your root +layout.svelte'],
   ['astro', 'Astro', 'a <script> in your base layout'],
   ['@remix-run/react', 'Remix', 'a useEffect in app/root.tsx'],
+  ['@react-router/dev', 'React Router', 'a useEffect in app/root.tsx'],
   ['vite', 'Vite', 'your entry file, such as src/main.ts'],
 ];
 
-/** Where a framework's brief route goes, and the line it exports, for the frameworks the docs show. */
-const BRIEF_ROUTES: Record<string, [file: string, line: string]> = {
+/**
+ * Where a framework's brief route goes, the line it exports, and what else it needs, for the
+ * frameworks the docs show.
+ */
+const BRIEF_ROUTES: Record<string, [file: string, line: string, also?: string]> = {
   'Next.js': [
     'app/steps/[slug]/route.ts',
     'export const GET = (request: Request) => brief(request, { siteKey: SITE_KEY });',
@@ -46,11 +50,18 @@ const BRIEF_ROUTES: Record<string, [file: string, line: string]> = {
     'app/routes/steps.$slug.ts',
     'export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
   ],
+  'React Router': [
+    'app/routes/steps.$slug.ts',
+    'export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
+    "Unless app/routes.ts uses flatRoutes(), list it there: route('steps/:slug', 'routes/steps.$slug.ts')",
+  ],
 };
 
-export function briefRoute(name: string): { file: string; line: string } | undefined {
+export function briefRoute(
+  name: string,
+): { file: string; line: string; also: string | undefined } | undefined {
   const route = BRIEF_ROUTES[name];
-  return route ? { file: route[0], line: route[1] } : undefined;
+  return route ? { file: route[0], line: route[1], also: route[2] } : undefined;
 }
 
 export function framework(
@@ -134,6 +145,10 @@ export async function init(ctx: Context): Promise<void> {
       ctx.out('');
       ctx.out(code(`import { brief } from '${SDK}/server';`));
       ctx.out(code(route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")));
+      if (route.also) {
+        ctx.out('');
+        ctx.out(p.dim(route.also));
+      }
     } else {
       ctx.out(p.bold('Briefs, when your product team writes one, need a server route.'));
       ctx.out(

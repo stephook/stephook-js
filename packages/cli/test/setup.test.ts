@@ -55,6 +55,22 @@ describe('stephook init', () => {
     );
   });
 
+  it('recognises React Router 7 and prints its brief route', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(
+      join(h.cwd, 'package.json'),
+      JSON.stringify({ dependencies: { '@react-router/dev': '7.9.0', 'react-router': '7.9.0' } }),
+    );
+    const result = await h.run('init');
+    expect(result.out).toContain('Start the SDK (React Router)');
+    expect(result.out).toContain('In a useEffect in app/root.tsx:');
+    expect(result.out).toContain('Serve your briefs from app/routes/steps.$slug.ts:');
+    expect(result.out).toContain(
+      "export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: 'YOUR_SITE_KEY' });",
+    );
+    expect(result.out).toContain("list it there: route('steps/:slug', 'routes/steps.$slug.ts')");
+  });
+
   it('keeps an existing config and an installed SDK', async () => {
     const h = await harness(new FakeStepHook());
     await writeFile(

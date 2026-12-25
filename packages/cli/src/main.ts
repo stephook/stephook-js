@@ -55,7 +55,7 @@ const RUN: Record<CommandName, Run> = {
       llms: values.llms === true,
     }),
   doctor: (ctx, values, _positionals, version) =>
-    doctor(ctx, version, values.url as string | undefined),
+    doctor(ctx, version, values.url as string | undefined, values.json === true),
   mcp: (ctx, _values, _positionals, version) => mcp(ctx, version),
   whoami: (ctx) => whoami(ctx),
   logout: (ctx) => logout(ctx),

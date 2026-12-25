@@ -14,8 +14,9 @@ npx stephook init
 In a project with a `package.json`, it installs `@stephook/sdk` with the package manager your
 lockfile names (pnpm, Yarn, Bun or npm). It writes `stephook.config.ts` if there is none, and keeps
 one that exists. Then it prints the two lines that start the SDK, and where they go in the framework
-it finds: Next.js, Nuxt, SvelteKit, Astro, Remix or Vite. For Next.js, Astro, SvelteKit and Remix it also prints the route
-that serves your briefs, and where the file goes; for others it names the helper to call from a server route.
+it finds: Next.js, Nuxt, SvelteKit, Astro, Remix, React Router 7 or Vite. For Next.js, Astro, SvelteKit,
+Remix and React Router it also prints the route that serves your briefs, and where the file goes; for
+others it names the helper to call from a server route.
 
 Without a `package.json`, it prints the script tag to add to your pages instead.
 
@@ -37,5 +38,10 @@ and never prints a token, so its output is safe to paste into an issue.
 Run it from your site's folder. With no config file and no git repository there, it doesn't check your
 source for site keys, and says so.
 
-Pass your site's address to also check that its `robots.txt` lets agents read your briefs:
-`npx stephook doctor --url https://shop.example`. That reads only your site's `robots.txt`.
+Pass your site's address to also check that its `robots.txt` lets agents read your briefs and that
+its `Content-Security-Policy` lets StepHook connect: `npx stephook doctor --url https://shop.example`.
+That reads only your site's `robots.txt` and the headers of the page at that address.
+
+Add `--json` to print the same checks as a JSON array of `{ "status", "message" }` objects, one
+for each check, with no colour and nothing else on stdout, for a script or an issue report:
+`npx stephook doctor --json`. The exit code is the same as without it: 1 when a check failed.
