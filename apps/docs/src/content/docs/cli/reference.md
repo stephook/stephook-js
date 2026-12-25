@@ -176,12 +176,13 @@ stephook brief [slug] [--file <path>] [--host <host>] [--llms]
 Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, or a key other than the linked one. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.
 
 ```sh
-stephook doctor [--url <site>]
+stephook doctor [--url <site>] [--json]
 ```
 
-| Flag    | Takes    | What it does                                                                                      |
-| ------- | -------- | ------------------------------------------------------------------------------------------------- |
-| `--url` | `<site>` | Also read this site's robots.txt, and warn when it blocks your briefs from agents that follow it. |
+| Flag     | Takes    | What it does                                                                                                                                     |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--url`  | `<site>` | Also read this site's robots.txt, and warn when it blocks your briefs from agents that follow it.                                                |
+| `--json` | No value | Print the checks as a JSON array of `{ "status", "message" }` objects, for scripts and issue reports, with no colour and nothing else on stdout. |
 
 | Reads                                        | Writes  | Network                 |
 | -------------------------------------------- | ------- | ----------------------- |

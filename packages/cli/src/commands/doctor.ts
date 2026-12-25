@@ -103,9 +103,15 @@ function robotsAddress(url: string): URL {
 /**
  * What is set up and what isn't, for a person or an issue report. Reads only. It makes no request
  * to StepHook; with `url`, it reads that site's robots.txt. Each line is printed as soon as it is
- * known, so a slow check never looks like a hang.
+ * known, so a slow check never looks like a hang. With `json`, it prints the checks at the end, as a
+ * JSON array of `{ status, message }`, with no colour and nothing else on stdout.
  */
-export async function doctor(ctx: Context, version: string, url?: string): Promise<number> {
+export async function doctor(
+  ctx: Context,
+  version: string,
+  url?: string,
+  json = false,
+): Promise<number> {
   const robotsUrl = url === undefined ? undefined : robotsAddress(url);
 
   const p = paint(ctx);
@@ -118,9 +124,11 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
   const commands = (text: string) =>
     ctx.color ? text.replace(/`([^`]+)`/g, (_, command: string) => p.cyan(command)) : text;
   const count: Record<Status, number> = { ok: 0, warn: 0, fail: 0 };
-  const add = (status: Status, text: string) => {
+  const checks: { status: Status; message: string }[] = [];
+  const add = (status: Status, message: string) => {
     count[status] += 1;
-    ctx.out(`${marks[status]} ${commands(text)}`);
+    if (json) checks.push({ status, message });
+    else ctx.out(`${marks[status]} ${commands(message)}`);
   };
 
   const isSupported = supportsNode(process.versions.node);
@@ -258,6 +266,10 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
   }
 
   const { fail: failed, warn: warned } = count;
+  if (json) {
+    ctx.out(JSON.stringify(checks, null, 2));
+    return failed ? 1 : 0;
+  }
   ctx.out('');
   ctx.out(
     p.dim(
