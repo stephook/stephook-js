@@ -285,17 +285,18 @@ describe('settings', () => {
     expect(events).toHaveLength(1);
   });
 
-  it('gives the client its options, and none without a site key or a local bundle', () => {
+  it('gives the client its options, and a local bundle address only with debug on', () => {
     const { parts } = fakes();
     const createBundle = vi.fn(parts.createBundle);
     const bundleUrl = 'http://localhost:4747/bundle.json';
     createStephook({ ...parts, createBundle }).init({ journeys: [quote] });
     // A local bundle is for development: without `debug` it is as if it were not given.
     createStephook({ ...parts, createBundle }).init({ bundleUrl });
-    expect(createBundle).not.toHaveBeenCalled();
     createStephook({ ...parts, createBundle }).init({ bundleUrl, debug: true });
     createStephook({ ...parts, createBundle }).init({ siteKey, bundleUrl });
     expect(createBundle.mock.calls).toMatchObject([
+      [{ siteKey: undefined, localUrl: undefined }],
+      [{ siteKey: undefined, localUrl: undefined }],
       [{ siteKey: undefined, localUrl: bundleUrl }],
       [{ siteKey, localUrl: undefined }],
     ]);
@@ -375,18 +376,18 @@ describe('the journeys of the bundle', () => {
     expect(driven.get('get-quote')!.toolDescription()).toBe('Price your car');
   });
 
-  it("give way to a journey the page's own code registered, and say so", async () => {
+  it("win over a journey the page's own code registered, and say so", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { stephook, observed, publish, events } = setup();
     stephook.init({ siteKey, journeys: [quote] });
     publish(published([{ ...quote, title: 'Published' }, claim]));
     await settle();
     expect([...observed.keys()]).toEqual(['get-quote', 'file-claim']);
-    expect(events).toMatchObject([
-      { type: 'sdk_error', during: 'register', journeyId: 'get-quote' },
-    ]);
-    expect(String((events[0] as unknown as { error: Error }).error)).toContain(
-      'the published one is not used',
-    );
+    const view = (stephook as unknown as Record<symbol, () => DevView>)[DEV]!();
+    expect(view.journeys.map(({ journey }) => journey.title)).toContain('Published');
+    expect(events).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"get-quote" gives way'));
+    warn.mockRestore();
   });
 });
 

@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { findBundle } from '@stephook/protocol/local';
 import type { Page } from '@playwright/test';
 import { LOCAL_BUNDLE } from '../bundle/client';
 
-/** Where `stephook pull` leaves the site's bundle, from the project's folder. */
-const PULLED = '.stephook/bundle.json';
-
 export interface LocalBundleOptions {
-  /** The pulled file. Defaults to `.stephook/bundle.json` in the folder the tests run from. */
+  /**
+   * The file to serve. Defaults to this project's local drafts, or to what `stephook pull` wrote,
+   * which the CLI keeps in your home folder. The project is the one the tests run in.
+   */
   file?: string;
 }
 
@@ -24,7 +25,7 @@ function asLocal(text: string): string {
 }
 
 /**
- * Serves the pulled bundle to the page under test where `stephook dev` would, so that a page on
+ * Serves the project's local drafts, or its pulled bundle, to the page under test where `stephook dev` would, so that a page on
  * this machine runs it, drafts included, with no dev server and no change to the app. Call it before
  * the page loads. The SDK takes a local bundle only on a page on this machine (`localhost`, a name
  * under `.localhost`, `127.0.0.0/8` or `::1`), and then asks StepHook for nothing.
@@ -35,7 +36,13 @@ export async function serveLocalBundle(
   page: Page,
   options: LocalBundleOptions = {},
 ): Promise<void> {
-  const file = resolve(options.file ?? PULLED);
+  const found = options.file === undefined ? findBundle(process.cwd())?.file : options.file;
+  if (found === undefined) {
+    throw new Error(
+      'There are no local drafts and no pulled journeys for this project. Save a draft with `stephook drafts save`, run `stephook pull --drafts`, or pass `file`.',
+    );
+  }
+  const file = resolve(found);
   // Fails here, in the test, rather than as a page with no journeys.
   asLocal(readFileSync(file, 'utf8'));
   await page.route(LOCAL_BUNDLE, (route) =>

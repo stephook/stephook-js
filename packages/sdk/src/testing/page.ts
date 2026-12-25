@@ -34,6 +34,8 @@ export interface HeardEvent {
 export interface PageState {
   events: HeardEvent[];
   result?: unknown;
+  /** Stops the call in progress. */
+  stop?: AbortController;
 }
 
 interface Known {

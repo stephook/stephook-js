@@ -19,6 +19,14 @@
       "types": "./dist/validate.d.ts",
       "default": "./dist/validate.js"
     },
+    "./local": {
+      "types": "./dist/local.d.ts",
+      "default": "./dist/local.js"
+    },
+    "./sentences": {
+      "types": "./dist/sentences.d.ts",
+      "default": "./dist/sentences.js"
+    },
     "./journey.v0.json": "./schema/journey.v0.json",
     "./machine.v0.json": "./schema/machine.v0.json",
     "./bundle.v0.json": "./schema/bundle.v0.json",
@@ -37,10 +45,10 @@
     "provenance": true
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsdown",
     "typecheck": "tsc && tsc -p test/augment",
     "test": "vitest run",
-    "schema:build": "tsdown && node scripts/build-schema.mjs",
+    "schema:build": "pnpm run build && node scripts/build-schema.mjs",
     "intents:record": "RECORD_INTENTS=1 vitest run intent",
     "events:record": "RECORD_EVENTS=1 vitest run event",
     "check:package": "publint --strict && attw --pack . --profile esm-only",

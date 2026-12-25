@@ -241,6 +241,23 @@ describe('runJourney', { timeout: 30_000 }, () => {
     expectJourney(run).toMeetGoal();
   });
 
+  it('stops at the confirmation when asked to, and presses nothing', async () => {
+    const page = await open('/');
+    const run = await runJourney(
+      page,
+      'get-quote',
+      { zip: '94110', cover: 'full' },
+      { journeys, confirm: 'stop' },
+    );
+    expect(run).toMatchObject({
+      path: 'waiting_for_confirmation',
+      stoppedAt: 'quote-confirm',
+      confirmations: [],
+    });
+    await expect(page.locator('[data-stephook-key=quote-confirm]').count()).resolves.toBe(1);
+    await page.close();
+  });
+
   it('declines at the confirmation when asked to', async () => {
     const page = await open();
     const run = await runJourney(

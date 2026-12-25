@@ -30,11 +30,11 @@ export interface ApiIssue {
 export class ApiError extends CliError {
   constructor(
     readonly status: number,
-    readonly code: string,
+    code: string,
     message: string,
     readonly issues: ApiIssue[] = [],
   ) {
-    super(message);
+    super(message, 1, code);
   }
 }
 

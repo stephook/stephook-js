@@ -423,7 +423,7 @@ describe('perform, by id', () => {
     const idle = createStephook({
       engine: { createMachine },
       adapters: {},
-      createBundle: vi.fn(),
+      createBundle: () => fakeBundle().client,
     });
     idle.register(journey);
     expect(await idle.journey('get-quote').perform(args)).toMatchObject({
@@ -436,7 +436,7 @@ describe('perform, by id', () => {
     const bare = createStephook({
       engine: { createMachine },
       adapters: {},
-      createBundle: vi.fn(),
+      createBundle: () => fakeBundle().client,
     });
     bare.on('sdk_error', (event) => events.push(event as never));
     bare.init({ journeys: [journey] });

@@ -31,16 +31,17 @@ import { DEV, type DevView } from './dev-hook';
 export interface InitOptions {
   /**
    * The site's key. The SDK loads the site's bundle from StepHook with it: the journeys, and their
-   * settings. Without one the SDK makes no network request.
+   * settings. Without one the SDK asks only `stephook dev`, on a page that is on localhost, and
+   * makes no network request anywhere else.
    */
-  siteKey?: string;
+  siteKey?: string | undefined;
   /** Journeys for tests and local work. A site's own journeys come from StepHook, by its key. */
   journeys?: readonly JourneyData[];
   /**
    * For development: where `stephook dev` serves a bundle from this machine, when it isn't the
    * default `http://127.0.0.1:4319/bundle.json`. It is used, unsigned, only with `debug` on and on
-   * a page that is on localhost; anywhere else it is ignored. A localhost page with a site key asks
-   * the default address first, debug or not, and says so in the console when it uses that bundle.
+   * a page that is on localhost; anywhere else it is ignored. A localhost page asks the default
+   * address first, debug or not, with or without a site key, and says so in the console when it uses that bundle.
    */
   bundleUrl?: string;
   /** For development: checks each journey before it runs, and logs errors and warnings to the console. */
@@ -667,16 +668,12 @@ export function createStephook(parts: Parts): Stephook {
     for (const journey of journeys) {
       if (published.has(journey.id)) continue;
       const text = texts.get(journey.id)!;
-      // A journey the page's own code registered first keeps its id, and this one is reported.
-      if (registry.has(journey.id)) {
-        report(
-          'register',
-          new Error(
-            `The page's code registered the journey "${journey.id}", so the published one is not used.`,
-          ),
-          journey.id,
-        );
-        continue;
+      // StepHook's wins over one in the page's own code, so what a product team publishes is used.
+      const own = registry.get(journey.id);
+      if (own) {
+        console.warn(`[stephook] The page's own journey "${journey.id}" gives way to StepHook's.`);
+        registry.delete(journey.id);
+        detach(own);
       }
       published.set(journey.id, { text, remove: add(journey) });
     }
@@ -729,22 +726,20 @@ export function createStephook(parts: Parts): Stephook {
               ),
           );
         }
-        const localUrl = debug ? bundleUrl : undefined;
-        if (siteKey !== undefined || localUrl !== undefined) {
-          guard('bundle', () => {
-            bundle = parts.createBundle({
-              siteKey,
-              localUrl,
-              onRejected: (reason) => bus.emit({ type: 'settings_rejected', reason }),
-              report: (error) => report('bundle', error),
-            });
-            bundle.subscribe(() => {
-              publish();
-              apply();
-              for (const entry of [...registry.values()]) notify(entry);
-            });
+        // With no site key the client asks this machine alone, and only on a page that is on it.
+        guard('bundle', () => {
+          bundle = parts.createBundle({
+            siteKey,
+            localUrl: debug ? bundleUrl : undefined,
+            onRejected: (reason) => bus.emit({ type: 'settings_rejected', reason }),
+            report: (error) => report('bundle', error),
           });
-        }
+          bundle.subscribe(() => {
+            publish();
+            apply();
+            for (const entry of [...registry.values()]) notify(entry);
+          });
+        });
         for (const entry of [...registry.values()]) start(entry);
         for (const journey of journeys) add(journey);
         publish();

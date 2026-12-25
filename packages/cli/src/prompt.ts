@@ -40,7 +40,7 @@ interface Terminal {
 /** Thrown when the person presses Ctrl+C or Escape at a question. Exit code 130, as shells use. */
 export class Cancelled extends CliError {
   constructor() {
-    super('Cancelled. Nothing was changed.', 130);
+    super('Cancelled. Nothing was changed.', 130, 'cancelled');
   }
 }
 
