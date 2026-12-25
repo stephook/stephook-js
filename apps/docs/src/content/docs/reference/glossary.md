@@ -79,8 +79,8 @@ on or off, its ways in, its tool's name and description, and which confirmations
 **Site bundle.** The one signed JSON file StepHook serves your pages: your journeys, catalogs,
 briefs, settings, allowed hosts and what is stopped. See [bundle signing](/security/settings-signing/).
 
-**Site key.** The key that names your site to StepHook. Without one, the SDK makes no network
-request. See [working offline](/guides/offline/).
+**Site key.** The key that names your site to StepHook. Without one, the SDK asks StepHook for
+nothing. See [working without an account](/guides/offline/).
 
 **Step.** One action in a journey, on one marked element. There are seven kinds: `fill`, `choose`,
 `click`, `waitFor`, `confirm`, `branch` and `read`.

@@ -75,17 +75,26 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 ></script>
 ```
 
-Then get a free site key and tell StepHook which markers your code has:
+## Try it with no account
 
-```sh
-npx stephook init      # writes stephook.config.ts
-npx stephook login     # sign in or sign up, and add your site
-npx stephook link      # puts your site key in stephook.config.ts
-npx stephook register  # reports your markers, for your product team to build on
+Ask your coding agent, in your project:
+
+```text
+Run `npx stephook guide` and follow it.
 ```
 
-Using a coding agent? It can
-[do the setup with you](https://docs.stephook.com/guides/set-up-with-your-agent/).
+It adds the markers with you, writes a journey, and runs it on your own page on `localhost`. The
+journey is a draft on your machine: visitors get nothing. You can
+[use the same commands yourself](https://docs.stephook.com/cli/drafts/).
+
+When you want your product team to have it, get a free site key. `link` uploads your drafts, switched
+off, for the team to review and publish:
+
+```sh
+npx stephook login     # sign in or sign up, and add your site
+npx stephook link      # puts your site key in stephook.config.ts, and uploads your drafts
+npx stephook register  # reports your markers when they change
+```
 
 ## What your product team can change without a release
 

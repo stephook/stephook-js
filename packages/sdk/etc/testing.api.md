@@ -99,7 +99,7 @@ export interface JourneyRun {
     journey: string;
     marker?: MarkerFault;
     message?: string;
-    path: PerformStatus;
+    path: PerformStatus | 'waiting_for_confirmation';
     report?: Record<string, unknown>;
     results?: Record<string, unknown>;
     stoppedAt?: string;
@@ -172,7 +172,7 @@ export function runJourney(page: Page, journey: string | JourneyData, args?: Rec
 
 // @public (undocumented)
 export interface RunOptions {
-    confirm?: 'accept' | 'decline';
+    confirm?: 'accept' | 'decline' | 'stop';
     journeys?: JourneysSource;
     timeout?: number;
 }

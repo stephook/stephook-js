@@ -9,5 +9,5 @@ pnpm build                                               # the SDK and the CLI
 pnpm --filter @stephook/example-quickstart test
 ```
 
-`fixtures/bundle.json` is what `stephook pull` wrote for the journey the page describes. In your own
-project it is `.stephook/bundle.json`, and it is never committed.
+`fixtures/bundle.json` is what `stephook pull` wrote for the journey the page describes. For your own
+project the CLI keeps it in your home folder, never in the repository.

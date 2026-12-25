@@ -6,17 +6,15 @@ import {
   serveLocalBundle,
 } from '@stephook/sdk/testing';
 
-// The file `stephook pull` wrote. Nothing is fetched from StepHook while the tests run.
-const journeys = '.stephook/bundle.json';
-
-// The SDK on localhost finds the pulled file where `stephook dev` would serve it.
-test.beforeEach(({ page }) => serveLocalBundle(page, { file: journeys }));
+// Serves your local drafts, or what you pulled, where `stephook dev` would. Nothing is fetched from
+// StepHook while the tests run.
+test.beforeEach(({ page }) => serveLocalBundle(page));
 
 test('a visitor gets a quote', async ({ page }) => {
   await page.goto('/quote');
 
   // Performs the journey as a test, and presses the site's own button at the confirm.
-  const run = await runJourney(page, 'get-quote', { 'zip-code': '10001' }, { journeys });
+  const run = await runJourney(page, 'get-quote', { 'zip-code': '10001' });
 
   expectJourney(run).toComplete();
   expectJourney(run).toMeetGoal();

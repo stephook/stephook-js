@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { findBundle } from '@stephook/protocol/local';
 import type { Page } from '@playwright/test';
 import { LOCAL_BUNDLE } from '../bundle/client';
+import { rememberServed } from './journeys';
 
 export interface LocalBundleOptions {
   /**
@@ -25,9 +26,9 @@ function asLocal(text: string): string {
 }
 
 /**
- * Serves the project's local drafts, or its pulled bundle, to the page under test where `stephook dev` would, so that a page on
- * this machine runs it, drafts included, with no dev server and no change to the app. Call it before
- * the page loads. The SDK takes a local bundle only on a page on this machine (`localhost`, a name
+ * Serves the project's local drafts, or its pulled bundle, to the page under test where
+ * `stephook dev` would, so that a page on this machine runs it, drafts included, with no dev server
+ * and no change to the app. Call it before the page loads. The SDK takes a local bundle only on a page on this machine (`localhost`, a name
  * under `.localhost`, `127.0.0.0/8` or `::1`), and then asks StepHook for nothing.
  *
  * The file is read again for each request, so a test can pull or change it between page loads.
@@ -45,6 +46,7 @@ export async function serveLocalBundle(
   const file = resolve(found);
   // Fails here, in the test, rather than as a page with no journeys.
   asLocal(readFileSync(file, 'utf8'));
+  rememberServed(page, file);
   await page.route(LOCAL_BUNDLE, (route) =>
     route.fulfill({
       contentType: 'application/json',

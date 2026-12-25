@@ -62,8 +62,8 @@ See [deleting your data](/security/data/#deleting-your-data).
 **Where is our data?** In the region your organization chose at sign-up. See
 [regions and subprocessors](/security/regions/).
 
-**Can we use StepHook without sending anything?** Yes. Without a site key, the SDK makes no network
-request at all. See [working offline](/guides/offline/).
+**Can we use StepHook without sending anything?** Yes. Without a site key, the SDK sends nothing
+and asks StepHook for nothing. See [working without an account](/guides/offline/).
 
 ## StepHook's service
 

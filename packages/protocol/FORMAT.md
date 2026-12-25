@@ -475,6 +475,10 @@ declare module '@stephook/protocol' {
   CLI or a build step: the browser runtime never converts one.
 - `@stephook/protocol/validate`: `validateJourney`, `validateBundle`, `validateEvent`,
   `validateEventBatch` and the Zod schemas, for tools and tests.
+- `@stephook/protocol/sentences`: `journeyLines` and `journeySentences`, which say what a journey
+  does in plain sentences.
+- `@stephook/protocol/local`: where a project's drafts and pulled bundle are kept on a machine. For
+  Node only.
 - `@stephook/protocol/journey.v0.json`, `machine.v0.json`, `bundle.v0.json` and `event.v1.json`:
   the JSON Schemas (2020-12) of a journey, of a compiled machine, of a site bundle and of an event.
 

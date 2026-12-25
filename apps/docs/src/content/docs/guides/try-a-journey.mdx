@@ -12,7 +12,8 @@ import testAJourney from '../../../samples/test-a-journey.ts?raw';
 
 This page follows one journey from the first time you see it run to a test on every pull request. It
 uses the quote journey from [the example](/examples/get-quote/). Your product team writes the
-journey in StepHook. You pull it, and you never edit it in your repository.
+journey in StepHook. You pull it, and you never edit it in your repository. To try one of your own
+first, with no account, see [Drafts on your machine](/cli/drafts/).
 
 ## 1. Watch it run on your page
 
@@ -29,7 +30,7 @@ and it does the steps for you up to the site's own confirmation, where it waits 
 
 <Code code={checkIt} lang="sh" />
 
-[The check](/cli/check/) reads the pulled file and your source, and fails when a journey that is
+[The check](/cli/check/) reads what you pulled and your source, and fails when a journey that is
 live uses a marker your code no longer has. Fix the findings before you write a test, because a
 missing marker is the most common reason a journey stops.
 

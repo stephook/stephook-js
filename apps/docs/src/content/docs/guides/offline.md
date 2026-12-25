@@ -1,6 +1,6 @@
 ---
-title: Work offline, and what production needs
-description: What runs without an account in development and CI, and what production needs.
+title: Work without an account
+description: What runs with no account and no network on your machine and in tests, and what a site in StepHook adds.
 sidebar:
   order: 6
 ---
@@ -8,49 +8,49 @@ sidebar:
 import { Code } from '@astrojs/starlight/components';
 import forwardEvents from '../../../samples/forward-events.ts?raw';
 
-Everything works without an account in development and in CI. Production needs a site key from the
-free developer tier.
+You need no account to try StepHook. Write a journey, or let your coding agent write it, run it on
+your own page and test it, all on your machine. [Drafts on your machine](/cli/drafts/) shows how.
 
-## Without a key
+Use local drafts to try StepHook and to test. For production, publish from StepHook.
 
-With no site key and no local bundle, the SDK makes no network request and saves nothing in the
-browser. [Data collected](/security/data/) says the same. The pieces below work then, and in your
-tests and CI:
+## With no site key
+
+With no site key, the SDK asks StepHook for nothing, sends nothing and saves nothing in the browser.
+[Data collected](/security/data/) says the same. On a page on your own machine it makes one request, to
+[`stephook dev`](/cli/dev/) on the same machine, for your drafts. These work then:
 
 - The observer, which follows a journey on the page whoever acts.
-- `perform`, which runs a journey from code, in a test.
-- The WebMCP adapter, which offers a journey to agents as a tool.
 - Links that open your page with a journey filled in.
-- The dev overlay.
-- `stephook check`.
-- Your tests, with the Playwright helper.
+- The WebMCP adapter, which offers a journey to agents as a tool.
+- The [dev overlay](/cli/dev-overlay/).
+- `stephook drafts`, `try`, `check` and `dev`.
+- Your tests, with [the Playwright helper](/sdk/testing/).
 
-Journeys, catalogs and briefs come from a local file. [`stephook dev`](/cli/dev/) serves the file
-`stephook pull` wrote, or any file you pass with `--file`, on your own machine only. Only `pull`
-needs an account; a bundle file you already have needs none.
+Anywhere other than your own machine, the SDK ignores a local file, because nobody signed it.
 
-- With a site key, a page on `localhost` asks that server first and your site's signed bundle only
-  if it isn't running. You change no code.
-- With no site key, point the SDK at the server and turn `debug` on:
-  `stephook.init({ bundleUrl: 'http://localhost:4319/bundle.json', debug: true })`.
+## Offline, with a site
 
-Anywhere other than your own machine, the SDK ignores a local file.
-
-## Pulled files for tests and CI
-
-`stephook pull` fetches the bundle you published, so a test or a CI job runs against what
-production runs. Don't commit the pulled files. Pull them again for each run.
+Once a site is linked, your journeys are in StepHook. [`stephook pull`](/cli/sign-in/#pull-journeys)
+copies them to your machine, and from then on `check`, `dev`, `try` and your tests need no network. A
+test or a CI job then runs against what production runs. Pull again for each run.
 
 ## In production
 
-A site key tells the SDK where to fetch your site bundle: your journeys and their settings, signed
-by StepHook. The SDK saves the last good one in the browser, so your journeys keep working when
-StepHook can't be reached. StepHook is the only production source:
-journeys come from StepHook, and `brief()` on your server serves your briefs from StepHook. There is
-no production mode without an account. The developer tier is free: [`stephook login`](/cli/sign-in/)
-creates the account, your first site and its site key in one command, and
-[Your first journey](/get-started/first-journey/) walks through it. The SDK's requests with a key
-are listed in [Data collected](/security/data/).
+Visitors get the journeys your product team publishes from StepHook. A site there is what lets the
+team:
+
+- change a journey, or the words agents read, without a release;
+- turn one on for some visitors first, go back to an earlier version, and stop it at once;
+- serve briefs, which `brief()` on your server fetches from StepHook;
+- see which runs reach their goal and where the others stop.
+
+A site key tells the SDK where to fetch your site bundle: your journeys and their settings, signed by
+StepHook. The SDK saves the last good one in the browser, so your journeys keep working when StepHook
+can't be reached.
+
+The developer tier is free: [`stephook login`](/cli/sign-in/) creates the account, your first site and
+its site key in one command, and `stephook link` uploads your drafts to it. The SDK's requests with a
+key are listed in [Data collected](/security/data/).
 
 ## Send the events to your own analytics
 

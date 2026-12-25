@@ -58,13 +58,13 @@ When the SDK has neither a bundle from StepHook nor a saved copy, such as on a f
 StepHook can't be reached, it offers nothing and follows nothing. Your page works as it always
 does: StepHook never changes it, so there is nothing to undo.
 
-Without a site key, the SDK fetches no bundle and makes no request at all. See
-[working offline](/guides/offline/).
+Without a site key, the SDK asks StepHook for nothing. Only on a page on your own machine, it asks
+[`stephook dev`](/cli/dev/) for your drafts. See [working without an account](/guides/offline/).
 
 ## Locally and in CI
 
 To run your journeys before they go live, pull the bundle with `npx stephook pull`, or
-`pull --drafts` for drafts with every journey switched on. It writes `.stephook/bundle.json`,
-which is never committed: pull it again in each CI run. [`stephook dev`](/cli/dev/) serves the file
-to pages on your own machine, and [`stephook check`](/cli/check/) checks it against your markers.
+`pull --drafts` for drafts with every journey switched on. The copy is kept in your home folder, never
+in your repository: pull it again in each CI run. [`stephook dev`](/cli/dev/) serves it to pages on
+your own machine, and [`stephook check`](/cli/check/) checks it against your markers.
 See [testing journeys in CI](/guides/test-in-ci/).

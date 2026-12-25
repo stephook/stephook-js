@@ -5,8 +5,8 @@ no dates. What has shipped is in the [changelog](https://docs.stephook.com/chang
 
 ## Now
 
-- **Start with no account.** Set up a site and try it from the command line first, then claim it when
-  you sign up.
+- **Write a journey by answering questions.** Your coding agent can already write one with the command
+  line, with no account. Next, the terminal asks you, step by step.
 - **Recorded runs with real agents.** We run named agents against our examples and publish what
   happened, with the version and the date.
 

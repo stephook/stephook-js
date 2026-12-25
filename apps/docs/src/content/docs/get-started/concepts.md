@@ -96,4 +96,4 @@ Each part has a page of its own:
 - [Confirmation](/sdk/confirmation/): your own control, the three levels, and why nothing skips it.
 - [Settings and the site bundle](/sdk/settings/): what StepHook serves your pages, the saved copy,
   and what happens with no bundle.
-- [Working offline](/guides/offline/): what runs with no site key, and the privacy promise.
+- [Working without an account](/guides/offline/): what runs with no site key, and the privacy promise.

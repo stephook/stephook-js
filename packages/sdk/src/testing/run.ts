@@ -9,7 +9,7 @@ import {
   type StepData,
 } from '@stephook/protocol';
 import type { PerformError, PerformResult, PerformStatus } from '../perform/result';
-import { journeysFrom, type JourneysSource } from './journeys';
+import { journeysFrom, ownJourney, type JourneysSource } from './journeys';
 import { listen, type HeardEvent, type PageState } from './page';
 
 /** Inside the page, where Playwright runs the functions below, nothing outside them exists. */
@@ -23,8 +23,9 @@ export interface RunOptions {
    */
   confirm?: 'accept' | 'decline' | 'stop';
   /**
-   * The journeys, so the helper knows which step is a `confirm`. Not needed for a journey with no
-   * confirmation, or when the journey itself is passed in place of its id.
+   * The journeys, so the helper knows which step is a `confirm`. Defaults to the file that
+   * `serveLocalBundle` serves the page, or else to the project's local drafts or pulled file. Pass
+   * them when the page holds journeys from somewhere else, or pass the journey in place of its id.
    */
   journeys?: JourneysSource;
   /** Milliseconds for the whole run. Defaults to 30 000. */
@@ -234,8 +235,10 @@ export async function runJourney(
   const data =
     typeof journey === 'object'
       ? journey
-      : options.journeys && journeysFrom(options.journeys).find((each) => each.id === id);
-  const { confirms, first } = stepsOf(data || undefined);
+      : options.journeys
+        ? journeysFrom(options.journeys).find((each) => each.id === id)
+        : ownJourney(page, id);
+  const { confirms, first } = stepsOf(data);
 
   await attach(page, timeout);
   const from = await page.evaluate(() => (window as unknown as Held).__stephookTest.events.length);
