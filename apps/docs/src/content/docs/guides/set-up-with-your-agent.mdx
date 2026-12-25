@@ -1,6 +1,6 @@
 ---
 title: Set up StepHook with your coding agent
-description: One prompt takes your coding agent, with you, from sign-in to markers in your source, journeys saved as drafts, Playwright tests and a CI job.
+description: One prompt takes your coding agent, with you, from markers in your source to journeys that run on your own page. No account until you want one.
 sidebar:
   order: 1
 ---
@@ -14,20 +14,40 @@ Your coding agent already reads your source, and that is where StepHook's marker
 quickest way to set a site up is to let the agent do it with you. You answer its questions, and it
 does the typing.
 
+You need no account to start. The agent saves the journeys as drafts on your machine, and they run on
+your own page on `localhost`. If you like what you see, you sign up and the drafts go to your product
+team.
+
 ## What you end up with
 
 - `data-stephook-key` markers in your source, on the fields and buttons the journeys use. Nothing a
   visitor sees changes.
-- Journeys in StepHook as drafts, switched off, for your product team to review.
+- Journeys as drafts, each one tried on your page, that you can read in plain sentences and watch.
+
+Then, only if you want them:
+
+- The same journeys in StepHook, switched off, for your product team to review.
 - A Playwright test for each journey, passing against your app on `localhost`.
 - A CI job that pulls the draft, checks your markers and runs the tests.
 
 Nothing is live at the end. A person opens each draft in StepHook, switches it on and publishes it.
 The agent has no way to do that.
 
-## Before you start
+## Start it
 
-Add [the StepHook MCP server](/cli/mcp/) to your agent. With Claude Code, run this in your
+Say this to your coding agent, in your project's folder:
+
+```text
+Run `npx stephook guide` and follow it.
+```
+
+That is all it needs. The command prints the steps, and each step is another command. You need Node
+22.18 or later.
+
+## Or give it tools
+
+Some agents work better with tools than with commands. Add [the StepHook MCP server](/cli/mcp/) to
+yours. With Claude Code, run this in your
 project's folder:
 
 <Code code={addWithClaude} lang="sh" />
@@ -36,15 +56,12 @@ Most other agents take a JSON entry, in the file where they list MCP servers:
 
 <Code code={mcpEntry} lang="json" />
 
-Then start the agent in your project's folder. The server gives it the tools the steps below call.
-You need Node 22.18 or later.
+Then start the agent in your project's folder and say "set up StepHook". The server offers the steps as
+a prompt named `setup`, and as a tool named `setup_guide` for agents that don't show prompts.
 
-## Start it
+## The steps
 
-Say "set up StepHook" to your agent. The server offers the steps as a prompt named `setup`, and as
-a tool named `setup_guide` for agents that don't show prompts.
-
-If your agent finds neither, paste the text yourself. It is the same text:
+This is the whole text the agent follows. If it can't run the command, paste this instead:
 
 <Code code={setupPrompt} lang="md" title="Set up StepHook" wrap />
 
@@ -52,12 +69,13 @@ If your agent finds neither, paste the text yourself. It is the same text:
 
 It asks at every choice and waits for your answer:
 
-- to approve the sign-in in your browser;
-- which site to use, or the name and host of a new one;
 - which of the journeys it proposes to set up. It proposes at most five;
 - to look at the markers it added before it goes on;
-- whether to add Playwright, if your project doesn't have it;
-- which CI to add the job to, if it can't tell.
+- whether to add Playwright, if your project doesn't have it. It tries each journey with it;
+- whether it may press the confirmation when it tries a journey. Say yes only with test data;
+- what you want changed, once you have seen a journey run;
+- whether to link a site, and then to approve the sign-in in your browser and which site to use;
+- whether to add tests and a CI job.
 
 ## What only you do
 
@@ -70,13 +88,15 @@ CI. The agent never makes, sees or stores a token.
 - Put an internal id or personal data in a marker, or a password, payment details or a one-time
   code in a link, a journey or a test.
 - Publish, switch a journey on, or change one that is already published.
-- Commit a pulled file. `.stephook/` is in your `.gitignore`.
+- Put a journey in your repository. Drafts are kept [in your home folder](/cli/drafts/).
 
-These rules are in the text it follows, and the server has no tool that publishes. Read the changes
+These rules are in the text it follows, and no command or tool publishes. Read the changes
 before you commit them, as you would any your agent makes.
 
 ## After it
 
+- [Drafts on your machine](/cli/drafts/) has the commands the agent used, for when you want to look
+  yourself.
 - [Test journeys in CI](/guides/test-in-ci/) explains the test and the job it wrote.
 - [The MCP server](/cli/mcp/) lists each tool the agent used, and what it can't do.
 - [Build a journey](/product-teams/build-a-journey/) is where your product team picks the drafts up.

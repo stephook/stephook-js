@@ -2,7 +2,7 @@
 title: Dev overlay
 description: See your journeys on the page while you build it, follow a run, try a journey, and copy a prompt for your coding agent.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -36,7 +36,7 @@ For each journey registered on the page:
 - Its id and title, and how it's offered: by link, to WebMCP, or both, with the name and
   description agents read.
 - Its goal, from its start marker to its done marker.
-- Its steps in order, each with the marker key it uses. A key the page doesn't have yet
+- Its steps in order, each in a plain sentence with the marker key it uses. A key the page doesn't have yet
   is flagged, and the count shows when a key repeats. Hover a step to outline its elements.
 - The [variable](/sdk/variables/) a step takes its value from, and whether the page has set it. Never
   the value.
@@ -46,8 +46,8 @@ For each journey registered on the page:
 **Show markers** outlines every marked element, with its key and value. The
 outlines are drawn in the overlay's own layer: the overlay never changes your page's elements.
 
-To serve your pulled journeys to the page, run [the dev server](/cli/dev/). Journeys you pass to
-`init` with `journeys` show too.
+To let the page run your [drafts](/cli/drafts/) or what you pulled, run [the dev server](/cli/dev/).
+Journeys you pass to `init` with `journeys` show too.
 
 ## Run a journey
 
@@ -55,7 +55,8 @@ Each journey has its arguments as JSON, filled from the examples, defaults and c
 steps. Edit them and press **Run**: the overlay calls the journey on the `test` channel, and the
 steps happen on the real page, as they would for an agent. At a confirmation it stops and waits
 for you to answer on your site's own control. It never presses that control. The result shows
-below when the run ends.
+below when the run ends. When a step stopped it, **Copy for your agent** copies what went wrong, with
+the step and the marker, for your coding agent to fix.
 
 ## Copy a prompt
 

@@ -237,8 +237,10 @@ describe('stephook check', () => {
     expect(fake.requests).toEqual([]);
   });
 
-  it('says to pull first when there is no file, and refuses an unknown format', async () => {
+  it('says what to do when there is nothing to check, and refuses an unknown format', async () => {
     const h = await harness(new FakeStepHook());
+    expect((await h.run('check')).err).toContain('stephook drafts save');
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
     expect((await h.run('check')).err).toContain('stephook pull');
     await writeFile(join(h.cwd, 'b.json'), '{}');
     expect((await h.run('check', '--file', 'b.json', '--format', 'xml')).code).toBe(2);

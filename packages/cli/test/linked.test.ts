@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -175,7 +176,7 @@ describe('stephook link', () => {
     h.answers.push('y');
     const result = await h.run('link');
     expect(result.code).toBe(0);
-    expect(result.out).toContain('Create stephook.config.ts to us1_abc?');
+    expect(result.out).toContain('? Write us1_abc to stephook.config.ts? y');
     expect(await readFile(join(h.cwd, 'stephook.config.ts'), 'utf8')).toBe(
       "export default {\n  siteKey: 'us1_abc',\n};\n",
     );
@@ -319,25 +320,36 @@ describe('stephook link, one site with two environments', () => {
 });
 
 describe('stephook pull', () => {
-  it('writes the live bundle and ignores .stephook/ in git', async () => {
+  it('writes the live bundle outside the repository, and leaves the repository alone', async () => {
     const h = await harness(withSite());
     h.credentials.tokens.set(ORIGIN, 'shu_user');
     await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
-    await writeFile(join(h.cwd, '.gitignore'), 'node_modules');
+    const before = await readdir(h.cwd);
     const result = await h.run('pull');
 
     expect(result.code).toBe(0);
     expect(result.out).toContain(
       'Pulled version 3 of Demo (production): 1 journey, 0 catalogs, 1 brief.',
     );
-    expect(JSON.parse(await readFile(join(h.cwd, '.stephook/bundle.json'), 'utf8'))).toEqual(
-      BUNDLE,
-    );
-    expect(await readFile(join(h.cwd, '.gitignore'), 'utf8')).toBe(
-      'node_modules\n# Pulled by `stephook pull`. Never commit it.\n.stephook/\n',
-    );
-    // A second pull leaves .gitignore alone.
-    expect((await h.run('pull')).out).not.toContain('.gitignore');
+    expect(JSON.parse(await readFile(h.place().bundle, 'utf8'))).toEqual(BUNDLE);
+    expect(await readdir(h.cwd)).toEqual(before);
+  });
+
+  it('writes the file it is told to with --out', async () => {
+    const h = await harness(withSite());
+    h.env.STEPHOOK_TOKEN = 'shs_site_1';
+    expect((await h.run('pull', '--out', 'fixtures/site.json')).code).toBe(0);
+    expect(JSON.parse(await readFile(join(h.cwd, 'fixtures/site.json'), 'utf8')).version).toBe(3);
+    expect(existsSync(h.place().bundle)).toBe(false);
+  });
+
+  it('ignores what was pulled for another site', async () => {
+    const h = await harness(withSite());
+    h.env.STEPHOOK_TOKEN = 'shs_site_1';
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    await h.run('pull');
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_xyz' };\n");
+    expect((await h.run('check')).err).toContain('Nothing is pulled yet');
   });
 
   it('pulls the draft with --drafts', async () => {
@@ -351,7 +363,7 @@ describe('stephook pull', () => {
       '/api/v1/sites/site_1/environments/production/bundle?draft=1',
     );
     // The file exists to test the draft: every journey in it is on.
-    const file = JSON.parse(await readFile(join(h.cwd, '.stephook/bundle.json'), 'utf8'));
+    const file = JSON.parse(await readFile(h.place().bundle, 'utf8'));
     expect(file).toMatchObject({
       draft: true,
       killed: { site: false, journeys: [] },
@@ -364,9 +376,7 @@ describe('stephook pull', () => {
     const h = await harness(withSite());
     h.env.STEPHOOK_TOKEN = 'shs_site_1';
     expect((await h.run('pull')).code).toBe(0);
-    expect(JSON.parse(await readFile(join(h.cwd, '.stephook/bundle.json'), 'utf8')).version).toBe(
-      3,
-    );
+    expect(JSON.parse(await readFile(h.place().bundle, 'utf8')).version).toBe(3);
   });
 
   it('says when nothing is published', async () => {

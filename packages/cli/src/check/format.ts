@@ -7,7 +7,7 @@ export type Format = (typeof FORMATS)[number];
 const where = (finding: Finding) =>
   finding.place ? `${finding.place.file}:${finding.place.line}` : (finding.path ?? '');
 
-function count(findings: Finding[]) {
+export function counts(findings: Finding[]) {
   const errors = findings.filter((f) => f.level === 'error').length;
   return { errors, warnings: findings.length - errors };
 }
@@ -22,7 +22,7 @@ export function text(
   style: { color: boolean; columns?: number | undefined } = { color: false },
 ): string {
   const p = paint(style);
-  const { errors, warnings } = count(findings);
+  const { errors, warnings } = counts(findings);
   const sorted = [...findings].sort(
     (a, b) => Number(a.level === 'warn') - Number(b.level === 'warn'),
   );
@@ -42,10 +42,6 @@ export function text(
     ? [p.dim('  To hand them to your coding agent: stephook check --format prompt')]
     : [];
   return [...lines, '', summary, ...tip].join('\n');
-}
-
-export function json(findings: Finding[]): string {
-  return JSON.stringify({ findings, summary: count(findings) }, null, 2);
 }
 
 /** SARIF 2.1.0, which code scanning tools read. */
@@ -110,9 +106,9 @@ export function prompt(findings: Finding[]): string {
   return [
     'Fix these findings from `stephook check` in this repository.',
     '',
-    'StepHook journeys are written in the StepHook dashboard, not in this repository. They find',
-    'elements by their data-stephook-key attribute, so each key a journey uses must be on the right',
-    'element, written out in full. A variable a journey fills in is set by the page, with',
+    'StepHook journeys are kept in StepHook, or in the local drafts that `npx stephook drafts` lists,',
+    'never in this repository. They find elements by their data-stephook-key attribute, so each key',
+    'a journey uses must be on the right element, written out in full. A variable a journey fills in is set by the page, with',
     'stephook.setVariable. Change only what the findings name. Do not add journey files, do not',
     'change visible text, and do not add hidden text.',
     '',

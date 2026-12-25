@@ -2,20 +2,20 @@
 title: Check journeys against your code
 description: Fail CI when a live journey uses a marker your code no longer has.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 ```sh
 npx stephook check
 ```
 
-Checks the file that `stephook pull` wrote, `.stephook/bundle.json`, against the markers in your
-code. To check another file, pass it with `--file`; then no account is needed. The check reads
-only: it makes no network request and writes no file.
+Checks your journeys against the markers in your code: your [drafts](/cli/drafts/) when no site is
+linked, else what `stephook pull` copied. To check another file, pass it with `--file`. The check
+reads only: it needs no account, makes no network request and writes no file.
 
 It fails, with a non-zero exit code, when a journey that is live uses a `data-stephook-key` that is
-not in your code, or a [variable](/sdk/variables/) your code never sets. A journey is live when it is published, not killed and not switched off. Use it in
-CI after a pull:
+not in your code, or a [variable](/sdk/variables/) your code never sets. A journey is live when it is published, not killed and not switched off. A draft on
+your machine is not live, so what it lacks is a warning. Use the check in CI after a pull:
 
 ```yaml
 - run: npx stephook pull

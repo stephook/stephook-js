@@ -26,7 +26,7 @@ export interface InitOptions {
     bundleUrl?: string;
     debug?: boolean;
     journeys?: readonly JourneyData[];
-    siteKey?: string;
+    siteKey?: string | undefined;
 }
 
 // @public

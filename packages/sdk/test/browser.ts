@@ -33,7 +33,7 @@ const entry = `
       observer: createObserver(),
       adapters: { webmcp: async () => adapter },
       performer: async () => performer,
-      createBundle() {},
+      createBundle: () => ({ get() {}, halted: () => false, subscribe() {}, refresh: async () => {} }),
     });
     // As they are, to check each against the event format.
     stephook.on('event', ({ error, ...event }) => window.sent.push(event));

@@ -1,7 +1,7 @@
 {
   "name": "@stephook/cli",
   "version": "0.5.1",
-  "description": "The StepHook command line: sign in, link a site, register its markers and pull its published journeys for local work and CI.",
+  "description": "The StepHook command line: try journeys on your own page with no account, then link a site, check its markers and pull its journeys for local work and CI.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -39,6 +39,7 @@
     "@clack/prompts": "1.9.0",
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/server": "2.6.0",
+    "@playwright/test": "~1.65.2",
     "@stephook/protocol": "workspace:*",
     "@stephook/sdk": "workspace:*",
     "@types/node": "^26.0.0",

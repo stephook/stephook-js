@@ -30,11 +30,11 @@ export interface ApiIssue {
 export class ApiError extends CliError {
   constructor(
     readonly status: number,
-    readonly code: string,
+    code: string,
     message: string,
     readonly issues: ApiIssue[] = [],
   ) {
-    super(message);
+    super(message, 1, code);
   }
 }
 
@@ -51,7 +51,11 @@ export async function credential(ctx: Context): Promise<Credential | undefined> 
 export async function requireCredential(ctx: Context): Promise<Credential> {
   const found = await credential(ctx);
   if (!found) {
-    throw new CliError('Not signed in. Run `stephook login`, or set STEPHOOK_TOKEN in CI.');
+    throw new CliError(
+      'Not signed in. Run `stephook login`, or set STEPHOOK_TOKEN in CI.',
+      1,
+      'not_signed_in',
+    );
   }
   return found;
 }
@@ -97,7 +101,11 @@ export function client(ctx: Context, cred: Credential): Client {
       // The connection can also drop while the answer is on its way.
       text = await response.text();
     } catch (error) {
-      throw new CliError(`Could not reach ${origin(ctx)}: ${(error as Error).message}`);
+      throw new CliError(
+        `Could not reach ${origin(ctx)}: ${(error as Error).message}`,
+        1,
+        'unreachable',
+      );
     }
     let parsed: unknown;
     try {

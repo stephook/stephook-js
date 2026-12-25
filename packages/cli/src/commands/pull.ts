@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative } from 'node:path';
+import { OLD_BUNDLE } from '@stephook/protocol/local';
 import { ApiError, client, enc, requireCredential, type Client } from '../api';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
+import { hasOldSdk } from '../installed';
+import { localDrafts, openPlace, placeOf, writeWhole } from '../local';
 import { clean, count, fileLine, MARK, paint, spinner, type Paint, type Spinner } from '../ui';
 import { linkedSite } from '../site';
-
-export const PULL_DIR = '.stephook';
-export const BUNDLE_FILE = 'bundle.json';
 
 interface PulledBundle {
   version: number;
@@ -18,27 +18,6 @@ interface PulledBundle {
   briefs: unknown[];
   killed?: { site: boolean; journeys: string[] };
   settings?: { journeys?: Record<string, Record<string, unknown>> };
-}
-
-/**
- * Adds `.stephook/` to the `.gitignore` beside it, so a pulled file is never committed. Returns
- * whether it created or changed the file, or undefined when it was already there.
- */
-async function ignore(root: string): Promise<'CREATE' | 'UPDATE' | undefined> {
-  const path = join(root, '.gitignore');
-  const current = existsSync(path) ? await readFile(path, 'utf8') : '';
-  const lines = current.split(/\r?\n/).map((line) => line.trim());
-  if (
-    lines.some((line) => ['.stephook', '.stephook/', '/.stephook', '/.stephook/'].includes(line))
-  ) {
-    return undefined;
-  }
-  const separator = current === '' || current.endsWith('\n') ? '' : '\n';
-  await writeFile(
-    path,
-    `${current}${separator}# Pulled by \`stephook pull\`. Never commit it.\n.stephook/\n`,
-  );
-  return current === '' ? 'CREATE' : 'UPDATE';
 }
 
 /** The bundle with nothing killed and no journey switched off. */
@@ -57,11 +36,26 @@ export function everyJourneyOn(bundle: PulledBundle): PulledBundle {
   };
 }
 
-/** Writes the site's live content, or its draft, to `.stephook/bundle.json`. */
-export async function pull(ctx: Context, options: { drafts?: boolean | undefined }): Promise<void> {
+export interface PullOptions {
+  drafts?: boolean | undefined;
+  /** Write here instead of the project's folder in the home folder. */
+  out?: string | undefined;
+}
+
+/** Writes the site's live content, or its draft, to the project's folder on this machine. */
+export async function pull(ctx: Context, options: PullOptions): Promise<void> {
   const p = paint(ctx);
   const api = client(ctx, await requireCredential(ctx));
   const project = await loadProject(ctx.cwd);
+  // With no site linked the local drafts are what the page runs, and a pulled file would hide them.
+  const waiting = project.config.siteKey ? [] : await localDrafts(placeOf(ctx, project));
+  if (waiting.length > 0 && options.out === undefined) {
+    throw new CliError(
+      `This project has ${count(waiting.length, 'local draft')} and no linked site. Run \`stephook link\` first, or pass --out to write the pulled file somewhere else.`,
+      1,
+      'not_linked',
+    );
+  }
   const spin = spinner(
     ctx,
     options.drafts ? 'Pulling the draft…' : 'Pulling the published version…',
@@ -77,7 +71,7 @@ async function pullWith(
   ctx: Context,
   api: Client,
   project: Project,
-  options: { drafts?: boolean | undefined },
+  options: PullOptions,
   spin: Spinner,
   p: Paint,
 ): Promise<void> {
@@ -92,7 +86,11 @@ async function pullWith(
       error instanceof ApiError &&
       (error.code === 'not_published' || error.issues.some((i) => i.code === 'not_published'));
     if (notPublished) {
-      throw new CliError('Nothing is published yet. `stephook pull --drafts` pulls the draft.');
+      throw new CliError(
+        'Nothing is published yet. `stephook pull --drafts` pulls the draft.',
+        1,
+        'not_published',
+      );
     }
     throw error;
   }
@@ -100,27 +98,41 @@ async function pullWith(
   // A draft is pulled to be tested, so every journey in it is on, whatever the live site says.
   if (options.drafts) bundle = everyJourneyOn(bundle);
 
-  const dir = join(project.root, PULL_DIR);
-  await mkdir(dir, { recursive: true });
-  const file = join(dir, BUNDLE_FILE);
+  const file =
+    options.out === undefined
+      ? (await openPlace(ctx, project)).bundle
+      : isAbsolute(options.out)
+        ? options.out
+        : join(ctx.cwd, options.out);
+  if (options.out !== undefined) await mkdir(dirname(file), { recursive: true });
   const existed = existsSync(file);
   const content = `${JSON.stringify(bundle, null, 2)}\n`;
-  await writeFile(file, content);
-  const ignored = await ignore(project.root);
+  await writeWhole(file, content);
 
   const what = options.drafts ? 'the draft' : `version ${bundle.version}`;
   spin.succeed(
     `Pulled ${what} of ${p.bold(clean(site.name ?? 'the site'))} (${clean(environment.name)}): ${count(bundle.journeys.length, 'journey')}, ` +
       `${count(bundle.catalogs.length, 'catalog')}, ${count(bundle.briefs.length, 'brief')}.`,
   );
-  const shown = relative(ctx.cwd, file) || file;
+  const near = relative(ctx.cwd, file);
+  const shown = !near || near.startsWith('..') ? file : near;
   ctx.out(fileLine(ctx, existed ? 'UPDATE' : 'CREATE', shown, Buffer.byteLength(content)));
-  if (ignored) {
-    ctx.out(
-      `${fileLine(ctx, ignored, relative(ctx.cwd, join(project.root, '.gitignore')) || '.gitignore')} ${p.dim('added .stephook/: pulled files are never committed')}`,
+  const old = options.out === undefined ? await hasOldSdk(project.root) : undefined;
+  if (old) {
+    ctx.err(
+      `${p.yellow(MARK.warn)} Tests with @stephook/sdk ${old} look for ${OLD_BUNDLE}. Update the SDK, or run this with --out ${OLD_BUNDLE}.`,
     );
   }
   ctx.out(
     `${p.blue(MARK.info)} Next: ${p.cyan('stephook check')} ${p.dim('to test it against your markers, or')} ${p.cyan('stephook dev')} ${p.dim('to serve it.')}`,
   );
+  ctx.report?.({
+    pulled: options.drafts ? 'draft' : 'published',
+    file,
+    ...(options.drafts ? {} : { version: bundle.version }),
+    journeys: bundle.journeys.length,
+    catalogs: bundle.catalogs.length,
+    briefs: bundle.briefs.length,
+    next: 'Run `stephook check`, then `stephook try <journey>`.',
+  });
 }

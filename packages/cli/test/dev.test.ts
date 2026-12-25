@@ -1,14 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  asLocalBundle,
-  dev,
-  isLocalHost,
-  isLoopbackOrigin,
-  startDevServer,
-} from '../src/commands/dev';
-import { FakeStepHook, harness } from './fake';
+import { asLocalBundle, dev, isLocalHost, isLoopbackOrigin } from '../src/commands/dev';
+import { FakeStepHook, harness, serve } from './fake';
 
 const DRAFT = {
   site: 'us1_abc',
@@ -34,7 +28,7 @@ describe('stephook dev', () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');
     await writeFile(file, JSON.stringify(DRAFT));
-    const server = await startDevServer({ file, port: 0 });
+    const server = await serve(file);
     try {
       const { request } = await import('node:http');
       const status = await new Promise<number | undefined>((resolve, reject) => {
@@ -61,7 +55,7 @@ describe('stephook dev', () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');
     await writeFile(file, JSON.stringify(DRAFT));
-    const server = await startDevServer({ file, port: 0 });
+    const server = await serve(file);
     try {
       const local = await fetch(server.url, { headers: { origin: 'http://localhost:5173' } });
       expect(local.headers.get('access-control-allow-origin')).toBe('http://localhost:5173');
@@ -126,7 +120,7 @@ describe('stephook dev', () => {
     const h = await harness(new FakeStepHook());
     const file = join(h.cwd, 'bundle.json');
     await writeFile(file, JSON.stringify(DRAFT));
-    const server = await startDevServer({ file, port: 0 });
+    const server = await serve(file);
     try {
       const { request } = await import('node:http');
       const { port } = new URL(server.url);
@@ -138,15 +132,63 @@ describe('stephook dev', () => {
           .end();
       });
       expect(status).toBe(404);
-      await expect(startDevServer({ file, port: Number(port) })).rejects.toThrow(/is in use/);
+      await expect(serve(file, { port: Number(port) })).rejects.toThrow(
+        /already running for this project/,
+      );
     } finally {
       await server.close();
     }
   });
 
-  it('says to pull first, and refuses a bad port', async () => {
+  /** What the page is served, and what the terminal says, while `dev` runs. */
+  async function running(h: Awaited<ReturnType<typeof harness>>) {
+    let stop!: () => void;
+    const until = new Promise<void>((resolve) => (stop = resolve));
+    const lines: string[] = [];
+    h.ctx.out = (line = '') => void lines.push(line);
+    const done = dev(h.ctx, { port: '0', until });
+    let url: string | undefined;
+    while (!(url = /http:\/\/localhost:\d+\/bundle\.json/.exec(lines.join('\n'))?.[0])) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    return { url, lines, stop: () => (stop(), done) };
+  }
+
+  it('starts with nothing saved, and serves a draft as soon as there is one', async () => {
     const h = await harness(new FakeStepHook());
-    expect((await h.run('dev')).err).toContain('stephook pull');
+    const { url, lines, stop } = await running(h);
+    expect(lines[0]).toContain('No drafts are saved yet');
+    const read = async () =>
+      (await (await fetch(url)).json()) as { site: string; journeys: { id: string }[] };
+    expect(await read()).toMatchObject({ site: 'local_drafts', journeys: [] });
+    const { saveLocalDraft } = await import('../src/local');
+    const document = { id: 'visit' };
+    await saveLocalDraft(
+      h.ctx,
+      { root: h.cwd, config: {} },
+      { kind: 'journey', id: 'visit', document },
+    );
+    expect((await read()).journeys).toEqual([{ id: 'visit' }]);
+    await stop();
+  });
+
+  it('serves nothing for a linked site until it is pulled', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    const { url, lines, stop } = await running(h);
+    expect(lines[0]).toContain('Nothing is pulled yet. Run `stephook pull`');
+    expect((await fetch(url)).status).toBe(404);
+    await stop();
+  });
+
+  it('names the other project that has the port, and refuses a bad port', async () => {
+    const h = await harness(new FakeStepHook());
+    const server = await serve('nothing.json', { project: 'shop' });
+    const { port } = new URL(server.url);
+    const result = await h.run('dev', '--port', port);
+    expect(result.err).toContain('already running for the project "shop"');
+    expect(result.code).toBe(1);
+    await server.close();
     expect((await h.run('dev', '--port', 'x')).code).toBe(2);
   });
 });

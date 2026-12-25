@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { hostname } from 'node:os';
+import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { defaultStore } from './credentials';
 import { main } from './main';
@@ -50,6 +51,7 @@ const ctx: Context = {
     interactive && process.stderr.isTTY ? { spinner: terminalSpinner(process.stderr) } : undefined,
   out: (line = '') => process.stdout.write(`${line}\n`),
   err: (line = '') => process.stderr.write(`${line}\n`),
+  stdin: () => text(process.stdin),
   prompt: terminalPrompter({
     input: process.stdin,
     output: process.stdout,

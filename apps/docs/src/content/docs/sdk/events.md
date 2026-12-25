@@ -54,7 +54,7 @@ names never change once released.
 
 Your handlers see events on the page only. With a site key, the SDK also sends them to StepHook, in
 batches, so your product team can see how journeys go. Without one, it sends nothing anywhere; see
-[working offline](/guides/offline/).
+[working without an account](/guides/offline/).
 
 Events hold no value a user typed. Where something was thrown, your handler gets the error itself,
 and StepHook gets only its name. To join runs with your own analytics, give the SDK the ids you

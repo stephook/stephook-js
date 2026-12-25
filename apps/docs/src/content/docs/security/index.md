@@ -27,14 +27,15 @@ answer, write to `hello@stephook.com`.
 
 ## No network request without a site key
 
-Without a site key, the SDK makes no network request: not to StepHook, and not to anyone else.
+Without a site key, a page on the web makes no network request for StepHook: not to us, and not to
+anyone else. A page on your own machine asks only `stephook dev`, on that same machine.
 Every event goes only to the handlers you add with `stephook.on`, on the page. With a site key,
 events also go to StepHook, in batches, to the address your site bundle names. No event holds what
 a person typed or what the page showed.
 
 - **In production** you always have a site key. The SDK then fetches your site's bundle from
   StepHook. That request is data only: StepHook never sends code to your page.
-- **In local development and tests** you can run with no site key, and nothing leaves the page.
+- **In local development and tests** you can run with no site key, and nothing leaves your machine.
 - **The script tag** loads the SDK's own file from a public npm CDN, pinned to a version with an
   SRI hash. That file is the only code involved, and StepHook does not host it.
 

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { findBundle } from '@stephook/protocol/local';
 import type { JourneyData, SignedBundle, SiteBundle } from '@stephook/protocol';
 import type { Page } from '@playwright/test';
 import { listen } from './page';
@@ -36,6 +37,27 @@ export function journeysFrom(source: JourneysSource): JourneyData[] {
   throw new Error(
     'Journeys must be an array of journeys, a site bundle or a signed bundle, or the path of a file with one of them.',
   );
+}
+
+const served = new WeakMap<Page, string>();
+
+/** Remembers which file `serveLocalBundle` serves to a page. */
+export function rememberServed(page: Page, file: string): void {
+  served.set(page, file);
+}
+
+/**
+ * The journey with this id in the file the page is served, or else in the project's own local
+ * drafts or pulled file. `undefined` when there is none: a page can hold journeys of its own.
+ */
+export function ownJourney(page: Page, id: string): JourneyData | undefined {
+  const file = served.get(page) ?? findBundle(process.cwd())?.file;
+  if (file === undefined) return undefined;
+  try {
+    return journeysFrom(file).find((each) => each.id === id);
+  } catch {
+    return undefined;
+  }
 }
 
 /**

@@ -22,6 +22,13 @@ export interface Context {
   live?: { spinner(): LiveSpinner } | undefined;
   out(line?: string): void;
   err(line?: string): void;
+  /**
+   * Takes what the command found, as one JSON value. Set with `--json` and when the MCP server runs
+   * the command, and then `out` prints nothing.
+   */
+  report?: ((result: unknown) => void) | undefined;
+  /** Everything on standard input, for a command told to read `-`. */
+  stdin(): Promise<string>;
   /** Asks a question. Only called when `interactive` is true. */
   prompt: Prompter;
   fetch: typeof fetch;
@@ -49,6 +56,8 @@ export class CliError extends Error {
   constructor(
     message: string,
     readonly exitCode = 1,
+    /** What went wrong, by a name that never changes, for `--json`. */
+    readonly code: string = exitCode === 2 ? 'usage' : 'failed',
   ) {
     super(message);
   }

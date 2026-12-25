@@ -2,7 +2,7 @@
 title: Sign in, link and pull
 description: Get a free account and a site key in one command, then pull your site's journeys.
 sidebar:
-  order: 1
+  order: 2
 ---
 
 ## Sign in
@@ -42,6 +42,14 @@ one, it changes only its `siteKey` line, or adds that line to the default export
 
 If you have more than one site, the CLI shows them in a list to pick from with the arrow keys, or
 you can name one: `npx stephook link us1_abc123`. Pass `--yes` to skip the question in a script.
+`npx stephook sites` lists your sites with their keys, and `npx stephook sites add --name "My shop"`
+adds one, if you are an admin.
+
+If you have [drafts on this machine](/cli/drafts/), `link` uploads them to the site as well, with your
+marker keys. It asks once for both. The drafts arrive switched off, and a person reviews and
+publishes them in the dashboard. Once they are in StepHook, the copies on your machine are removed.
+If the site already has something else under the id of one of your drafts, `link` stops before it
+changes anything, so save yours under another id and run it again.
 
 ## Questions, colour and scripts
 
@@ -60,14 +68,20 @@ stays plain. Run `npx stephook` with no command at a terminal for a menu of the 
 npx stephook pull
 ```
 
-Writes what your site serves now to `.stephook/bundle.json`: its journeys, catalogs, briefs and
-settings, as published. Add `--drafts` to pull the draft instead, as the dashboard has it now, with
+Copies what your site serves now to your machine: its journeys, catalogs, briefs and settings, as
+published. Add `--drafts` to pull the draft instead, as the dashboard has it now, with
 every journey in it switched on: the file is there to be tested. See
 [Test journeys in CI](/guides/test-in-ci/).
 
-The CLI adds `.stephook/` to your `.gitignore` the first time. Pulled files are never committed:
-production pages load journeys from StepHook, and a pulled file is for local work and tests only. In
-CI, pull at the start of each run and let the runner throw the file away.
+The copy is kept [in your home folder](/cli/drafts/#where-drafts-are-kept), outside your repository,
+and `check`, `dev`, `try` and the testing helpers find it there. It is for local work and tests only:
+production pages load journeys from StepHook. In CI, pull at the start of each run.
+
+To have the file somewhere else, such as for a container that can't see your home folder, name it with
+`--out journeys.json`. The other commands then need `--file` to read it. Don't commit it.
+
+Earlier versions of the CLI wrote `.stephook/bundle.json` in your project. It is still read when there
+is nothing newer. Pull again, and you can delete that folder.
 
 ## In CI
 

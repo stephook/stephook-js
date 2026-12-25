@@ -60,10 +60,10 @@ This page lists every command of the \`stephook\` command line. For a walk throu
 
 Three things hold for every command:
 
-- The CLI never writes a journey, catalog or brief. There is no command that uploads one: they are
-  written in the StepHook dashboard.
-- \`pull\` is the only command that writes data from StepHook, and the files it writes are never
-  committed.
+- No command publishes, switches a journey on or changes one that was published. A draft goes to
+  StepHook switched off, and a person reviews it in the dashboard.
+- In your project, only \`stephook.config.ts\` is ever written. Drafts and pulled journeys are kept
+  [in your home folder](/cli/drafts/#where-drafts-are-kept), unless you name a file with \`--out\`.
 - \`register\` reports the marker keys in your repository to StepHook as elements, and nothing else
   about your code.
 

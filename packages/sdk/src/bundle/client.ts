@@ -79,7 +79,10 @@ export const CDN = 'https://cdn.stephook.com/v1';
 
 const TIMEOUT = 3_000;
 
-/** Where `stephook dev` serves the pulled bundle, by default. A page on this machine asks here first. */
+/**
+ * Where `stephook dev` serves local drafts or the pulled bundle, by default. A page on this machine
+ * asks here first, with a site key or without one.
+ */
 export const LOCAL_BUNDLE = 'http://127.0.0.1:4319/bundle.json';
 /** The global flag must not hold a page up for long. */
 const FLAG_TIMEOUT = 1_000;
@@ -147,7 +150,8 @@ const stopsOf = (bundle: SiteBundle): SiteBundle => ({
  * Starts with nothing, so the page never waits. `refresh()` checks the copy saved on an earlier
  * page and fetches the site's bundle. Any script on the site can write to storage, so a bundle is
  * saved with its signatures, and until they are checked the copy can only stop journeys. Without a
- * site key or a local bundle it does nothing: no request, no storage.
+ * site key it asks this machine alone, and only on a page that is on it: no storage, and off
+ * localhost no request.
  */
 export function createBundleClient(options: BundleOptions): BundleClient {
   const { siteKey, publicKeys } = options;
@@ -158,7 +162,7 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     console.warn(`[stephook] bundleUrl is ignored: ${host} is not localhost.`);
   }
   // On this machine only, a bundle served from it comes first: `stephook dev`, or a test's.
-  const local = loopback ? (options.localUrl ?? (siteKey && LOCAL_BUNDLE)) : undefined;
+  const local = loopback ? (options.localUrl ?? LOCAL_BUNDLE) : undefined;
   const url = siteKey && `${CDN}/${encodeURIComponent(siteKey)}/bundle.json`;
   /** Whether the bundle is StepHook's own. Turns true when there is no local one after all. */
   let signed = !local;

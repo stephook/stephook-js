@@ -1,20 +1,20 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   isStopped,
   kindsOf,
   locatorOf,
   markersOf,
   walkSteps,
+  type JourneyData,
   type SiteBundle,
   type stepKinds,
 } from '@stephook/protocol';
 import { buildJsonSchema } from '@stephook/protocol/validate';
 import { client, credential, enc, type Client } from './api';
 import { loadBundle } from './bundle-file';
-import { BUNDLE_FILE, PULL_DIR } from './commands/pull';
-import { loadProject } from './config';
+import { findConfig, loadProject, type Project } from './config';
 import type { Context } from './context';
+import { bundleOf, localDrafts, placeOf, projectBundle } from './local';
+import { isInRepository, scanMarkers } from './markers/scan';
 import { linkedSite } from './site';
 
 /** Said once, above everything people typed in the dashboard. */
@@ -42,6 +42,29 @@ export const MARKER_RULES = [
   'A journey step names its element by key, and by value for a row. Nothing matches visible text or CSS selectors.',
 ];
 
+/**
+ * One whole journey, so that an agent sees the shape before it reads the schema. Its names are made
+ * up: the notice beside it says so.
+ */
+export const EXAMPLE_JOURNEY: JourneyData = {
+  id: 'book-visit',
+  intent: 'create.appointment',
+  title: 'Book a visit',
+  tool: {
+    name: 'book_visit',
+    description: 'Books a visit to the shop on a day the visitor picks.',
+  },
+  expose: ['url'],
+  start: '/visit',
+  goal: { start: { marker: 'visit-form' }, done: { marker: 'visit-booked' } },
+  steps: [
+    { fill: 'visit-day', schema: { type: 'string', format: 'date', examples: ['2027-03-01'] } },
+    { choose: 'visit-reason', schema: { type: 'string', enum: ['repair', 'advice'] } },
+    { confirm: 'visit-submit', level: 'ask' },
+    { waitFor: 'visit-booked' },
+  ],
+};
+
 export interface ContextElement {
   key: string;
   repeats: boolean;
@@ -63,14 +86,18 @@ export interface AgentContext {
   format: {
     journeySchema: Record<string, unknown>;
     stepKinds: typeof STEP_KINDS;
+    /** A made-up journey, whole, to show the shape. */
+    exampleJourney: JourneyData;
     catalog: string;
     variables: string;
   };
   markerRules: string[];
   site:
-    | { linked: false; reason: string }
+    | { linked: false; draftsIn?: string; reason: string }
     | { linked: true; siteKey: string; name?: string; from: 'stephook' | 'pulled file' };
   notice: string;
+  /** What this project's source holds now, registered or not. */
+  inSource?: { keys: { key: string; repeats: boolean; files: string[] }[]; variables: string[] };
   elements?: ContextElement[];
   journeys?: ContextJourney[];
   catalogs?: { id: string; key?: string; url?: string; status: 'draft' | 'live' }[];
@@ -157,10 +184,9 @@ async function fromStepHook(api: Client, ctx: Context): Promise<Partial<AgentCon
   };
 }
 
-function fromFile(bundle: SiteBundle): Partial<AgentContext> {
+function fromBundle(bundle: SiteBundle): Pick<AgentContext, 'journeys' | 'catalogs'> {
   const draft = (bundle as { draft?: boolean }).draft === true;
   return {
-    site: { linked: true, siteKey: bundle.site, from: 'pulled file' },
     journeys: bundle.journeys.map((journey) => {
       const steps = [...walkSteps(journey.steps)].map((step) => {
         const [kind] = kindsOf(step);
@@ -187,43 +213,80 @@ function fromFile(bundle: SiteBundle): Partial<AgentContext> {
   };
 }
 
+/** What the source holds. Outside a project it is left alone: a home folder would be read whole. */
+async function inSource(ctx: Context, project: Project): Promise<Pick<AgentContext, 'inSource'>> {
+  if (!findConfig(ctx.cwd) && !(await isInRepository(ctx.cwd))) return {};
+  try {
+    const { keys, variables } = await scanMarkers(project.root);
+    return {
+      inSource: {
+        keys: keys.map(({ key, repeats, sources }) => ({ key, repeats, files: sources })),
+        variables: variables.map(({ name }) => name),
+      },
+    };
+  } catch {
+    // `check` and `register` say what stops a search. The rest is still worth having.
+    return {};
+  }
+}
+
 /**
- * What a coding agent needs to know and can't see in the repository: the journey format, the
- * marker rules, and the linked site's elements and journeys. Without a sign-in or a network it
- * falls back to the pulled file, and without that it returns the format and rules alone.
+ * What a coding agent needs to know: the journey format, the marker rules, the keys in the source,
+ * and the journeys there are. With no site linked those are the drafts on this machine, and nothing
+ * needs an account. With one, StepHook is asked, or without a sign-in or a network the pulled file.
  */
 export async function agentContext(ctx: Context): Promise<AgentContext> {
+  const project = await loadProject(ctx.cwd);
   const base: AgentContext = {
     format: {
       journeySchema: buildJsonSchema(),
       stepKinds: STEP_KINDS,
+      exampleJourney: EXAMPLE_JOURNEY,
       catalog:
         'A catalog is { id, url, key }: a page on the site (url, a path where {name} stands for a value the reader supplies) whose rows all carry the marker key, each with its public id in data-stephook-value. A choose step takes its ids from one with `from: <catalog id>`.',
       variables:
         "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`. The site's own code sets it with stephook.setVariable('phone', value), the name written out. The step is then not an argument. With `override: true` a link or an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
     },
     markerRules: MARKER_RULES,
-    site: { linked: false, reason: 'Not signed in. Call `login`, then `link`.' },
+    site: { linked: false, reason: '' },
     notice: WRITTEN_NOTICE,
+    ...(await inSource(ctx, project)),
   };
-  let online: unknown;
+  const siteToken = ctx.env.STEPHOOK_TOKEN?.trim().startsWith('shs_') === true;
+  if (!project.config.siteKey && !siteToken) {
+    const at = placeOf(ctx, project);
+    return {
+      ...base,
+      site: {
+        linked: false,
+        draftsIn: at.dir,
+        reason:
+          'No site is linked, so drafts are kept on this machine and no account is needed. `stephook link` uploads them once the developer has signed in with `stephook login`.',
+      },
+      ...fromBundle(bundleOf(await localDrafts(at))),
+    };
+  }
+  let reason = 'Not signed in. Run `stephook login`, or call the `login` tool.';
   const cred = await credential(ctx).catch(() => undefined);
   if (cred) {
     try {
       return { ...base, ...(await fromStepHook(client(ctx, cred), ctx)) };
     } catch (error) {
-      online = error;
+      reason = (error as Error).message;
     }
   }
-  const project = await loadProject(ctx.cwd);
-  const file = join(project.root, PULL_DIR, BUNDLE_FILE);
-  if (existsSync(file)) {
-    try {
-      return { ...base, ...fromFile(await loadBundle(ctx, file)) };
-    } catch {
-      // An unreadable pulled file is reported by `check`. Return the format and rules alone.
+  try {
+    const found = await projectBundle(ctx, project);
+    if (found) {
+      const bundle = await loadBundle({ file: found.file, shown: 'The pulled file' });
+      return {
+        ...base,
+        site: { linked: true, siteKey: bundle.site, from: 'pulled file' },
+        ...fromBundle(bundle),
+      };
     }
+  } catch {
+    // An unreadable pulled file is reported by `check`. Return the format and rules alone.
   }
-  if (online) return { ...base, site: { linked: false, reason: (online as Error).message } };
-  return base;
+  return { ...base, site: { linked: false, reason } };
 }

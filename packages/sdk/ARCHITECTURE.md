@@ -39,7 +39,8 @@ stephook.init({ siteKey: 'us1_abc123' });
 
 Your product team builds each journey from your markers in the StepHook dashboard and publishes it.
 No journey is written in your repository: there is no `defineJourney` to import and no
-`stephook push`. Your code never calls `perform` either. A journey is reached by its registered
+`stephook push`. Before there is a site, a developer or a coding agent can try drafts on their own page:
+the CLI keeps them in the home folder, and `stephook link` uploads them once. Your code never calls `perform` either. A journey is reached by its registered
 page with the arguments after the `#` (a [link](#links)), or, where you allow it, by an agent
 through WebMCP. The SDK does the rest.
 

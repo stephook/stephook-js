@@ -2,26 +2,57 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
 import type { SiteBundle } from '@stephook/protocol';
+import { OLD_BUNDLE } from '@stephook/protocol/local';
 import { validateBundle } from '@stephook/protocol/validate';
 import { forValidation } from './check/rules';
-import { BUNDLE_FILE, PULL_DIR } from './commands/pull';
 import type { Project } from './config';
 import { CliError, type Context } from './context';
+import { projectBundle, type ProjectBundle } from './local';
 
-/** The file a command reads: the one passed with `--file`, or the pulled one. */
-export function bundleFile(
+export interface FoundBundle {
+  file: string;
+  from: ProjectBundle['from'] | 'file';
+  /** What to call it in a message: a path, `your local drafts` or `the pulled file`. */
+  shown: string;
+}
+
+const SHOWN = { drafts: 'your local drafts', pulled: 'the pulled file', old: OLD_BUNDLE } as const;
+
+/** Said when a project has nothing to read yet. */
+export function nothingYet(project: Project): CliError {
+  return project.config.siteKey
+    ? new CliError(
+        'Nothing is pulled yet. Run `stephook pull`, or `stephook pull --drafts` for the draft, or pass a file with --file.',
+        1,
+        'nothing_pulled',
+      )
+    : new CliError(
+        'No drafts are saved yet. Save one with `stephook drafts save <file>`, or pass a file with --file.',
+        1,
+        'no_draft',
+      );
+}
+
+/** The file a command reads: the one passed with `--file`, or the project's own. */
+export async function findBundleFile(
   ctx: Context,
   project: Project,
   file: string | undefined,
-  nothingYet: string,
-): string {
-  const path = file
-    ? isAbsolute(file)
-      ? file
-      : join(ctx.cwd, file)
-    : join(project.root, PULL_DIR, BUNDLE_FILE);
-  if (!existsSync(path)) throw new CliError(file ? `No file at ${file}.` : nothingYet);
-  return path;
+): Promise<FoundBundle> {
+  if (file !== undefined) {
+    const path = isAbsolute(file) ? file : join(ctx.cwd, file);
+    if (!existsSync(path)) throw new CliError(`No file at ${file}.`, 1, 'no_file');
+    const near = relative(ctx.cwd, path);
+    return { file: path, from: 'file', shown: !near || near.startsWith('..') ? path : near };
+  }
+  const found = await projectBundle(ctx, project);
+  if (!found) throw nothingYet(project);
+  if (found.from === 'old') {
+    ctx.err(
+      `Reading ${OLD_BUNDLE}, which an earlier version of the CLI wrote. Run \`stephook pull\` again: it keeps the file in your home folder now.`,
+    );
+  }
+  return { ...found, shown: SHOWN[found.from] };
 }
 
 /** What is wrong with a file, briefly: the first few errors, and where to see them all. */
@@ -34,11 +65,10 @@ export function invalid(shown: string, errors: { path: string; message: string }
 }
 
 /** Reads a bundle file and checks it, as `stephook check` would. */
-export async function loadBundle(ctx: Context, path: string): Promise<SiteBundle> {
-  const shown = relative(ctx.cwd, path) || path;
+export async function loadBundle({ file, shown }: Omit<FoundBundle, 'from'>): Promise<SiteBundle> {
   let raw: unknown;
   try {
-    raw = JSON.parse(await readFile(path, 'utf8'));
+    raw = JSON.parse(await readFile(file, 'utf8'));
   } catch (error) {
     throw new CliError(`${shown} is not JSON: ${(error as Error).message}`);
   }
@@ -46,6 +76,6 @@ export async function loadBundle(ctx: Context, path: string): Promise<SiteBundle
     throw new CliError(`${shown} is not a site bundle.`);
   }
   const result = validateBundle(forValidation(raw as Record<string, unknown>));
-  if (!result.ok) throw new CliError(invalid(shown, result.errors));
+  if (!result.ok) throw new CliError(invalid(shown, result.errors), 1, 'invalid');
   return result.bundle;
 }

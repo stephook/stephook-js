@@ -25,7 +25,9 @@ answer `404`. You can switch it back on if you change your mind.
 - **Your Content Security Policy.** Remove `cdn.stephook.com` and `e.stephook.com`, and the two jsDelivr
   addresses.
 - **CI.** Remove the steps that run `stephook`, the journey tests and the `STEPHOOK_TOKEN` secret.
-- **Files.** Delete `stephook.config.ts` and the `.stephook` folder.
+- **Files.** Delete `stephook.config.ts`, and the `.stephook` folder if an earlier version of the CLI made
+  one. Drafts and pulled journeys are [in your home folder](/cli/drafts/#where-drafts-are-kept): delete the
+  `stephook` folder there, unless another project of yours uses it.
 
 If you use the StepHook MCP server with a coding agent, remove its entry there too.
 

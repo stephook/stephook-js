@@ -21,14 +21,14 @@ a file on the machine that pulled it, and the SDK reads such a file only on that
 
 ## How a page on your machine finds the draft
 
-With a site key, the SDK on a page on your own machine (`localhost`, a name under `.localhost`,
+The SDK on a page on your own machine (`localhost`, a name under `.localhost`,
 `127.0.0.1` or `[::1]`) first asks `http://127.0.0.1:4319/bundle.json` for a bundle, where
 the CLI's dev server serves the file you pulled. If something answers, it runs that bundle, unsigned, and
 asks StepHook for nothing. If nothing answers, it loads your site's signed bundle as on any other
-page. On any other host it never asks there.
+page, if it has a site key. On any other host it never asks there.
 
 In a Playwright test, `serveLocalBundle` from `@stephook/sdk/testing` answers at that address with
-the pulled file, so you need no dev server for it:
+what you pulled, so you need no dev server for it:
 
 <Code code={testADraft} lang="ts" title="test-a-draft.ts" />
 
@@ -48,8 +48,8 @@ Make a site token with scope `drafts` in StepHook and save it as the secret `STE
 
 <Code code={ciFile} lang="yaml" title="journeys.yml" />
 
-Pin the actions to a commit if your organization asks for that. Pulled files are never committed:
-the runner throws `.stephook/` away at the end of the job.
+Pin the actions to a commit if your organization asks for that. The pull writes nothing in your
+repository, and the runner throws the copy away at the end of the job.
 
 To test what is published instead of the draft, drop `--drafts`.
 
@@ -61,7 +61,7 @@ admin adds a [staging environment](/product-teams/environments/) for it, and you
 
 1. Publish to staging in the dashboard.
 2. In your project, run `npx stephook link` with staging's site key, then `npx stephook pull`. Pull
-   writes what the linked environment serves.
+   copies what the linked environment serves.
 3. Run the test against the deployed site. It needs no `serveLocalBundle`, because the page gets its
    signed bundle from StepHook as it does for a visitor:
 

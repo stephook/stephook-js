@@ -12,30 +12,35 @@ This page lists every command of the `stephook` command line. For a walk through
 
 Three things hold for every command:
 
-- The CLI never writes a journey, catalog or brief. There is no command that uploads one: they are
-  written in the StepHook dashboard.
-- `pull` is the only command that writes data from StepHook, and the files it writes are never
-  committed.
+- No command publishes, switches a journey on or changes one that was published. A draft goes to
+  StepHook switched off, and a person reviews it in the dashboard.
+- In your project, only `stephook.config.ts` is ever written. Drafts and pulled journeys are kept
+  [in your home folder](/cli/drafts/#where-drafts-are-kept), unless you name a file with `--out`.
 - `register` reports the marker keys in your repository to StepHook as elements, and nothing else
   about your code.
 
 Every command takes `--help` (`-h`). `stephook --version` prints the version.
 
-| Command                   | What it does                                                  |
-| ------------------------- | ------------------------------------------------------------- |
-| [`init`](#init)           | Install the SDK and write stephook.config.ts.                 |
-| [`login`](#login)         | Sign in or sign up in your browser, and add your first site.  |
-| [`link`](#link)           | Write a site's key into stephook.config.ts.                   |
-| [`pull`](#pull)           | Write the site's published journeys to .stephook/bundle.json. |
-| [`register`](#register)   | Report the repository's marker keys to the linked site.       |
-| [`check`](#check)         | Check the pulled journeys against the markers in your code.   |
-| [`dev`](#dev)             | Serve the pulled journeys and briefs on this machine.         |
-| [`brief`](#brief)         | Print a brief as the site serves it, or list the briefs.      |
-| [`doctor`](#doctor)       | Show what is set up, for you or an issue report.              |
-| [`mcp`](#mcp)             | Run a local MCP server for your coding agent.                 |
-| [`whoami`](#whoami)       | Show who the CLI acts as.                                     |
-| [`telemetry`](#telemetry) | See or change whether the CLI sends anonymous usage data.     |
-| [`logout`](#logout)       | Cancel the token that login saved, and remove it.             |
+| Command                   | What it does                                                           |
+| ------------------------- | ---------------------------------------------------------------------- |
+| [`init`](#init)           | Install the SDK and write stephook.config.ts.                          |
+| [`login`](#login)         | Sign in or sign up in your browser, and add your first site.           |
+| [`link`](#link)           | Link a site, and upload the drafts kept on this machine.               |
+| [`sites`](#sites)         | List your sites, or add one.                                           |
+| [`drafts`](#drafts)       | List, read, save and remove draft journeys and catalogs.               |
+| [`try`](#try)             | Run a journey on your own page, in a browser.                          |
+| [`pull`](#pull)           | Copy the linked site's published journeys to this machine.             |
+| [`register`](#register)   | Report the repository's marker keys to the linked site.                |
+| [`check`](#check)         | Check the journeys against the markers in your code.                   |
+| [`dev`](#dev)             | Let your page on localhost run the drafts.                             |
+| [`brief`](#brief)         | Print a brief as the site serves it, or list the briefs.               |
+| [`doctor`](#doctor)       | Show what is set up, for you or an issue report.                       |
+| [`guide`](#guide)         | Print the steps for setting StepHook up, for your agent to follow.     |
+| [`context`](#context)     | Print the journey format, the marker rules and what there is, as JSON. |
+| [`mcp`](#mcp)             | Run a local MCP server for your coding agent.                          |
+| [`whoami`](#whoami)       | Show who the CLI acts as.                                              |
+| [`telemetry`](#telemetry) | See or change whether the CLI sends anonymous usage data.              |
+| [`logout`](#logout)       | Cancel the token that login saved, and remove it.                      |
 
 ## `init`
 
@@ -68,49 +73,115 @@ stephook login [--name <site name>] [--host <host>]
 
 ## `link`
 
-Writes the key of one of your sites to `stephook.config.ts`, so the other commands know which site you mean. With one site it uses that one. With more, name it.
+Writes the key of one of your sites to `stephook.config.ts`, so the other commands know which site you mean. With one site it uses that one. With more, name it. If drafts are kept on this machine, it uploads them to the site as well, switched off, with your marker keys, and then removes them here. It asks once before it does either, and it never replaces something the site already has.
 
 ```sh
-stephook link [site key] [--yes]
+stephook link [site key] [--yes] [--json]
 ```
 
 - `site key`: The key of the site to link.
 
-| Flag          | Takes    | What it does                               |
-| ------------- | -------- | ------------------------------------------ |
-| `--yes`, `-y` | No value | Write the key without asking, for scripts. |
+| Flag          | Takes    | What it does                                                                                                              |
+| ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--yes`, `-y` | No value | Write the key and upload the drafts without asking, for scripts.                                                          |
+| `--json`      | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
 
-| Reads              | Writes             | Network  |
-| ------------------ | ------------------ | -------- |
-| stephook.config.ts | stephook.config.ts | StepHook |
+| Reads                                                          | Writes                                                           | Network  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- | -------- |
+| stephook.config.ts, your local drafts and the files git tracks | stephook.config.ts, and the project's folder in your home folder | StepHook |
+
+## `sites`
+
+Lists the sites you can see, with the site key of each environment. `stephook sites add --name <site name>` adds one, which only an admin can do.
+
+```sh
+stephook sites [add] [--name <site name>] [--host <host>] [--json]
+```
+
+- `action`: `add`, or nothing to list the sites.
+
+| Flag     | Takes         | What it does                                                                                                              |
+| -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--name` | `<site name>` | What your team calls the new site.                                                                                        |
+| `--host` | `<host>`      | The host the new site runs on, such as `example.com`. You can add it later in the dashboard.                              |
+| `--json` | No value      | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
+
+| Reads              | Writes  | Network  |
+| ------------------ | ------- | -------- |
+| stephook.config.ts | Nothing | StepHook |
+
+## `drafts`
+
+Works with draft journeys and catalogs. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.
+
+```sh
+stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--kind journey|catalog] [--yes] [--json]
+```
+
+- `action`: `list` (the default), `show`, `save`, `remove`, `clear` to remove them all, or `adopt` to take over the drafts of a folder you moved.
+- `id, file or name`: The id to show or remove, the JSON file to save (`-` reads standard input), or the name to adopt, from the list.
+
+| Flag          | Takes                | What it does                                                                                                              |
+| ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--kind`      | `<journey\|catalog>` | Which kind you mean. Needed only when both have the same id.                                                              |
+| `--yes`, `-y` | No value             | Remove every draft without asking, with `clear`.                                                                          |
+| `--json`      | No value             | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
+
+| Reads                                                                                 | Writes                                   | Network                         |
+| ------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------- |
+| stephook.config.ts, the project's folder in your home folder and the files git tracks | the project's folder in your home folder | StepHook, once a site is linked |
+
+## `try`
+
+Opens your page on localhost in a browser with no window, runs one journey on it the way an agent would, and says which steps worked and what stopped it. It stops at the first confirmation, because that is for the visitor. It uses the Playwright in your project, and needs no `stephook dev`.
+
+```sh
+stephook try [journey] [--url <address>] [--value <name=value>] [--confirm accept|decline] [--json]
+```
+
+- `journey`: The id of the journey. Not needed when there is only one.
+
+| Flag        | Takes               | What it does                                                                                                                                                         |
+| ----------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--url`     | `<address>`         | Where your app runs, such as `http://localhost:3000`. It is remembered for the next time. With a path, that page is opened instead of the one the journey starts on. |
+| `--value`   | `<name=value>`      | A value for one of the arguments. Repeat it for more. The others take an example from their schema.                                                                  |
+| `--confirm` | `<accept\|decline>` | Press the page’s own control at each confirmation, to say yes or no. This does what a visitor’s press does, so use test data.                                        |
+| `--json`    | No value            | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`.                                            |
+
+| Reads                                                                                 | Writes                                                              | Network                                   |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
+| stephook.config.ts, the project's folder in your home folder and the files git tracks | The address you passed, in the project's folder in your home folder | Your page on localhost, and what it loads |
 
 ## `pull`
 
-Writes the site's published journeys, catalogs, briefs and settings to `.stephook/bundle.json`. It is the only command that writes data from StepHook, and the files it writes are never committed.
+Copies the site's published journeys, catalogs, briefs and settings to this machine, for `check`, `dev`, `try` and your tests. The copy is kept in your home folder, outside your repository, and every other command finds it there.
 
 ```sh
-stephook pull [--drafts]
+stephook pull [--drafts] [--out <file>] [--json]
 ```
 
-| Flag       | Takes    | What it does                                                                      |
-| ---------- | -------- | --------------------------------------------------------------------------------- |
-| `--drafts` | No value | Pull the draft your product team is working on, instead of the published version. |
+| Flag       | Takes    | What it does                                                                                                              |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--out`    | `<file>` | Write the copy to this file instead. The other commands then need `--file` to read it.                                    |
+| `--json`   | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
+| `--drafts` | No value | Pull the draft your product team is working on, instead of the published version.                                         |
 
-| Reads              | Writes                                                       | Network  |
-| ------------------ | ------------------------------------------------------------ | -------- |
-| stephook.config.ts | .stephook/bundle.json, and a `.stephook/` line in .gitignore | StepHook |
+| Reads              | Writes                                                         | Network  |
+| ------------------ | -------------------------------------------------------------- | -------- |
+| stephook.config.ts | the project's folder in your home folder, or the file you name | StepHook |
 
 ## `register`
 
 Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.
 
 ```sh
-stephook register [--dry-run]
+stephook register [--dry-run] [--json]
 ```
 
-| Flag        | Takes    | What it does                                       |
-| ----------- | -------- | -------------------------------------------------- |
-| `--dry-run` | No value | Print the keys it would report and report nothing. |
+| Flag        | Takes    | What it does                                                                                                              |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--dry-run` | No value | Print the keys it would report and report nothing.                                                                        |
+| `--json`    | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
 
 | Reads                | Writes  | Network                      |
 | -------------------- | ------- | ---------------------------- |
@@ -118,24 +189,25 @@ stephook register [--dry-run]
 
 ## `check`
 
-Checks the pulled journeys against the markers in your code and fails when a live journey uses a marker your code lacks, or a variable it never sets. See the [rules](#check-rules) below.
+Checks your local drafts, or the journeys you pulled, against the markers in your code, and fails when a live journey uses a marker your code lacks, or a variable it never sets. See the [rules](#check-rules) below.
 
 ```sh
-stephook check [--file <path>] [--format text|json|sarif|prompt]
+stephook check [--file <path>] [--format text|json|sarif|prompt] [--json]
 ```
 
-| Flag       | Takes                         | What it does                                                              |
-| ---------- | ----------------------------- | ------------------------------------------------------------------------- |
-| `--file`   | `<path>`                      | Check this file instead of `.stephook/bundle.json`. No account is needed. |
-| `--format` | `<text\|json\|sarif\|prompt>` | How to print the findings. The default is `text`.                         |
+| Flag       | Takes                         | What it does                                      |
+| ---------- | ----------------------------- | ------------------------------------------------- |
+| `--file`   | `<path>`                      | Check this file instead.                          |
+| `--format` | `<text\|json\|sarif\|prompt>` | How to print the findings. The default is `text`. |
+| `--json`   | No value                      | The same as `--format json`.                      |
 
-| Reads                                          | Writes  | Network |
-| ---------------------------------------------- | ------- | ------- |
-| .stephook/bundle.json and the files git tracks | Nothing | None    |
+| Reads                                                                                 | Writes  | Network |
+| ------------------------------------------------------------------------------------- | ------- | ------- |
+| stephook.config.ts, the project's folder in your home folder and the files git tracks | Nothing | None    |
 
 ## `dev`
 
-Serves the pulled file on your own machine, so a page there can read it with the SDK in debug mode, and lists a link for each brief. Only pages on localhost can read it. Stop it with Ctrl+C.
+Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself, and lists a link for each brief. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.
 
 ```sh
 stephook dev [--file <path>] [--port <number>] [--host <host>]
@@ -143,33 +215,34 @@ stephook dev [--file <path>] [--port <number>] [--host <host>]
 
 | Flag     | Takes      | What it does                                                                                                                      |
 | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--file` | `<path>`   | Serve this file instead of `.stephook/bundle.json`.                                                                               |
+| `--file` | `<path>`   | Serve this file instead.                                                                                                          |
 | `--port` | `<number>` | The port to listen on. The default is 4319.                                                                                       |
 | `--host` | `<host>`   | The host and port your site runs on, such as `localhost:5173`. The briefs' links go there. The default is the first allowed host. |
 
-| Reads                 | Writes  | Network                   |
-| --------------------- | ------- | ------------------------- |
-| .stephook/bundle.json | Nothing | Listens on 127.0.0.1 only |
+| Reads                                                           | Writes  | Network                   |
+| --------------------------------------------------------------- | ------- | ------------------------- |
+| stephook.config.ts and the project's folder in your home folder | Nothing | Listens on 127.0.0.1 only |
 
 ## `brief`
 
 Prints one brief exactly as your site serves it to an agent. Without a slug, it lists the briefs in the file, or with `--llms` the lines to keep in your site's llms.txt.
 
 ```sh
-stephook brief [slug] [--file <path>] [--host <host>] [--llms]
+stephook brief [slug] [--file <path>] [--host <host>] [--llms] [--json]
 ```
 
 - `slug`: Which brief to print.
 
 | Flag     | Takes    | What it does                                                                                                                             |
 | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--file` | `<path>` | Read this file instead of `.stephook/bundle.json`.                                                                                       |
+| `--file` | `<path>` | Read this file instead.                                                                                                                  |
 | `--host` | `<host>` | The host and port your site runs on, such as `localhost:5173`. The briefs' links go there. The default is the first allowed host.        |
 | `--llms` | No value | Print a line for each brief the site serves, to add to your llms.txt by hand. `stephook check` says when the file and the briefs differ. |
+| `--json` | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`.                |
 
-| Reads                 | Writes  | Network |
-| --------------------- | ------- | ------- |
-| .stephook/bundle.json | Nothing | None    |
+| Reads                                                           | Writes  | Network |
+| --------------------------------------------------------------- | ------- | ------- |
+| stephook.config.ts and the project's folder in your home folder | Nothing | None    |
 
 ## `doctor`
 
@@ -184,29 +257,65 @@ stephook doctor [--url <site>] [--json]
 | `--url`  | `<site>` | Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook.                       |
 | `--json` | No value | Print the checks as a JSON array of `{ "status", "message" }` objects, for scripts and issue reports, with no colour and nothing else on stdout. |
 
-| Reads                                        | Writes  | Network                 |
-| -------------------------------------------- | ------- | ----------------------- |
-| stephook.config.ts and .stephook/bundle.json | Nothing | Your site, with `--url` |
+| Reads                                                                                 | Writes  | Network                 |
+| ------------------------------------------------------------------------------------- | ------- | ----------------------- |
+| stephook.config.ts, the project's folder in your home folder and the files git tracks | Nothing | Your site, with `--url` |
+
+## `guide`
+
+Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook guide` and follow it. It needs no account.
+
+```sh
+stephook guide [--json]
+```
+
+| Flag     | Takes    | What it does                                                                                                              |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--json` | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
+
+| Reads   | Writes  | Network |
+| ------- | ------- | ------- |
+| Nothing | Nothing | None    |
+
+## `context`
+
+Prints what a coding agent needs before it writes a journey: the format with an example, the marker rules, the keys in your source, and the journeys and catalogs there are. With no site linked it needs no account. The answer is always JSON.
+
+```sh
+stephook context [--json]
+```
+
+| Flag     | Takes    | What it does                                                               |
+| -------- | -------- | -------------------------------------------------------------------------- |
+| `--json` | No value | The answer is JSON with or without it, as it is for every command with it. |
+
+| Reads                                                                                 | Writes  | Network                         |
+| ------------------------------------------------------------------------------------- | ------- | ------------------------------- |
+| stephook.config.ts, the project's folder in your home folder and the files git tracks | Nothing | StepHook, once a site is linked |
 
 ## `mcp`
 
-Starts a local MCP server over stdin and stdout, so a coding agent can do StepHook's setup with you: sign in, link a site, register markers, save journeys and catalogs as drafts, pull them and check them. It runs the same code as the commands here. Nothing it does publishes: a person does that in the dashboard. Your agent starts it: see [the MCP server](/cli/mcp/).
+Starts a local MCP server over stdin and stdout, for a coding agent that prefers tools to commands. Each tool runs one of the commands here and gives the same answer as it does with `--json`, so nothing can be done through a tool that you can't do in the terminal. Nothing it does publishes: a person does that in the dashboard. Your agent starts it: see [the MCP server](/cli/mcp/).
 
 ```sh
 stephook mcp
 ```
 
-| Reads                                                              | Writes                                                                                             | Network  |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | -------- |
-| stephook.config.ts, .stephook/bundle.json and the files git tracks | stephook.config.ts and .stephook/bundle.json, only when your agent links a site or pulls the draft | StepHook |
+| Reads                                                                                 | Writes                                                                                        | Network                                                |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| stephook.config.ts, the project's folder in your home folder and the files git tracks | the project's folder in your home folder, and stephook.config.ts when your agent links a site | StepHook, once your agent signs in or a site is linked |
 
 ## `whoami`
 
 Shows the organization and the credential the CLI acts with: your sign-in, or the token in `STEPHOOK_TOKEN`.
 
 ```sh
-stephook whoami
+stephook whoami [--json]
 ```
+
+| Flag     | Takes    | What it does                                                                                                              |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--json` | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
 
 | Reads                   | Writes  | Network  |
 | ----------------------- | ------- | -------- |
@@ -265,17 +374,18 @@ turn a check `off`, under `checks` in `stephook.config.ts`.
 
 ## Exit codes
 
-| Code | Meaning                                                                                           |
-| ---- | ------------------------------------------------------------------------------------------------- |
-| 0    | It did what you asked.                                                                            |
-| 1    | It could not finish, or `check` found an error. The message says what to do. No stack is printed. |
-| 2    | The command line was wrong: an unknown command or flag, or a bad value.                           |
+| Code | Meaning                                                                                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0    | It did what you asked.                                                                                                                                 |
+| 1    | It could not finish, `check` found an error, a draft was not valid, or `try` did not reach the goal. The message says what to do. No stack is printed. |
+| 2    | The command line was wrong: an unknown command or flag, or a bad value.                                                                                |
 
 ## Environment variables
 
-| Variable                      | What it does                                                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `STEPHOOK_TOKEN`              | A token from the dashboard. It wins over a saved sign-in, and it is how CI signs in.          |
-| `STEPHOOK_API_URL`            | Use another StepHook address, such as staging. It must be https, except on localhost.         |
-| `STEPHOOK_TELEMETRY_DISABLED` | Set to `1` to send no anonymous usage data. In CI, where it is off, set it to `0` to send it. |
-| `DO_NOT_TRACK`                | Set to `1` to send no anonymous usage data, as with `STEPHOOK_TELEMETRY_DISABLED=1`.          |
+| Variable                      | What it does                                                                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STEPHOOK_TOKEN`              | A token from the dashboard. It wins over a saved sign-in, and it is how CI signs in.                                                                                    |
+| `STEPHOOK_API_URL`            | Use another StepHook address, such as staging. It must be https, except on localhost.                                                                                   |
+| `STEPHOOK_DATA_DIR`           | Keep local drafts and pulled files in this folder. The default is `stephook` in `XDG_DATA_HOME`, or `~/.local/share/stephook`, or `%LOCALAPPDATA%\stephook` on Windows. |
+| `STEPHOOK_TELEMETRY_DISABLED` | Set to `1` to send no anonymous usage data. In CI, where it is off, set it to `0` to send it.                                                                           |
+| `DO_NOT_TRACK`                | Set to `1` to send no anonymous usage data, as with `STEPHOOK_TELEMETRY_DISABLED=1`.                                                                                    |

@@ -2,7 +2,7 @@
 title: Register your markers
 description: Tell StepHook which data-stephook-key markers your code has, so journeys can use them.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 Your product team builds journeys in the dashboard from your site's elements: the
@@ -18,7 +18,8 @@ The CLI searches your project's files for `data-stephook-key` and reports the ke
 StepHook knew that are no longer in your code. StepHook keeps those until someone removes them on
 the Elements page, because a journey may still use them.
 
-Run it from your terminal after you add a marker, and in CI on your main branch, so the list stays
+`stephook link` does this for you the first time, if you have [drafts](/cli/drafts/). Run it from your
+terminal after you add a marker, and in CI on your main branch, so the list stays
 current.
 
 ## What it sends

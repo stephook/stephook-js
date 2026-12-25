@@ -24,9 +24,9 @@ built from npm, the SDK sets `window.stephook` itself, but only on a page the he
 mark the page before its own code runs. Your code needs no change, and on any other page nothing
 is set.
 
-Register the journeys on the page with the file the pull command wrote, as the SDK reads its local
-data. A page only takes JSON Schema: a journey written with a schema library such as Zod goes
-through `toJourneyData` from `@stephook/protocol` first, in your test setup. The journeys have to be on the page already: the helper never registers one.
+The journeys have to be on the page already. On `localhost`, `serveLocalBundle` gives it your
+[drafts](/cli/drafts/) or what you pulled. A page only takes JSON Schema: a journey written with a schema library such as Zod goes
+through `toJourneyData` from `@stephook/protocol` first, in your test setup.
 
 ## `runJourney`
 
@@ -42,11 +42,14 @@ recorded as a test's. It resolves with how the run went:
 
 At each `confirm` the helper presses the site's own control, with a real click, or declines with
 `confirm: 'decline'`. A confirm that is a dialog holds two controls whose keys add `-approve` and
-`-decline` to its own, such as `book-approve`; a confirm that is a button is pressed itself. The helper does nothing else to the page.
+`-decline` to its own, such as `book-approve`; a confirm that is a button is pressed itself. With
+`confirm: 'stop'` it presses nothing, and the run ends at the first confirmation with the path
+`waiting_for_confirmation`. The helper does nothing else to the page.
 
-To know which step is a `confirm`, it reads the journeys you give it with `journeys`: an array, a
-site bundle, a signed bundle as the pull command leaves it, or the path of a file. A journey with
-no confirmation does not need them. A signature is not checked: this is test data.
+To know which step is a `confirm`, it reads the file that `serveLocalBundle` serves the page, or else
+your drafts or what you pulled. If the page holds journeys from somewhere else, pass them as
+`journeys`: an array, a site bundle, a signed bundle, or the path of a file. A signature is not
+checked: this is test data.
 
 ### Confirmation levels
 
@@ -64,9 +67,9 @@ level, key and `result`:
 
 ## `serveLocalBundle`
 
-`serveLocalBundle(page, { file })` serves a pulled bundle to the page under test where
+`serveLocalBundle(page)` serves your drafts, or what you pulled, to the page under test where
 the CLI's dev server would, so a page on `localhost` runs it, drafts included, with no dev server and no
-change to your app. `file` defaults to `.stephook/bundle.json`. Call it before the page loads. See
+change to your app. To serve another file, pass `{ file }`. Call it before the page loads. See
 [Test journeys in CI](/guides/test-in-ci/) for a full CI setup.
 
 ## `expectJourney`

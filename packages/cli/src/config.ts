@@ -1,13 +1,12 @@
-import { existsSync, statSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
-import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { findConfig } from '@stephook/protocol/local';
 import { isBriefPrefix } from './briefs';
 import { CliError } from './context';
 
-export const CONFIG_FILES = ['stephook.config.ts', 'stephook.config.mjs', 'stephook.config.js'];
+export { findConfig };
 
 /** What the CLI reads from `stephook.config.ts`. */
 export interface Config {
@@ -24,37 +23,6 @@ export interface Project {
   root: string;
   configPath?: string;
   config: Config;
-}
-
-/** Whether another user owns the folder, so a config in it could be anyone's. */
-function isOthers(dir: string): boolean {
-  const uid = process.getuid?.();
-  if (uid === undefined) return false; // Windows: folders have no owner id to compare.
-  try {
-    return statSync(dir).uid !== uid;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Looks for a config file in `cwd` and each folder above it, stopping at a repository's root and
- * at the home folder. A config is code, so the search never runs one from a folder another user
- * owns, such as `/tmp`.
- */
-export function findConfig(cwd: string, home = homedir()): string | undefined {
-  let dir = cwd;
-  for (;;) {
-    if (isOthers(dir)) return undefined;
-    for (const name of CONFIG_FILES) {
-      const path = join(dir, name);
-      if (existsSync(path)) return path;
-    }
-    if (existsSync(join(dir, '.git')) || dir === home) return undefined;
-    const parent = dirname(dir);
-    if (parent === dir) return undefined;
-    dir = parent;
-  }
 }
 
 /** The config files the CLI has told Node to read as ES modules, by URL without a query. */
@@ -81,7 +49,7 @@ async function importConfig(configPath: string): Promise<{ default?: unknown }> 
       },
     });
   }
-  return (await import(`${url}?t=${Date.now()}`)) as { default?: unknown };
+  return (await import(`${url}?at=${process.hrtime.bigint()}`)) as { default?: unknown };
 }
 
 export async function loadProject(cwd: string): Promise<Project> {

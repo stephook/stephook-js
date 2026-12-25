@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { relative } from 'node:path';
-import { bundleFile } from '../bundle-file';
-import { FORMATS, json, prompt, sarif, text, type Format } from '../check/format';
+import { findBundleFile } from '../bundle-file';
+import { counts, FORMATS, prompt, sarif, text, type Format } from '../check/format';
 import { applyLevels, runChecks } from '../check/rules';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
@@ -14,7 +13,7 @@ export interface CheckOptions {
 }
 
 /**
- * Checks the pulled file (or one passed with `--file`) and the source's markers against each
+ * Checks the local drafts or the pulled file (or one passed with `--file`) and the source's markers against each
  * other. Reads only: it makes no request and writes no file. Returns the exit code.
  */
 export async function check(ctx: Context, options: CheckOptions): Promise<number> {
@@ -23,17 +22,12 @@ export async function check(ctx: Context, options: CheckOptions): Promise<number
     throw new CliError(`--format is one of ${FORMATS.join(', ')}.`, 2);
   }
   const project = await loadProject(ctx.cwd);
-  const path = bundleFile(
-    ctx,
-    project,
-    options.file,
-    'Nothing to check yet. Run `stephook pull` first, or pass a file with --file.',
-  );
+  const { file, shown } = await findBundleFile(ctx, project, options.file);
   let raw: unknown;
   try {
-    raw = JSON.parse(await readFile(path, 'utf8'));
+    raw = JSON.parse(await readFile(file, 'utf8'));
   } catch (error) {
-    throw new CliError(`${relative(ctx.cwd, path)} is not JSON: ${(error as Error).message}`);
+    throw new CliError(`${shown} is not JSON: ${(error as Error).message}`);
   }
 
   const scan = await scanMarkers(project.root);
@@ -41,16 +35,17 @@ export async function check(ctx: Context, options: CheckOptions): Promise<number
     runChecks(raw, scan, { briefPrefix: project.config.briefPrefix }),
     project.config.checks,
   );
-  const shown = relative(ctx.cwd, path);
-  const checked = !shown || shown.startsWith('..') ? path : shown;
+  const passed = !findings.some((finding) => finding.level === 'error');
+  if (format === 'json') {
+    ctx.report?.({ passed, findings, summary: counts(findings) });
+    return passed ? 0 : 1;
+  }
   const output =
-    format === 'json'
-      ? json(findings)
-      : format === 'sarif'
-        ? sarif(findings, options.version)
-        : format === 'prompt'
-          ? prompt(findings)
-          : text(findings, checked, ctx);
+    format === 'sarif'
+      ? sarif(findings, options.version)
+      : format === 'prompt'
+        ? prompt(findings)
+        : text(findings, shown, ctx);
   ctx.out(output);
-  return findings.some((finding) => finding.level === 'error') ? 1 : 0;
+  return passed ? 0 : 1;
 }

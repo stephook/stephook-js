@@ -20,8 +20,8 @@ others it names the helper to call from a server route.
 
 Without a `package.json`, it prints the script tag to add to your pages instead.
 
-It writes no journey file: your product team builds journeys in the StepHook dashboard. Then
-[sign in and link your site](/cli/sign-in/).
+It needs no account and writes no journey. Next, [save a draft and try it](/cli/drafts/) on your own
+page, or [sign in and link your site](/cli/sign-in/) if your product team has one.
 
 ## Check what is set up
 
@@ -30,7 +30,7 @@ npx stephook doctor
 ```
 
 Prints a line for each part: your Node and CLI versions, the SDK, the config and its site key,
-whether you are signed in, the pulled file, and Playwright for tests. A `▲` is something you may
+whether you are signed in, your local drafts or what you pulled, and Playwright for tests. A `▲` is something you may
 still need; a `✖` is broken and makes the command fail. It warns when a journey's start page is
 under the path your site serves briefs on, so a brief would hide it. It makes no network request
 and never prints a token, so its output is safe to paste into an issue.

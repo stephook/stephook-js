@@ -9,7 +9,7 @@ import {
   type StepData,
 } from '@stephook/protocol';
 import type { PerformError, PerformResult, PerformStatus } from '../perform/result';
-import { journeysFrom, type JourneysSource } from './journeys';
+import { journeysFrom, ownJourney, type JourneysSource } from './journeys';
 import { listen, type HeardEvent, type PageState } from './page';
 
 /** Inside the page, where Playwright runs the functions below, nothing outside them exists. */
@@ -18,12 +18,14 @@ type Held = { __stephookTest: PageState };
 export interface RunOptions {
   /**
    * What to do at each `confirm`, with the site's own control: press it (`accept`, the default) or
-   * say no (`decline`). The helper only presses what a person could press.
+   * say no (`decline`). The helper only presses what a person could press. `stop` presses nothing:
+   * the run ends at the first one, with the path `waiting_for_confirmation`.
    */
-  confirm?: 'accept' | 'decline';
+  confirm?: 'accept' | 'decline' | 'stop';
   /**
-   * The journeys, so the helper knows which step is a `confirm`. Not needed for a journey with no
-   * confirmation, or when the journey itself is passed in place of its id.
+   * The journeys, so the helper knows which step is a `confirm`. Defaults to the file that
+   * `serveLocalBundle` serves the page, or else to the project's local drafts or pulled file. Pass
+   * them when the page holds journeys from somewhere else, or pass the journey in place of its id.
    */
   journeys?: JourneysSource;
   /** Milliseconds for the whole run. Defaults to 30 000. */
@@ -64,8 +66,11 @@ export interface ConfirmCheck {
 export interface JourneyRun {
   /** The journey's id. */
   journey: string;
-  /** How the run ended: a path, `rejected` (the site refused a value) or `not_run`. */
-  path: PerformStatus;
+  /**
+   * How the run ended: a path, `rejected` (the site refused a value), `not_run`, or
+   * `waiting_for_confirmation` when the helper was told to stop there.
+   */
+  path: PerformStatus | 'waiting_for_confirmation';
   /** Whether the journey's goal was met. */
   goal?: RunGoal;
   /** The step the run ended at, when it did not complete. */
@@ -180,12 +185,13 @@ async function answer(
   page: Page,
   data: JourneyData,
   id: string,
-  how: 'accept' | 'decline',
-): Promise<ConfirmCheck | undefined> {
+  how: 'accept' | 'decline' | 'stop',
+): Promise<ConfirmCheck | 'stop' | undefined> {
   const step = [...walkSteps(data.steps)].find((each) => stepId(each) === id)!;
   const { key, value } = locatorOf(step)!;
   const own = page.locator(attr(key, value)).first();
   if (!(await own.isVisible())) return undefined;
+  if (how === 'stop') return 'stop';
   const level = levelOf(step);
   const check: ConfirmCheck = { step: id, level, marker: key, result: 'ok' };
   if (level === 'out-of-band' && step.approved === undefined) check.result = 'no_approved_marker';
@@ -229,8 +235,10 @@ export async function runJourney(
   const data =
     typeof journey === 'object'
       ? journey
-      : options.journeys && journeysFrom(options.journeys).find((each) => each.id === id);
-  const { confirms, first } = stepsOf(data || undefined);
+      : options.journeys
+        ? journeysFrom(options.journeys).find((each) => each.id === id)
+        : ownJourney(page, id);
+  const { confirms, first } = stepsOf(data);
 
   await attach(page, timeout);
   const from = await page.evaluate(() => (window as unknown as Held).__stephookTest.events.length);
@@ -245,7 +253,7 @@ export async function runJourney(
       delete store.result;
       void sdk
         .journey(name as string)
-        .perform(given, { channel: 'test' })
+        .perform(given, { channel: 'test', signal: (store.stop = new AbortController()).signal })
         .then((result) => {
           store.result = result;
         });
@@ -267,6 +275,17 @@ export async function runJourney(
     const current = (moves.at(-1)?.to as string | undefined) ?? first;
     if (data && current !== undefined && confirms.has(current) && pressed < moves.length) {
       const check = await answer(page, data, current, confirm);
+      if (check === 'stop') {
+        // Ends the call, so nothing goes on by itself once the helper has answered.
+        await page.evaluate(() => (window as unknown as Held).__stephookTest.stop?.abort());
+        return {
+          journey: id,
+          path: 'waiting_for_confirmation',
+          stoppedAt: current,
+          confirmations,
+          events: seen.events,
+        };
+      }
       if (check) {
         pressed = moves.length;
         confirmations.push(check);

@@ -109,10 +109,10 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     await expect.poll(() => panel.locator('h3').allTextContents()).toEqual(['Book a visit']);
     const steps = await panel.locator('li').allTextContents();
     expect(steps).toEqual([
-      'fill day',
-      'click next',
-      'confirm book not on this page',
-      'read reference not on this page',
+      'Fills in day: text.',
+      'Presses next.',
+      'Stops at book. The visitor confirms there. book not on this page',
+      'Reads reference. reference not on this page',
     ]);
     expect(await panel.locator('.tag').allTextContents()).toContain('link');
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
@@ -145,7 +145,7 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     await panel.getByRole('button', { name: 'Run' }).click();
     // The page's own control: the overlay never presses it.
     await page.getByText('Book it').waitFor();
-    await expect.poll(() => panel.locator('li.current').textContent()).toContain('confirm book');
+    await expect.poll(() => panel.locator('li.current').textContent()).toContain('Stops at book');
     await page.waitForTimeout(300);
     expect(await page.locator('body > p').count()).toBe(0);
     await page.getByText('Book it').click();
@@ -155,6 +155,27 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     expect(await panel.textContent()).toContain('Last run: completed, goal met');
     const events = await page.evaluate(() => (window as unknown as Shop).events);
     expect(events.find((event) => event.type === 'run_started')?.channel).toBe('test');
+  });
+
+  it('gives a coding agent what went wrong, and nothing the page said', async () => {
+    const [day, , ...rest] = journey.steps;
+    const the = { ...journey, steps: [day, { click: 'nowhere', timeout: 300 }, ...rest] };
+    const { page, panel } = await open(undefined, the);
+    const button = panel.getByRole('button', { name: 'Copy for your agent' });
+    expect(await button.count()).toBe(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (text: string) => void Object.assign(window, { copied: text }) },
+      });
+    });
+    await panel.getByRole('button', { name: 'Run' }).click();
+    await button.waitFor({ timeout: 15_000 });
+    await button.click();
+    const copied = () => page.evaluate(() => (window as unknown as { copied?: string }).copied);
+    await expect.poll(copied).toContain('The StepHook journey "book-visit" didn\'t work');
+    expect(await copied()).toContain('2. Presses nowhere.');
+    expect(await copied()).toContain('nowhere: not_found (missing), data-stephook-key="nowhere"');
+    expect(await copied()).toContain('npx stephook try book-visit --url http://localhost:5173');
   });
 
   it('opens only on this machine', async () => {
