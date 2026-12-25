@@ -1,5 +1,11 @@
 # @stephook/protocol
 
+## 0.7.1
+
+### Patch Changes
+
+- [#167](https://github.com/stephook/stephook-js/pull/167) [`9fcd8ba`](https://github.com/stephook/stephook-js/commit/9fcd8ba80d8108f3af1c65c3a9e6dfdc906d588d) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `validateJourney` warns of a `pattern` that is not a regular expression with the `u` flag, such as `^\d{3}\-\d{4}$`, and says how to write a `start` page or a `variable` name that is wrong. `fitsPattern` checks a text against a pattern as the SDK does.
+
 ## 0.7.0
 
 ### Minor Changes
