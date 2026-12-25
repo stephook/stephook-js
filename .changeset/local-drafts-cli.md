@@ -1,6 +1,5 @@
 ---
 '@stephook/cli': minor
-'stephook': minor
 ---
 
 Try StepHook with no account.
