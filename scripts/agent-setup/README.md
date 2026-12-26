@@ -57,4 +57,8 @@ transcript, the change to the app and the journeys.
   `--full-access` only on a machine you throw away. Codex runs in its sandbox without it, which can
   stop the browser from starting.
 - **Free the ports** 4319 and 5173. Runs go one at a time, because each uses both.
+- **On a machine that can't download browsers,** such as a cloud one, set `PLAYWRIGHT_BROWSERS_PATH`
+  to a folder with the builds of both Playwrights: this repository's, for the checks, and the newest
+  one, which the agent installs in the app. `CHROMIUM_PATH` is for the checks only: `stephook try`
+  doesn't read it.
 - **Read a transcript before you share it.** Keys in the environment are taken out. Nothing else is.
