@@ -131,6 +131,13 @@ export function errorsOf(page: Page): string[] {
   return errors;
 }
 
+/** Vite and others listen on `localhost` only, which is not always 127.0.0.1. */
+function elsewhere(url: string): string {
+  const { hostname, port } = new URL(url);
+  if (hostname !== '127.0.0.1') return '';
+  return ` Many apps answer only on localhost: try --url http://localhost${port && `:${port}`}.`;
+}
+
 /** Goes to an address of the developer's app, or says why it can't. */
 export async function goTo(page: Page, url: string): Promise<void> {
   let status: number | undefined;
@@ -138,7 +145,7 @@ export async function goTo(page: Page, url: string): Promise<void> {
     status = (await page.goto(url, { waitUntil: 'domcontentloaded' }))?.status();
   } catch (error) {
     throw new CliError(
-      `Could not open ${url}: ${(error as Error).message.split('\n')[0]}. Is your app running there?`,
+      `Could not open ${url}: ${(error as Error).message.split('\n')[0]}. Is your app running there?${elsewhere(url)}`,
       1,
       'page_unreachable',
     );

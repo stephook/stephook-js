@@ -213,6 +213,8 @@ describe('stephook try', () => {
       'page_unreachable',
     );
     expect((await attempt('--url', 'http://localhost:1')).data.error.code).toBe('page_unreachable');
+    const { error } = (await attempt('--url', 'http://127.0.0.1:1')).data;
+    expect(error.message).toContain('try --url http://localhost:1.');
   });
 
   it('needs an address on this machine, Playwright, and a journey it knows', async () => {
