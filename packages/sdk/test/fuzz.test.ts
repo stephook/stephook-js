@@ -37,7 +37,9 @@ describe('any address', () => {
     await fc.assert(
       fc.property(fc.dictionary(fc.stringMatching(/^[a-z]{3,9}$/), text), (values) => {
         const args = { ...values };
+        // The names a link uses for itself, which no argument can have.
         delete args.journey;
+        delete args.via;
         const pairs = Object.entries(args).map(([key, value]) => `sh.${key}=${written(value)}`);
         history.replaceState(null, '', `/book#${['sh.journey=quote', ...pairs].join('&')}`);
         expect(readLink()).toEqual({ journey: 'quote', via: undefined, args });
