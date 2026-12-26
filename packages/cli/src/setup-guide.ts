@@ -8,7 +8,7 @@
  * It is written by hand and tested, never generated. A change to what it asks an agent to do gets
  * a new version number, and the snapshot in the tests shows the change in review.
  */
-export const SETUP_GUIDE_VERSION = 4;
+export const SETUP_GUIDE_VERSION = 5;
 
 export const SETUP_GUIDE = `# Set up StepHook in this project
 
@@ -51,9 +51,9 @@ Prefer tasks a visitor often comes for and can finish on one or two pages. Leave
 
 ## 3. Add markers
 
-For each journey the developer picked, add \`data-stephook\` to every element it fills, chooses from, presses, waits for or reads, to the element that shows the task has started, and to the element that shows it is done. Use a key the source already has for the same kind of thing. On the rows of a list, repeat one key and give each row its \`data-stephook-id\`. Write each key out whole: one that is put together while the code runs can't be found.
+For each journey the developer picked, add \`data-stephook\` to every element it fills, chooses from, presses, waits for or reads, to the element that shows the task has started, and to the element that shows it is done. Use a key the source already has for the same kind of thing. On the rows of a list, repeat one key and give each row its \`data-stephook-id\`. Write each key out whole: one that is put together while the code runs can't be found. Two fields that ask for different things get two keys, also when they take turns in the same place: a journey tells them apart with a \`branch\`.
 
-The element that shows the task is done must appear only then. If the page has none, for example because one line shows both the errors and the success, attributes are not enough. Show the developer the smallest change that would give it one, which looks the same to a visitor, and make it only when they agree.
+The element that shows the task is done must appear only then. If the page has none, for example because one line shows both the errors and the success, attributes are not enough. Show the developer the smallest change that would give it one, and make it only when they agree. Never add a second message: a visitor would see it. Keep the one line, and let it carry the marker only while it shows the success. In a script, that is \`line.dataset.stephook = 'booked'\` on success and \`delete line.dataset.stephook\` before each new attempt to send the form. In a framework, render the same line in two branches, with the marker on the one for success.
 
 Then show the developer the change. It must add attributes and nothing else.
 

@@ -204,7 +204,7 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   }
   if (!seen.sdk) {
     throw new CliError(
-      `The page at ${url} does not load the StepHook SDK. Import \`stephook\` from @stephook/sdk/browser in the code every page runs, and call \`stephook.init\`. \`stephook init\` prints the lines.`,
+      `The page at ${url} does not load the StepHook SDK. Import \`stephook\` from @stephook/sdk/browser in the code every page runs, and call \`stephook.init\`. \`stephook init\` prints the lines. If you just added it, restart your app and try again: in a coding agent's sandbox, a dev server may not notice changed files.`,
       1,
       'sdk_missing',
     );

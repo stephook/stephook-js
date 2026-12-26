@@ -38,23 +38,37 @@ export async function playwright(project: Project): Promise<BrowserType> {
   );
 }
 
+/** What the system says when the sandbox around the command refuses what a browser needs. */
+const REFUSED = /Permission denied|Operation not permitted|\bE(?:PERM|ACCES)\b/;
+
+/** Why the browser did not start, from what Playwright said. Its first line rarely names the cause. */
+export function browserError(message: string): CliError {
+  if (/Executable doesn't exist|playwright install/.test(message)) {
+    return new CliError(
+      'Playwright has no browser yet. Run `npx playwright install chromium`. In a sandbox, this needs the network and a folder outside the project.',
+      1,
+      'browser_missing',
+    );
+  }
+  if (REFUSED.test(message)) {
+    return new CliError(
+      "This machine did not let the browser start. If you are a coding agent, your sandbox most likely stopped it: your developer's app and the journey are not the cause. Ask the developer to let you run this same command outside the sandbox. Run it alone on its line, with no `cd`, pipe or variable, or the approval may not count.",
+      1,
+      'browser_blocked',
+    );
+  }
+  return new CliError(
+    `The browser did not start: ${message.split('\n')[0]}. In a coding agent's sandbox, allow this command to run outside it.`,
+    1,
+    'browser_failed',
+  );
+}
+
 export async function openBrowser(chromium: BrowserType): Promise<Browser> {
   try {
     return await chromium.launch();
   } catch (error) {
-    const message = (error as Error).message;
-    if (/Executable doesn't exist|playwright install/.test(message)) {
-      throw new CliError(
-        'Playwright has no browser yet. Run `npx playwright install chromium`. In a sandbox, this needs the network and a folder outside the project.',
-        1,
-        'browser_missing',
-      );
-    }
-    throw new CliError(
-      `The browser did not start: ${message.split('\n')[0]}. In a coding agent's sandbox, allow this command to run outside it.`,
-      1,
-      'browser_failed',
-    );
+    throw browserError((error as Error).message);
   }
 }
 
@@ -117,6 +131,13 @@ export function errorsOf(page: Page): string[] {
   return errors;
 }
 
+/** Vite and others listen on `localhost` only, which is not always 127.0.0.1. */
+function elsewhere(url: string): string {
+  const { hostname, port } = new URL(url);
+  if (hostname !== '127.0.0.1') return '';
+  return ` Many apps answer only on localhost: try --url http://localhost${port && `:${port}`}.`;
+}
+
 /** Goes to an address of the developer's app, or says why it can't. */
 export async function goTo(page: Page, url: string): Promise<void> {
   let status: number | undefined;
@@ -124,7 +145,7 @@ export async function goTo(page: Page, url: string): Promise<void> {
     status = (await page.goto(url, { waitUntil: 'domcontentloaded' }))?.status();
   } catch (error) {
     throw new CliError(
-      `Could not open ${url}: ${(error as Error).message.split('\n')[0]}. Is your app running there?`,
+      `Could not open ${url}: ${(error as Error).message.split('\n')[0]}. Is your app running there?${elsewhere(url)}`,
       1,
       'page_unreachable',
     );

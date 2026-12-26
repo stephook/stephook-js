@@ -110,7 +110,7 @@ function nextFor({ sdk, markers, journeys }: Omit<LookResult, 'next'>): string {
   }
   const ready = journeys.find(({ canStart }) => canStart);
   if (ready && !sdk) {
-    return 'The page does not load the StepHook SDK, so no journey runs on it yet. `stephook init` prints the lines that start it.';
+    return 'The page does not load the StepHook SDK, so no journey runs on it yet. `stephook init` prints the lines that start it. If they are there already, restart your app: it may not have noticed the change.';
   }
   return ready
     ? `Run one with \`stephook try ${ready.id}\`. This is the page as it opens: an earlier step can show what is missing or hidden now.`
