@@ -311,7 +311,7 @@ async function main() {
   };
   const runs = number('runs');
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => interrupted.abort());
-  const work = mkdtempSync(join(tmpdir(), 'stephook-agents-'));
+  const work = mkdtempSync(join(tmpdir(), 'agent-setup-'));
   const out = values.out ? resolve(values.out) : work;
   mkdirSync(out, { recursive: true });
 

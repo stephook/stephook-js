@@ -240,3 +240,13 @@ test('knows an agent without npm from one that StepHook refused', () => {
   expect(lacksNpm([missing, worked])).toBe(false);
   expect(lacksNpm([{ ...missing, output: 'Unknown command.' }])).toBe(false);
 });
+
+test('does not take the example in the help for a refusal', () => {
+  const help = 'A failure is { "ok": false, "error": { "code", "message" } }.';
+  const refused = '{ "ok": false, "error": { "code": "no_browser", "message": "No browser." } }';
+  const ours = (output) =>
+    stephookCalls([{ command: 'npx stephook try --help | cat', output, failed: false }])[0].failed;
+  expect(ours(help)).toBe(false);
+  expect(ours(refused)).toBe(true);
+  expect(ours(`${help}\n${refused}`)).toBe(true);
+});
