@@ -8,7 +8,7 @@ import {
   type StepKind,
 } from '@stephook/protocol';
 import script from './read.page?script';
-import type { Answer, Asked } from './read.page';
+import type { Asked } from './read.page';
 
 /** What a person could do with an element now. */
 export type ElementState = 'visible' | 'hidden' | 'disabled' | 'covered';
@@ -84,10 +84,17 @@ export async function readPage(
   page: Page,
   journeys: readonly JourneyData[] = [],
 ): Promise<PageReading> {
-  const asked = JSON.stringify(journeys.map(askedOf));
-  // One expression, so that nothing of it stays on the page.
-  const { more, ...found } = await page.evaluate<Answer>(
-    `(() => { ${script}; return pageReader.read(${asked}); })()`,
+  // Held by a handle, so that nothing of it stays on the page. What is asked goes as data.
+  const reader = await page.evaluateHandle<typeof import('./read.page')>(
+    `(() => { ${script}; return pageReader; })()`,
   );
-  return { ...found, ...(more > 0 && { more }) };
+  try {
+    const { more, ...found } = await reader.evaluate(
+      ({ read }, asked) => read(asked),
+      journeys.map(askedOf),
+    );
+    return { ...found, ...(more > 0 && { more }) };
+  } finally {
+    await reader.dispose().catch(() => undefined);
+  }
 }
