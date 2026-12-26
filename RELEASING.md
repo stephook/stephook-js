@@ -93,3 +93,8 @@ not on npm yet.
 
 The version is public only after step 3. The GitHub release and its SBOM are created when the
 version is staged, a little before it is public.
+
+npm's signed provenance is public only after step 3 too, so **Release provenance**
+(`release-provenance.yml`) looks for it every day and attaches it to the GitHub release as
+`<package>-<version>.intoto.jsonl`. It first checks that the provenance is about the file npm serves
+and that this repository's release workflow built it. Run the workflow by hand to have it at once.

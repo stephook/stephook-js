@@ -1,0 +1,39 @@
+name: Release provenance
+
+# Attaches npm's signed provenance to each GitHub release. npm makes it public only when a
+# maintainer approves the version, which is after the release workflow has ended, so this looks for
+# new ones every day. Run it by hand to have it sooner.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-provenance.yml
+      - scripts/attach-provenance.mjs
+
+concurrency:
+  group: release-provenance
+
+permissions:
+  contents: read
+
+# Every action is pinned to a commit SHA.
+jobs:
+  attach:
+    if: github.repository == 'stephook/stephook-js'
+    runs-on: ubuntu-latest
+    permissions:
+      # To add a file to a release.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/attach-provenance.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
