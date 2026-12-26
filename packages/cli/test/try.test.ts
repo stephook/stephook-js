@@ -147,7 +147,7 @@ describe('stephook try', () => {
     const shown = await h.run('try');
     expect(shown.out).toContain(`On ${app.origin}/visit then`);
     expect(shown.out).toMatch(/pick +<button type="button"> +disabled/);
-  }, 20_000);
+  });
 
   it('runs every journey with --all, and says how each one went', async () => {
     const { h, attempt } = await project();
@@ -195,7 +195,7 @@ describe('stephook try', () => {
     });
     expect((await attempt('--all', '--value', 'day=Friday')).code).toBe(2);
     expect((await attempt('--all', '--url', `${app.origin}/visit`)).code).toBe(2);
-  }, 20_000);
+  });
 
   it('looks for the markers in the source before it opens a browser', async () => {
     const { h, attempt } = await project();
@@ -213,7 +213,7 @@ describe('stephook try', () => {
       'page_unreachable',
     );
     expect((await attempt('--url', 'http://localhost:1')).data.error.code).toBe('page_unreachable');
-  }, 20_000);
+  });
 
   it('needs an address on this machine, Playwright, and a journey it knows', async () => {
     const { attempt } = await project(JOURNEY, { playwright: false });
