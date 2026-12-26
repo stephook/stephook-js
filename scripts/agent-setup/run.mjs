@@ -46,7 +46,8 @@ export function environment(work, dir, own = process.env) {
     ...Object.fromEntries(kept),
     STEPHOOK_DATA_DIR: join(dir, 'data'),
     STEPHOOK_TELEMETRY_DISABLED: '1',
-    npm_config_prefix: join(work, 'npm-global'),
+    // Not `npm_config_prefix`: nvm refuses to work with it, and an agent's shell may load nvm.
+    npm_config_globalconfig: join(work, 'npmrc'),
     npm_config_cache: join(work, 'npm-cache'),
     npm_config_yes: 'true',
   };
@@ -159,6 +160,7 @@ async function runOnce(options, work, dir) {
   mkdirSync(dir, { recursive: true });
   const env = environment(work, dir);
   mkdirSync(env.STEPHOOK_DATA_DIR);
+  writeFileSync(env.npm_config_globalconfig, `prefix=${join(work, 'npm-global')}\n`);
   const cwd = makeApp(dir, env, packages);
   const { seen: before } = await serve(cwd, look);
   const agentVersion = name === 'reference' ? 'none' : versionOf(name, env);

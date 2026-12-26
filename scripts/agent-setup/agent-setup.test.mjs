@@ -171,9 +171,15 @@ test('keeps keys out of what it writes, and the calling agent out of the run', (
     ANTHROPIC_API_KEY: 'sk-1234567890',
     CLAUDE_CODE_OAUTH_TOKEN: 'kept',
     STEPHOOK_DATA_DIR: join('/work/run', 'data'),
-    npm_config_prefix: join('/work', 'npm-global'),
+    npm_config_globalconfig: join('/work', 'npmrc'),
   });
-  for (const name of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'STEPHOOK_TOKEN']) {
+  for (const name of [
+    'CLAUDECODE',
+    'CLAUDE_CODE_SESSION_ID',
+    'STEPHOOK_TOKEN',
+    // nvm refuses to work with it.
+    'npm_config_prefix',
+  ]) {
     expect(made).not.toHaveProperty(name);
   }
 });
