@@ -24,14 +24,14 @@ with your site key in `data-site-key`:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.7.1/dist/browser.global.js"
-  integrity="sha384-OVKaL/K1oKgrPxk3ANcsX4/PjZx2bya9k2PNN+058GSg96VQ65F5clyyWXXHFDqV"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.8.0/dist/browser.global.js"
+  integrity="sha384-mCDJMT9qzR6bm89T25t4SOYr3TaXjXuWVBWhYOpxS2L3q0lojKfUJQDWzn/5vHH3"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>
 ```
 
-That hash is for version 0.7.1. For another version, compute it from the file:
+That hash is for version 0.8.0. For another version, compute it from the file:
 
 ```sh
 curl -sL https://cdn.jsdelivr.net/npm/@stephook/sdk@VERSION/dist/browser.global.js \
