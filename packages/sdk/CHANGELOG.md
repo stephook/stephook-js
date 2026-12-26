@@ -1,5 +1,11 @@
 # @stephook/sdk
 
+## 0.10.0
+
+### Minor Changes
+
+- [#178](https://github.com/stephook/stephook-js/pull/178) [`eaef01b`](https://github.com/stephook/stephook-js/commit/eaef01bc75d41c466fb4fb3e9b5d099df1d98f05) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `@stephook/sdk/testing` has `readPage`, which the StepHook CLI uses to list the markers on a page by the SDK's own rules. Nothing changes in what a page loads.
+
 ## 0.9.0
 
 ### Minor Changes

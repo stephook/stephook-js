@@ -1,5 +1,28 @@
 # @stephook/cli
 
+## 0.8.0
+
+### Minor Changes
+
+- [#178](https://github.com/stephook/stephook-js/pull/178) [`eaef01b`](https://github.com/stephook/stephook-js/commit/eaef01bc75d41c466fb4fb3e9b5d099df1d98f05) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Agents and developers can see the live page.
+
+  - `stephook look [address]` lists every `data-stephook` on a page of your running app: the element, whether a visitor could use it now, which kinds of step fit it and what it offers to choose from. It also says which journeys can start there. The local MCP server has it as the tool `look`.
+  - When a step of `stephook try` fails, the answer says whether its element was missing, hidden, disabled or covered, and lists what was marked on the page at that moment.
+  - `stephook try --all` runs every journey, side by side.
+  - `stephook guide` has the agent look at the page before it writes a journey.
+
+- [#176](https://github.com/stephook/stephook-js/pull/176) [`13f9c68`](https://github.com/stephook/stephook-js/commit/13f9c682ac2eaeb889b8a8cb54d5068ffac09aa8) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The setup guide, messages and samples use the new marker attributes, `data-stephook` and `data-stephook-id`, which need `@stephook/sdk` 0.9.0 or later. A new check, `marker-old-name`, warns about each file that still has `data-stephook-key` or `data-stephook-value`. Those still work, but a later release will stop reading them. See [the old names](https://docs.stephook.com/sdk/markers/#the-old-names).
+
+### Patch Changes
+
+- [#176](https://github.com/stephook/stephook-js/pull/176) [`13f9c68`](https://github.com/stephook/stephook-js/commit/13f9c682ac2eaeb889b8a8cb54d5068ffac09aa8) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Fixes from watching coding agents set StepHook up alone.
+
+  - `stephook try` says when the element that marks the end of a journey already shows before it starts, instead of waiting 30 seconds and naming no cause.
+  - `stephook try` uses the examples of steps inside a branch, and asks for a value by name when there is none.
+  - `stephook guide` says what to do when one line on the page shows both errors and success, and when an older `stephook` is installed on the machine.
+  - `stephook try` says when the project's SDK is too old to read `data-stephook`.
+  - `stephook init` prints the script tag for SDK 0.9.0.
+
 ## 0.7.0
 
 ### Minor Changes
