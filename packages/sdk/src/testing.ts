@@ -15,6 +15,14 @@ export { journeysFrom, provideJourneys, type JourneysSource } from './testing/jo
 export { openJourneyLink, type LinkOptions, type LinkRun } from './testing/link';
 export { serveLocalBundle, type LocalBundleOptions } from './testing/local';
 export {
+  readPage,
+  type ElementState,
+  type PageJourney,
+  type PageMarker,
+  type PageReading,
+  type StepTrouble,
+} from './testing/read';
+export {
   runJourney,
   type ConfirmCheck,
   type JourneyRun,

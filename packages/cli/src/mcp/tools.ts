@@ -38,9 +38,16 @@ export const TOOLS = {
   read_draft: { command: ['drafts', 'show'], args: { id: 'argument', kind: '--kind' } },
   pull_drafts: { command: ['pull', '--drafts'] },
   check: { command: ['check'], args: { file: '--file' } },
+  look: { command: ['look'], args: { address: 'argument' } },
   try: {
     command: ['try'],
-    args: { journey: 'argument', url: '--url', values: { each: '--value' }, confirm: '--confirm' },
+    args: {
+      journey: 'argument',
+      all: '--all',
+      url: '--url',
+      values: { each: '--value' },
+      confirm: '--confirm',
+    },
   },
   llms_txt: { command: ['brief', '--llms'], args: { file: '--file', host: '--host' } },
   setup_guide: { command: ['guide'] },

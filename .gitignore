@@ -21,3 +21,6 @@ apps/docs/src/content/docs/api/protocol/
 # The examples' builds and what Next generates.
 .next/
 next-env.d.ts
+
+# Tarballs for scripts/agent-setup
+packed/

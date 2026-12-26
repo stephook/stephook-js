@@ -10,6 +10,7 @@ import { guide } from './commands/guide';
 import { init } from './commands/init';
 import { link } from './commands/link';
 import { login } from './commands/login';
+import { look } from './commands/look';
 import { mcp } from './commands/mcp';
 import { pull } from './commands/pull';
 import { register } from './commands/register';
@@ -55,9 +56,11 @@ const RUN: Record<CommandName, Run> = {
       kind: values.kind as string | undefined,
       yes: values.yes as boolean | undefined,
     }),
+  look: (ctx, _values, [address]) => look(ctx, { address }),
   try: (ctx, values, [journey]) =>
     tryJourney(ctx, {
       journey,
+      all: values.all as boolean | undefined,
       url: values.url as string | undefined,
       values: values.value as string[] | undefined,
       confirm: values.confirm as string | undefined,

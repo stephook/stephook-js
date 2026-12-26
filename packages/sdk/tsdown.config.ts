@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'tsdown';
+import { inlineScript } from './inline-script.ts';
 
 const stub = (file: string) => fileURLToPath(new URL(`./src/script/${file}`, import.meta.url));
 
@@ -30,6 +31,7 @@ export default defineConfig([
     fixedExtension: false,
     dts: true,
     clean: false,
+    plugins: [inlineScript()],
   },
   {
     // The script tag: one self-contained file, so the tag's SRI hash covers every byte it runs.

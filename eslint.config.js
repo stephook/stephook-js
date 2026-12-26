@@ -41,6 +41,17 @@ export default tseslint.config(
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
   },
   {
+    files: ['scripts/agent-setup/*.mjs'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['AbortController', 'AbortSignal', 'fetch', 'setTimeout', 'structuredClone'].map((name) => [
+          name,
+          'readonly',
+        ]),
+      ),
+    },
+  },
+  {
     files: ['apps/docs-theme/*.mjs'],
     languageOptions: {
       globals: { process: 'readonly', console: 'readonly', URL: 'readonly', fetch: 'readonly' },
@@ -48,7 +59,7 @@ export default tseslint.config(
   },
   {
     // A page's own script, in a browser.
-    files: ['examples/html/app.js'],
+    files: ['examples/html/app.js', 'scripts/agent-setup/app/main.js'],
     languageOptions: { globals: { document: 'readonly' } },
   },
   {
