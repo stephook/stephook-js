@@ -1,5 +1,16 @@
 # @stephook/sdk
 
+## 0.11.0
+
+### Minor Changes
+
+- [#184](https://github.com/stephook/stephook-js/pull/184) [`f2ab9b6`](https://github.com/stephook/stephook-js/commit/f2ab9b6cc51f865742918a0a5a16ee6b1feedf6c) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The old attribute names, `data-stephook-key` and `data-stephook-value`, no longer work. Use `data-stephook` and `data-stephook-id`, which `@stephook/sdk` has read since 0.9.0. What they hold stays the same. The check `marker-old-name` is gone.
+
+### Patch Changes
+
+- Updated dependencies [[`f2ab9b6`](https://github.com/stephook/stephook-js/commit/f2ab9b6cc51f865742918a0a5a16ee6b1feedf6c)]:
+  - @stephook/protocol@0.10.0
+
 ## 0.10.0
 
 ### Minor Changes
