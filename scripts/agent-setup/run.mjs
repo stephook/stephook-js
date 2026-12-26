@@ -14,7 +14,7 @@ import { AGENTS, versionOf } from './agents.mjs';
 import { checkRun, look, serve } from './checks.mjs';
 import { runReference } from './reference.mjs';
 import { table } from './report.mjs';
-import { hasCompletedTry, measure, redact } from './transcript.mjs';
+import { hasCompletedTry, lacksNpm, measure, redact } from './transcript.mjs';
 
 const WISH =
   'I want an agent to be able to book a visit on this site. I have no StepHook account and only want to try it.';
@@ -46,7 +46,8 @@ export function environment(work, dir, own = process.env) {
     ...Object.fromEntries(kept),
     STEPHOOK_DATA_DIR: join(dir, 'data'),
     STEPHOOK_TELEMETRY_DISABLED: '1',
-    npm_config_prefix: join(work, 'npm-global'),
+    // Not `npm_config_prefix`: nvm refuses to work with it, and an agent's shell may load nvm.
+    npm_config_globalconfig: join(work, 'npmrc'),
     npm_config_cache: join(work, 'npm-cache'),
     npm_config_yes: 'true',
   };
@@ -159,6 +160,7 @@ async function runOnce(options, work, dir) {
   mkdirSync(dir, { recursive: true });
   const env = environment(work, dir);
   mkdirSync(env.STEPHOOK_DATA_DIR);
+  writeFileSync(env.npm_config_globalconfig, `prefix=${join(work, 'npm-global')}\n`);
   const cwd = makeApp(dir, env, packages);
   const { seen: before } = await serve(cwd, look);
   const agentVersion = name === 'reference' ? 'none' : versionOf(name, env);
@@ -207,7 +209,16 @@ async function runOnce(options, work, dir) {
     else if (answers > MAX_ANSWERS) problem = `Stuck: not done after ${MAX_ANSWERS} answers.`;
     did = agent.read(events);
     // Not signed in, no credit, no such model: that says nothing about StepHook, so it is no result.
-    if (problem && did.calls.length === 0) throw new Error(`${name} did not start: ${problem}`);
+    const useless =
+      problem && did.calls.length === 0
+        ? `${name} did not start: ${redact(problem)}`
+        : lacksNpm(did.calls)
+          ? `${name} found no npm or npx in its shell.`
+          : undefined;
+    if (useless) {
+      await stopLeftovers(dir);
+      return { noResult: useless };
+    }
   }
   const minutes = Math.round((Date.now() - startedAt) / 6000) / 10;
   await stopLeftovers(dir);
@@ -253,6 +264,8 @@ const HELP = `Lets a coding agent set StepHook up alone in a small app, and reco
   --model       the agent's model. Default: the agent's own.
   --max-cost    US dollars at which a Claude Code run is stopped. Default: 3.
   --timeout     minutes after which a run is stopped. Default: 20.
+  --allow-browser
+                let Codex run \`npx stephook try\` and \`look\` outside its sandbox. macOS needs it.
   --full-access let the agent run any command, without a sandbox. Only on a machine you throw away.
   --out         where results go. Default: a new temporary folder.
 `;
@@ -267,6 +280,7 @@ async function main() {
       model: { type: 'string' },
       'max-cost': { type: 'string', default: '3' },
       timeout: { type: 'string', default: '20' },
+      'allow-browser': { type: 'boolean', default: false },
       'full-access': { type: 'boolean', default: false },
       out: { type: 'string' },
       help: { type: 'boolean', default: false },
@@ -292,11 +306,12 @@ async function main() {
     model: values.model,
     maxCost: number('max-cost'),
     timeout: number('timeout'),
+    allowBrowser: values['allow-browser'],
     fullAccess: values['full-access'],
   };
   const runs = number('runs');
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => interrupted.abort());
-  const work = mkdtempSync(join(tmpdir(), 'stephook-agents-'));
+  const work = mkdtempSync(join(tmpdir(), 'agent-setup-'));
   const out = values.out ? resolve(values.out) : work;
   mkdirSync(out, { recursive: true });
 
@@ -308,6 +323,11 @@ async function main() {
         const label = `${agent}-${way}-${round}`;
         console.log(`${label}: running…`);
         const result = await runOnce({ ...options, agent, with: way }, work, join(work, label));
+        if (result.noResult) {
+          console.log(`${label}: no result. ${result.noResult}`);
+          process.exitCode = 2;
+          continue;
+        }
         results.push(result);
         appendFileSync(join(out, 'results.jsonl'), `${JSON.stringify(result)}\n`);
         if (out !== work) {
@@ -327,7 +347,7 @@ async function main() {
   console.log(
     `\n${table(results)}\nResults: ${join(out, 'results.jsonl')}\nEverything the runs made: ${work}`,
   );
-  if (results.some(({ passed }) => !passed)) process.exitCode = 1;
+  if (results.some(({ passed }) => !passed)) process.exitCode ??= 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

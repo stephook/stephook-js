@@ -1,13 +1,15 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { approveBrowser } from './agents.mjs';
 import { changedMoments, valuesFor } from './checks.mjs';
 import { JOURNEY } from './reference.mjs';
 import { median, table } from './report.mjs';
 import { environment, tarballs } from './run.mjs';
 import {
   hasCompletedTry,
+  lacksNpm,
   measure,
   readClaude,
   readCodex,
@@ -170,9 +172,15 @@ test('keeps keys out of what it writes, and the calling agent out of the run', (
     ANTHROPIC_API_KEY: 'sk-1234567890',
     CLAUDE_CODE_OAUTH_TOKEN: 'kept',
     STEPHOOK_DATA_DIR: join('/work/run', 'data'),
-    npm_config_prefix: join('/work', 'npm-global'),
+    npm_config_globalconfig: join('/work', 'npmrc'),
   });
-  for (const name of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'STEPHOOK_TOKEN']) {
+  for (const name of [
+    'CLAUDECODE',
+    'CLAUDE_CODE_SESSION_ID',
+    'STEPHOOK_TOKEN',
+    // nvm refuses to work with it.
+    'npm_config_prefix',
+  ]) {
     expect(made).not.toHaveProperty(name);
   }
 });
@@ -206,4 +214,39 @@ test('puts versions side by side', () => {
     '| 0.8.0 | claude | mcp | m | 1 of 1 | 2 | 0 | 2 | 100k | 5k | not given |',
   );
   expect(text).toContain('- 3× 0.7.0, `try`: No.');
+});
+
+test('approves only the browser commands for Codex, out of sight of the change', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'approve-'));
+  mkdirSync(join(cwd, '.git/info'), { recursive: true });
+  approveBrowser(cwd);
+  expect(readFileSync(join(cwd, '.codex/rules/stephook.rules'), 'utf8')).toBe(
+    'prefix_rule(pattern=["npx", "stephook", ["try", "look"]], decision="allow")\n',
+  );
+  expect(readFileSync(join(cwd, '.git/info/exclude'), 'utf8')).toContain('\n/.codex/\n');
+});
+
+test('knows an agent without npm from one that StepHook refused', () => {
+  const missing = {
+    command: 'npx stephook guide',
+    output: 'zsh: command not found: npx',
+    failed: true,
+  };
+  const worked = { command: 'npx stephook guide', output: 'Guide', failed: false };
+  expect(lacksNpm([missing])).toBe(true);
+  expect(lacksNpm([{ ...missing, output: '/bin/bash: line 1: npx: command not found' }])).toBe(
+    true,
+  );
+  expect(lacksNpm([missing, worked])).toBe(false);
+  expect(lacksNpm([{ ...missing, output: 'Unknown command.' }])).toBe(false);
+});
+
+test('does not take the example in the help for a refusal', () => {
+  const help = 'A failure is { "ok": false, "error": { "code", "message" } }.';
+  const refused = '{ "ok": false, "error": { "code": "no_browser", "message": "No browser." } }';
+  const ours = (output) =>
+    stephookCalls([{ command: 'npx stephook try --help | cat', output, failed: false }])[0].failed;
+  expect(ours(help)).toBe(false);
+  expect(ours(refused)).toBe(true);
+  expect(ours(`${help}\n${refused}`)).toBe(true);
 });

@@ -1,7 +1,7 @@
 // Runs a coding agent as a developer would, without a person: it starts with one prompt, and each
 // time the agent stops to ask, `reply` says what the developer answers, or nothing to end the run.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -113,15 +113,40 @@ const claude = {
   },
 };
 
+/**
+ * The StepHook commands that open a browser. Codex's sandbox stops Chromium on macOS, so a developer
+ * is asked to approve them. Nobody can be asked here, so `--allow-browser` approves them before the
+ * run, and nothing else. Codex tells the agent so, and still runs them in the sandbox when they share a line
+ * with another command, a redirection or a variable.
+ */
+export const APPROVED = `prefix_rule(pattern=["npx", "stephook", ["try", "look"]], decision="allow")\n`;
+
+/** Writes that approval where Codex looks for it, and keeps it out of what the agent changed. */
+export function approveBrowser(cwd) {
+  mkdirSync(join(cwd, '.codex/rules'), { recursive: true });
+  writeFileSync(join(cwd, '.codex/rules/stephook.rules'), APPROVED);
+  appendFileSync(join(cwd, '.git/info/exclude'), '\n/.codex/\n');
+}
+
 const codex = {
   command: 'codex',
   read: readCodex,
-  async run({ prompt, mcp, model, fullAccess, writable, reply, events, ...how }) {
+  async run({ prompt, mcp, model, fullAccess, allowBrowser, writable, reply, events, ...how }) {
     const browsers = browsersFolder();
     mkdirSync(browsers, { recursive: true });
     const toml = (value) => JSON.stringify(value);
+    const approved = allowBrowser && !fullAccess;
+    if (approved) approveBrowser(how.cwd);
     const settings = [
-      ['approval_policy', toml('never')],
+      // Any other request for approval is refused at once.
+      ['approval_policy', toml(approved ? 'on-request' : 'never')],
+      // Codex reads a project's rules only when it trusts the project. This is for the run alone.
+      [
+        'projects',
+        `{${[...new Set([how.cwd, realpathSync(how.cwd)])]
+          .map((path) => `${toml(path)}={trust_level="trusted"}`)
+          .join(',')}}`,
+      ],
       ['sandbox_mode', toml(fullAccess ? 'danger-full-access' : 'workspace-write')],
       ['sandbox_workspace_write.network_access', 'true'],
       ['sandbox_workspace_write.writable_roots', toml([...writable, browsers])],
@@ -149,7 +174,8 @@ const codex = {
         [
           'exec',
           ...(thread ? ['resume'] : []),
-          ...['--json', '--ignore-user-config', '--ignore-rules', ...settings],
+          ...['--json', '--ignore-user-config', ...(approved ? [] : ['--ignore-rules'])],
+          ...settings,
           ...(model ? ['--model', model] : []),
           ...(thread ? [thread] : []),
           said,
