@@ -21,5 +21,7 @@ a fix.
 - Renovate proposes dependency updates every Monday, and every GitHub Action is pinned to a commit.
 - CodeQL scans each pull request and `main`.
 - The OpenSSF Scorecard runs every week and its badge is in the README.
-- Packages are published from GitHub Actions with provenance, and each release has an SBOM
-  attached.
+- Property-based tests (fast-check) throw random input at the code that reads what others write: the
+  journey validator, a link's arguments and the signature check.
+- Packages are published from GitHub Actions with provenance. Each GitHub release has an SBOM and,
+  within a day of the version being public on npm, the signed provenance (`.intoto.jsonl`).

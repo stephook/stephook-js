@@ -30,6 +30,16 @@ describe('validateJourney', () => {
     ]);
   });
 
+  // JSON can hold an object that has no text form: its `toString` is not a function.
+  it('answers when a name is an object without a text form', () => {
+    const odd = JSON.parse('{ "toString": 1, "valueOf": 1 }') as unknown;
+    expect(errorsOf(journey({ intent: odd }))).toEqual([
+      { path: '$.intent', message: 'This is not an intent. Use a value such as check.quote.' },
+    ]);
+    const paths = errorsOf(journey({ expose: [odd], tool: undefined })).map(({ path }) => path);
+    expect(paths).toEqual(['$.expose[0]', '$.tool']);
+  });
+
   it('says how to write a start page and a variable', () => {
     expect(errorsOf(journey({ start: 'book' }))).toEqual([
       {

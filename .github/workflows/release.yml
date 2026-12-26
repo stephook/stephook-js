@@ -85,8 +85,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Trusted publishing needs npm 11.5.1 or later, and staged publishing needs 11.15.0.
-      - run: npm install --global npm@11.15.0
+      # Staged publishing needs npm 11.15.0 or later. Node 26 brings one from 26.3, so nothing is
+      # installed here from outside the lockfile.
       - id: changesets
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:

@@ -82,7 +82,8 @@ function explain(issue: z.core.$ZodIssue, root: unknown, base: DocumentPath): Va
   }
   if (value === undefined) return say(`Missing "${field}".`);
   if (field === 'intent') {
-    return say(`"${String(value)}" is not an intent. Use a value such as check.quote.`);
+    const what = typeof value === 'string' ? `"${value}"` : 'This';
+    return say(`${what} is not an intent. Use a value such as check.quote.`);
   }
   // An argument's schema has a plain `description` and `title`, which fall through to Zod's
   // message.
@@ -281,7 +282,7 @@ export function validateJourney(value: unknown): ValidationResult {
     fail(
       ['tool'],
       'needs_tool',
-      `The journey is offered ${value.expose.map((each) => (each === 'url' ? 'by link' : `through ${each === 'webmcp' ? 'WebMCP' : String(each)}`)).join(' and ')}, so it needs \`tool: { name, description }\` for agents to find and call it.`,
+      `The journey is offered ${value.expose.map((each) => (each === 'url' ? 'by link' : `through ${each === 'webmcp' ? 'WebMCP' : typeof each === 'string' ? each : 'an unknown adapter'}`)).join(' and ')}, so it needs \`tool: { name, description }\` for agents to find and call it.`,
     );
   }
 
