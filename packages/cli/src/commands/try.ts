@@ -28,7 +28,7 @@ import { findBundleFile, loadBundle } from '../bundle-file';
 import { applyLevels, runChecks } from '../check/rules';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
-import { sdkWithOldNames } from '../installed';
+import { sdkBeforeMarkers } from '../installed';
 import { placeOf, readInfo } from '../local';
 import { scanMarkers, type ScanResult } from '../markers/scan';
 import { markerRows, readNow, whyNot, type OnPage } from '../page-report';
@@ -223,15 +223,13 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   );
 }
 
-/** Stops when the source has markers under a name that the project's SDK can't read. */
+/** Stops when the source has markers that the project's SDK is too old to read. */
 async function checkSdk(project: Project, scan: ScanResult): Promise<void> {
-  const sdk = await sdkWithOldNames(project.root);
-  if (sdk === undefined) return;
-  const old = new Set(scan.oldNames.map(({ file }) => file));
-  if (!scan.keys.some(({ sources }) => sources.some((file) => !old.has(file)))) return;
+  const sdk = await sdkBeforeMarkers(project.root);
+  if (sdk === undefined || scan.keys.length === 0) return;
   const { name, add } = packageManager(project.root);
   throw new CliError(
-    `Your source has data-stephook, and this project's @stephook/sdk ${sdk} can't read it: it knows only the old name, data-stephook-key. Run \`${name} ${add.join(' ')} @stephook/sdk@latest\` and start your app again.`,
+    `Your source has data-stephook, and this project's @stephook/sdk ${sdk} is too old to read it. Run \`${name} ${add.join(' ')} @stephook/sdk@latest\` and start your app again.`,
     1,
     'sdk_too_old',
   );
@@ -275,12 +273,12 @@ const goalOf = ({ goal: { done } }: JourneyData) =>
     : 'the answer the goal names';
 
 /**
- * Whether the element that says the journey is done shows already, under either attribute name. It
+ * Whether the element that says the journey is done shows already. It
  * asks as the SDK does: to Playwright an empty line has no size, so it would count as hidden.
  */
 const isDoneShown = (page: Page, key: string) =>
   page
-    .locator(`[data-stephook="${key}"],[data-stephook-key="${key}"]:not([data-stephook])`)
+    .locator(`[data-stephook="${key}"]`)
     .evaluateAll((elements: { checkVisibility(options: object): boolean }[]) =>
       elements.some((element) => element.checkVisibility({ visibilityProperty: true })),
     );

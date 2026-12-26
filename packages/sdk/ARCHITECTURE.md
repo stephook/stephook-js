@@ -172,8 +172,7 @@ npm package.
 ## Markers
 
 A step finds its element by `data-stephook`, and by `data-stephook-id` where a key repeats
-and the step gives `{ key, value }`. The old names, `data-stephook-key` and `data-stephook-value`,
-still work, and give way to the new one on an element that has both. There is no other lookup and no fallback. Before a step is
+and the step gives `{ key, value }`. There is no other lookup and no fallback. Before a step is
 performed, and while a run waits at it, the element's kind is checked:
 
 | Step               | The element with the key                                                                                            |
@@ -286,7 +285,7 @@ tool. It is its own chunk, loaded when a journey exposes it.
 - **One element per marker.** If a person can see two separate elements with a step's marker, one may
   be a copy in content a visitor wrote, so the tool uses neither and the step fails as
   `not_operable`. Hidden ones don't count. This can't tell when the copy is the only one showing, so
-  **remove `data-stephook`, and the old `data-stephook-key`, from HTML your users write**: many sanitizers keep `data-*`
+  **remove `data-stephook` from HTML your users write**: many sanitizers keep `data-*`
   attributes.
 - **The observer does the rest.** The adapter reads the run to know what comes next, and waits for it
   to move. Without an observer, nothing happens after the first step.

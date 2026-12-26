@@ -54,8 +54,6 @@ describe('stephook try', () => {
     const { code, data } = await attempt('--url', app.origin);
     expect(code).toBe(0);
     expect(data.warning).toContain('data-stephook="booked" already showed');
-    app.page = app.page.replaceAll('data-stephook=', 'data-stephook-key=');
-    expect((await attempt('--url', app.origin)).data.warning).toContain('already showed');
   });
 
   it('gives a step inside a branch its example, and asks for one that has none', async () => {
@@ -100,10 +98,6 @@ describe('stephook try', () => {
     const { data } = await attempt('--url', app.origin);
     expect(data.error.code).toBe('sdk_too_old');
     expect(data.error.message).toContain('@stephook/sdk@latest');
-    // The old names are what it reads.
-    app.page = PAGE.replaceAll('data-stephook=', 'data-stephook-key=');
-    await writeFile(join(h.cwd, 'index.html'), app.page);
-    expect((await attempt('--url', app.origin)).data.ok).toBe(true);
   });
 
   it('says what was on the page when a step finds no element to use', async () => {

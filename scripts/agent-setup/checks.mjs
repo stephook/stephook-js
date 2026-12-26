@@ -104,10 +104,10 @@ export async function look(url) {
 }
 
 /* global document */
-/** In the page: each marker, under either name, and the id of its element. */
+/** In the page: each marker, and the id of its element. */
 function marked() {
-  return [...document.querySelectorAll('[data-stephook],[data-stephook-key]')].map((element) => [
-    element.getAttribute('data-stephook') ?? element.getAttribute('data-stephook-key'),
+  return [...document.querySelectorAll('[data-stephook]')].map((element) => [
+    element.getAttribute('data-stephook'),
     element.id,
   ]);
 }

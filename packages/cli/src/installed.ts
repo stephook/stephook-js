@@ -21,7 +21,7 @@ export async function versionOf(root: string, name: string): Promise<string | un
 }
 
 /** The project's SDK, when it is from before 0.9 and so can't read `data-stephook`. */
-export async function sdkWithOldNames(root: string): Promise<string | undefined> {
+export async function sdkBeforeMarkers(root: string): Promise<string | undefined> {
   const version = await versionOf(root, '@stephook/sdk');
   const [major, minor] = (version ?? '').split('.').map(Number);
   return version !== undefined && major === 0 && minor! < 9 ? version : undefined;

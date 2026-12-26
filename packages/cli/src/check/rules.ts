@@ -39,10 +39,6 @@ export const CHECKS = {
     level: 'warn',
     summary: 'A data-stephook in the source that no journey or catalog uses.',
   },
-  'marker-old-name': {
-    level: 'warn',
-    summary: 'The source uses data-stephook-key or data-stephook-value, the old attribute names.',
-  },
   'variable-missing': {
     level: 'error',
     summary: 'A live journey fills in a variable that the source does not set.',
@@ -226,16 +222,6 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
       message: `data-stephook="${found.key}" is in the source, but no journey or catalog uses it.`,
       key: found.key,
       ...(found.at[0] ? { place: found.at[0] } : {}),
-    });
-  }
-
-  for (const place of scan.oldNames) {
-    findings.push({
-      check: 'marker-old-name',
-      message:
-        'This file uses the old attribute names. They still work, but a later release will stop reading them.',
-      place,
-      fix: 'Rename data-stephook-key to data-stephook and data-stephook-value to data-stephook-id, in this file and in any test, style or script that looks for them. What they hold stays the same. The new names need @stephook/sdk 0.9.0 or later.',
     });
   }
 

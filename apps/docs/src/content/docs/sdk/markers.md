@@ -54,16 +54,6 @@ A step names a key. Where the key repeats, it also gives the element's `data-ste
 { "id": "service", "click": { "key": "service-row", "value": "haircut" } }
 ```
 
-## The old names
-
-Up to version 0.8 of the SDK, `data-stephook` was `data-stephook-key` and `data-stephook-id` was
-`data-stephook-value`. The old names still work, and a page may hold both, but a later release will
-stop reading them. On an element that has an old name and its new one, the new one counts.
-
-To move, raise `@stephook/sdk` to 0.9.0 or later, then rename the attributes in your code, and in any
-test, style or script that looks for them. What they hold stays the same, and so do your journeys.
-[`stephook check`](/cli/check/) lists each file that still has an old name.
-
 ## The element each kind of step can use
 
 Put the key on the control itself, not on a wrapper around it.

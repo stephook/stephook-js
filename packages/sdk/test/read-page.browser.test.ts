@@ -22,7 +22,7 @@ const PAGE = `
   </form>
   <ul><li data-stephook="garage" data-stephook-id="north">North<li data-stephook="garage" data-stephook-id="south">South</ul>
   <div style="height:3000px"></div>
-  <div style="position:relative;width:200px;height:40px"><button data-stephook-key="offer">Offer</button>
+  <div style="position:relative;width:200px;height:40px"><button data-stephook="offer">Offer</button>
     <div style="position:absolute;inset:0;background:white">Cookies</div></div>`;
 
 const journey = (over: object): JourneyData =>
