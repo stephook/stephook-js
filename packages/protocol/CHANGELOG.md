@@ -1,5 +1,15 @@
 # @stephook/protocol
 
+## 0.9.0
+
+### Minor Changes
+
+- [#175](https://github.com/stephook/stephook-js/pull/175) [`70b6493`](https://github.com/stephook/stephook-js/commit/70b6493833eb253175f68f75446303ebd7c010d2) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Briefs, messages and the JSON Schema's descriptions name the marker attributes `data-stephook` and `data-stephook-id`. A brief with a catalog also gives the old names, since a page may still have those. The format itself is unchanged.
+
+### Patch Changes
+
+- [#174](https://github.com/stephook/stephook-js/pull/174) [`b20ce3e`](https://github.com/stephook/stephook-js/commit/b20ce3ee584580da2d38954eb6b165d50c3d37f7) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `validateJourney` and `validateBundle` answer with an error, and no longer throw, when a journey's `intent` or an entry of `expose` is an object that has no text form.
+
 ## 0.8.0
 
 ### Minor Changes

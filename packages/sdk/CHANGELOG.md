@@ -1,5 +1,16 @@
 # @stephook/sdk
 
+## 0.9.0
+
+### Minor Changes
+
+- [#175](https://github.com/stephook/stephook-js/pull/175) [`70b6493`](https://github.com/stephook/stephook-js/commit/70b6493833eb253175f68f75446303ebd7c010d2) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The two attributes have shorter names: `data-stephook` names an element, and `data-stephook-id` says which one it is where the name repeats. The old names, `data-stephook-key` and `data-stephook-value`, still work, but a later release will stop reading them.
+
+### Patch Changes
+
+- Updated dependencies [[`b20ce3e`](https://github.com/stephook/stephook-js/commit/b20ce3ee584580da2d38954eb6b165d50c3d37f7), [`70b6493`](https://github.com/stephook/stephook-js/commit/70b6493833eb253175f68f75446303ebd7c010d2)]:
+  - @stephook/protocol@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

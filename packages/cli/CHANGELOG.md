@@ -1,5 +1,15 @@
 # @stephook/cli
 
+## 0.7.0
+
+### Minor Changes
+
+- [#175](https://github.com/stephook/stephook-js/pull/175) [`70b6493`](https://github.com/stephook/stephook-js/commit/70b6493833eb253175f68f75446303ebd7c010d2) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `register`, `check` and `try` find the new marker attributes, `data-stephook` and `data-stephook-id`, as well as `data-stephook-key` and `data-stephook-value`. A file that sets markers only through `dataset` is searched too: it was skipped before.
+
+### Patch Changes
+
+- [#172](https://github.com/stephook/stephook-js/pull/172) [`5b3e649`](https://github.com/stephook/stephook-js/commit/5b3e649563c9b4eee4d21feeb2f9545a07b790b3) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.8.0, the first that runs local drafts with no site key.
+
 ## 0.6.0
 
 ### Minor Changes
