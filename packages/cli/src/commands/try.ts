@@ -326,12 +326,16 @@ const goalOf = ({ goal: { done } }: JourneyData) =>
     ? `data-stephook="${done.marker}"`
     : 'the answer the goal names';
 
-/** Whether the element that says the journey is done shows already, under either attribute name. */
-const isDoneShown = async (page: Page, key: string) =>
-  (await page
+/**
+ * Whether the element that says the journey is done shows already, under either attribute name. It
+ * asks as the SDK does: to Playwright an empty line has no size, so it would count as hidden.
+ */
+const isDoneShown = (page: Page, key: string) =>
+  page
     .locator(`[data-stephook="${key}"],[data-stephook-key="${key}"]:not([data-stephook])`)
-    .locator('visible=true')
-    .count()) > 0;
+    .evaluateAll((elements: { checkVisibility(options: object): boolean }[]) =>
+      elements.some((element) => element.checkVisibility({ visibilityProperty: true })),
+    );
 
 /** Said when it does: the journey can then never be seen to end. */
 const doneTooEarly = (journey: JourneyData) =>

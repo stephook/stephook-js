@@ -117,7 +117,8 @@ describe('stephook try', () => {
 
   it('says so when the element for the end of the journey always shows', async () => {
     const { attempt } = await project();
-    page = PAGE.replace('<p hidden', '<p');
+    // As an app's message line often is: always there, and with no text yet, so it has no height.
+    page = PAGE.replace('<p hidden', '<p').replace('>Booked</p>', '></p>');
     const { code, data } = await attempt('--url', origin);
     expect(code).toBe(0);
     expect(data.warning).toContain('data-stephook="booked" already showed');
