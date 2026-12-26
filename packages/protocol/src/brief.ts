@@ -357,7 +357,6 @@ export function renderBrief(
       lines.push(
         `The ${name} id comes from the catalog at ${originOf(site.host)}${catalog.url}.`,
         `Each item there has data-stephook="${catalog.key}", and its id is in data-stephook-id.`,
-        'Some pages name these data-stephook-key and data-stephook-value.',
         '',
       );
     }

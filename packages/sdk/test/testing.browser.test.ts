@@ -218,12 +218,6 @@ async function open(path = '/', { quote, edit, bare }: Site = {}) {
   return page;
 }
 
-/** A page that still has the old attribute names. */
-const old = (html: string) =>
-  html
-    .replaceAll('data-stephook=', 'data-stephook-key=')
-    .replaceAll('dataset.stephook ', 'dataset.stephookKey ');
-
 describe('runJourney', { timeout: 30_000 }, () => {
   it('performs the journey as a test, answers the confirmation and reports the run', async () => {
     const page = await open();
@@ -245,17 +239,6 @@ describe('runJourney', { timeout: 30_000 }, () => {
     expect(await page.inputValue('[data-stephook=zip]')).toBe('10001');
     expectJourney(run).toComplete();
     expectJourney(run).toMeetGoal();
-  });
-
-  it('runs a journey, and opens one by link, on a page with the old attribute names', async () => {
-    const page = await open('/', { edit: old });
-    expect(await page.locator('[data-stephook]').count()).toBe(0);
-    const run = await runJourney(page, 'get-quote', { zip: '10001', cover: 'full' }, { journeys });
-    expectJourney(run).toMeetGoal();
-    const url = `${ORIGIN}/book#sh.journey=book-visit&sh.day=2027-03-01`;
-    await openJourneyLink(await open('/other', { edit: old }), url, {
-      fields: { day: '2027-03-01' },
-    });
   });
 
   it('stops at the confirmation when asked to, and presses nothing', async () => {

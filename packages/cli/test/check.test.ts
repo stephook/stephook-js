@@ -62,33 +62,6 @@ describe('stephook check', () => {
     expect(result.code).toBe(0);
   });
 
-  it('finds the old attribute names, and says which files still have them', async () => {
-    const old = PAGE.replaceAll('data-stephook=', 'data-stephook-key=').replaceAll(
-      'dataset.stephook ',
-      'dataset.stephookKey ',
-    );
-    const h = await project(old);
-    const result = await h.run('check');
-    expect(result.code).toBe(0);
-    expect(result.out).toContain('  marker-old-name');
-    expect(result.out).toContain('index.html:1');
-    expect(result.out).not.toMatch(/marker-missing|marker-unused/);
-  });
-
-  it('takes a source that has both names, on one element or in different files, as one', async () => {
-    const h = await project(
-      PAGE.replace('data-stephook="day"', 'data-stephook-key="day" data-stephook="day"')
-        .replace(' data-stephook="review"', '')
-        .replace("done.dataset.stephook = 'booked';", ''),
-    );
-    await writeFile(join(h.cwd, 'review.jsx'), '<button data-stephook-key="review" />');
-    await writeFile(join(h.cwd, 'done.js'), "done.dataset.stephook = 'booked';");
-    const result = await h.run('check');
-    expect(result.code).toBe(0);
-    expect(result.out).not.toMatch(/marker-missing|marker-unused/);
-    expect(result.out.match(/ {2}marker-old-name/g)).toHaveLength(2);
-  });
-
   it('finds a marker that only a script sets, in a file of its own', async () => {
     const h = await project(PAGE.replace("done.dataset.stephook = 'booked';", ''));
     expect((await h.run('check')).code).toBe(1);
