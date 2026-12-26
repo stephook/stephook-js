@@ -253,6 +253,8 @@ const HELP = `Lets a coding agent set StepHook up alone in a small app, and reco
   --model       the agent's model. Default: the agent's own.
   --max-cost    US dollars at which a Claude Code run is stopped. Default: 3.
   --timeout     minutes after which a run is stopped. Default: 20.
+  --allow-browser
+                let Codex run \`npx stephook try\` and \`look\` outside its sandbox. macOS needs it.
   --full-access let the agent run any command, without a sandbox. Only on a machine you throw away.
   --out         where results go. Default: a new temporary folder.
 `;
@@ -267,6 +269,7 @@ async function main() {
       model: { type: 'string' },
       'max-cost': { type: 'string', default: '3' },
       timeout: { type: 'string', default: '20' },
+      'allow-browser': { type: 'boolean', default: false },
       'full-access': { type: 'boolean', default: false },
       out: { type: 'string' },
       help: { type: 'boolean', default: false },
@@ -292,6 +295,7 @@ async function main() {
     model: values.model,
     maxCost: number('max-cost'),
     timeout: number('timeout'),
+    allowBrowser: values['allow-browser'],
     fullAccess: values['full-access'],
   };
   const runs = number('runs');

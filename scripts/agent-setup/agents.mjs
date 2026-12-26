@@ -115,8 +115,8 @@ const claude = {
 
 /**
  * The StepHook commands that open a browser. Codex's sandbox stops Chromium on macOS, so a developer
- * is asked to approve them. Nobody can be asked here, so they are approved before the run, and
- * nothing else is. Codex tells the agent so, and still runs them in the sandbox when they share a line
+ * is asked to approve them. Nobody can be asked here, so `--allow-browser` approves them before the
+ * run, and nothing else. Codex tells the agent so, and still runs them in the sandbox when they share a line
  * with another command, a redirection or a variable.
  */
 export const APPROVED = `prefix_rule(pattern=["npx", "stephook", ["try", "look"]], decision="allow")\n`;
@@ -131,14 +131,15 @@ export function approveBrowser(cwd) {
 const codex = {
   command: 'codex',
   read: readCodex,
-  async run({ prompt, mcp, model, fullAccess, writable, reply, events, ...how }) {
+  async run({ prompt, mcp, model, fullAccess, allowBrowser, writable, reply, events, ...how }) {
     const browsers = browsersFolder();
     mkdirSync(browsers, { recursive: true });
     const toml = (value) => JSON.stringify(value);
-    if (!fullAccess) approveBrowser(how.cwd);
+    const approved = allowBrowser && !fullAccess;
+    if (approved) approveBrowser(how.cwd);
     const settings = [
       // Any other request for approval is refused at once.
-      ['approval_policy', toml(fullAccess ? 'never' : 'on-request')],
+      ['approval_policy', toml(approved ? 'on-request' : 'never')],
       // Codex reads a project's rules only when it trusts the project. This is for the run alone.
       [
         'projects',
@@ -173,7 +174,8 @@ const codex = {
         [
           'exec',
           ...(thread ? ['resume'] : []),
-          ...['--json', '--ignore-user-config', ...settings],
+          ...['--json', '--ignore-user-config', ...(approved ? [] : ['--ignore-rules'])],
+          ...settings,
           ...(model ? ['--model', model] : []),
           ...(thread ? [thread] : []),
           said,
