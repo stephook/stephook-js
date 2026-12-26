@@ -117,7 +117,7 @@ export function missingKeys(
     return [
       {
         code: 'draft-marker-missing',
-        message: `data-stephook-key="${key}" is not in your source yet. Add it to the element, or change the ${kind}.`,
+        message: `data-stephook="${key}" is not in your source yet. Add it to the element, or change the ${kind}.`,
         key,
         ...('step' in use && use.step ? { step: use.step } : {}),
       },

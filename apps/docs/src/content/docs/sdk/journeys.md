@@ -43,7 +43,7 @@ it as a JSON Schema, and StepHook refuses a journey with a field the schema does
 
 ## The seven kinds of step
 
-Every step names one marked element by its `data-stephook-key`, and does one of seven things with
+Every step names one marked element by its `data-stephook`, and does one of seven things with
 it. There are no others, and no step runs code.
 
 | Kind      | What happens                                                                                                             |
@@ -78,7 +78,7 @@ Schema that says what the value may be, with a `description` an agent reads. The
 `service` and `visit-date`. They are checked before anything on the page is touched.
 
 A `choose` step with `from` takes its value from a [catalog](/get-started/concepts/): a page of your
-site that lists the items, each with its public id in `data-stephook-value`. The option picked is
+site that lists the items, each with its public id in `data-stephook-id`. The option picked is
 the one whose value matches.
 
 Passwords, payment details and one-time codes are never arguments of a journey offered by link.

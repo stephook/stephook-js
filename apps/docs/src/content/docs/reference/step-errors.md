@@ -25,7 +25,7 @@ another element in its place.
 - **Is the key in your code?** [`npx stephook check`](/cli/check/) compares the journey with your source,
   and names a key that is gone.
 - **Is the element on this page?** The step before may lead somewhere else than the journey expects.
-- **Does it have the right value?** For a row in a list, the step names a `data-stephook-value` too.
+- **Does it have the right value?** For a row in a list, the step names a `data-stephook-id` too.
 
 ## `not_operable`
 

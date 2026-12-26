@@ -20,7 +20,7 @@ team.
 
 ## What you end up with
 
-- `data-stephook-key` markers in your source, on the fields and buttons the journeys use. Nothing a
+- `data-stephook` markers in your source, on the fields and buttons the journeys use. Nothing a
   visitor sees changes.
 - Journeys as drafts, each one tried on your page, that you can read in plain sentences and watch.
 
@@ -38,7 +38,7 @@ The agent has no way to do that.
 Say this to your coding agent, in your project's folder:
 
 ```text
-Run `npx stephook guide` and follow it.
+Run `npx stephook@latest guide` and follow it.
 ```
 
 That is all it needs. The command prints the steps, and each step is another command. You need Node
@@ -58,6 +58,13 @@ Most other agents take a JSON entry, in the file where they list MCP servers:
 
 Then start the agent in your project's folder and say "set up StepHook". The server offers the steps as
 a prompt named `setup`, and as a tool named `setup_guide` for agents that don't show prompts.
+
+## If your agent runs in a sandbox
+
+Some agents, such as Codex, start with no network and may write only in your project. Then `npx` can't
+fetch StepHook, and a draft can't be saved in your home folder. Allow both when the agent asks. Or
+install the CLI yourself with `npm i -D stephook`, and set `STEPHOOK_DATA_DIR` to a folder the agent may
+write to. Keep that folder out of your repository.
 
 ## The steps
 

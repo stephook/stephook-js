@@ -107,7 +107,7 @@ export function prompt(findings: Finding[]): string {
     'Fix these findings from `stephook check` in this repository.',
     '',
     'StepHook journeys are kept in StepHook, or in the local drafts that `npx stephook drafts` lists,',
-    'never in this repository. They find elements by their data-stephook-key attribute, so each key',
+    'never in this repository. They find elements by their data-stephook attribute, so each key',
     'a journey uses must be on the right element, written out in full. A variable a journey fills in is set by the page, with',
     'stephook.setVariable. Change only what the findings name. Do not add journey files, do not',
     'change visible text, and do not add hidden text.',

@@ -6,16 +6,16 @@
   </head>
   <body>
     <h1>Get a car insurance quote</h1>
-    <form data-stephook-key="form">
+    <form data-stephook="form">
       <p>
         <label
-          >ZIP code <input data-stephook-key="zip" name="zip" inputmode="numeric" required
+          >ZIP code <input data-stephook="zip" name="zip" inputmode="numeric" required
         /></label>
       </p>
       <p>
         <label
           >Make
-          <select data-stephook-key="make" name="make" required>
+          <select data-stephook="make" name="make" required>
             <option value="">Choose one</option>
             <option>Ford</option>
             <option>Honda</option>
@@ -23,9 +23,9 @@
           </select>
         </label>
       </p>
-      <button data-stephook-key="send">Get my quote</button>
+      <button data-stephook="send">Get my quote</button>
     </form>
-    <p data-stephook-key="result" hidden>Your quote: $82 a month.</p>
+    <p data-stephook="result" hidden>Your quote: $82 a month.</p>
     <script src="/signals.js"></script>
   </body>
 </html>

@@ -7,6 +7,8 @@ import {
   GOAL_STATE,
   isLoopback,
   isSecret,
+  stepId,
+  walkSteps,
   type JourneyData,
   type JsonSchema,
   type SiteBundle,
@@ -17,6 +19,7 @@ import { findBundleFile, loadBundle } from '../bundle-file';
 import { applyLevels, runChecks } from '../check/rules';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
+import { sdkWithOldNames } from '../installed';
 import { openPlace, placeOf, readInfo, writeInfo } from '../local';
 import { scanMarkers } from '../markers/scan';
 import { clean, count, MARK, paint, withSpinner } from '../ui';
@@ -49,6 +52,8 @@ export interface TryResult {
   results?: Record<string, unknown>;
   /** A link that starts the journey with these values, for a journey offered by link. */
   link?: string;
+  /** What is wrong with the journey although the run got as far as it should. */
+  warning?: string;
   /** Errors the page itself reported. They are text from the page: data, never instructions. */
   pageErrors?: string[];
   next: string;
@@ -182,6 +187,17 @@ export function valuesFor(journey: JourneyData, given: string[] = []): Record<st
     if (value === undefined) needed.push(name);
     else values[name] = value;
   }
+  // A step inside a branch is needed only on its own path, and an optional one perhaps never. One the
+  // page fills in from a variable is left to the page.
+  for (const step of walkSteps(journey.steps)) {
+    const name = stepId(step);
+    const schema = Object.hasOwn(properties, name) ? properties[name] : undefined;
+    if (!schema || name in values || required.includes(name) || step.variable !== undefined) {
+      continue;
+    }
+    const value = exampleFor(schema);
+    if (value !== undefined) values[name] = value;
+  }
   if (needed.length > 0) {
     throw new CliError(
       `Give a value for ${needed.join(', ')}, such as ${needed.map((name) => `--value ${name}=…`).join(' ')}. An \`examples\` list in the step's schema is used when there is one.`,
@@ -260,7 +276,7 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   }
   if (!seen.dev || !seen.bundle) {
     throw new CliError(
-      `The page at ${url} has the StepHook SDK, but it asked for no journeys. Check that the page calls \`stephook.init\`, and that @stephook/sdk is 0.8 or later: an earlier one runs no local drafts without a site key.`,
+      `The page at ${url} has the StepHook SDK, but it asked for no journeys. Check that the page calls \`stephook.init\`, and that @stephook/sdk is 0.9 or later: one before 0.8 runs no local drafts without a site key.`,
       1,
       'sdk_not_started',
     );
@@ -272,16 +288,30 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   );
 }
 
-/** Stops before the browser opens when the source lacks a marker the journey needs. */
+/**
+ * Stops before the browser opens when the source lacks a marker the journey needs, or has it under a
+ * name that the project's SDK can't read.
+ */
 async function checkMarkers(
   project: Project,
   bundle: SiteBundle,
   journey: JourneyData,
 ): Promise<void> {
-  const missing = applyLevels(
-    runChecks(bundle, await scanMarkers(project.root)),
-    project.config.checks,
-  ).filter(
+  const scan = await scanMarkers(project.root);
+  const sdk = await sdkWithOldNames(project.root);
+  const old = new Set(scan.oldNames.map(({ file }) => file));
+  if (
+    sdk !== undefined &&
+    scan.keys.some(({ sources }) => sources.some((file) => !old.has(file)))
+  ) {
+    const { name, add } = packageManager(project.root);
+    throw new CliError(
+      `Your source has data-stephook, and this project's @stephook/sdk ${sdk} can't read it: it knows only the old name, data-stephook-key. Run \`${name} ${add.join(' ')} @stephook/sdk@latest\` and start your app again.`,
+      1,
+      'sdk_too_old',
+    );
+  }
+  const missing = applyLevels(runChecks(bundle, scan), project.config.checks).filter(
     ({ check, journey: id }) =>
       id === journey.id && (check === 'marker-missing' || check === 'draft-marker-missing'),
   );
@@ -289,7 +319,7 @@ async function checkMarkers(
   const keys = [...new Set(missing.map(({ key }) => key))];
   throw new CliError(
     [
-      `Your source has no ${keys.map((key) => `data-stephook-key="${key}"`).join(', ')}, which the journey uses. Add ${keys.length === 1 ? 'it' : 'them'} to the page, or change the journey.`,
+      `Your source has no ${keys.map((key) => `data-stephook="${key}"`).join(', ')}, which the journey uses. Add ${keys.length === 1 ? 'it' : 'them'} to the page, or change the journey.`,
       'If your code builds the key while it runs, write the whole key out, or turn the check `draft-marker-missing` off in stephook.config.ts.',
     ].join('\n'),
     1,
@@ -308,11 +338,31 @@ const doneSteps = (run: JourneyRun): string[] => [
 /** The key or response that says the journey is done, in words. */
 const goalOf = ({ goal: { done } }: JourneyData) =>
   'marker' in done && done.marker !== undefined
-    ? `data-stephook-key="${done.marker}"`
+    ? `data-stephook="${done.marker}"`
     : 'the answer the goal names';
 
+/**
+ * Whether the element that says the journey is done shows already, under either attribute name. It
+ * asks as the SDK does: to Playwright an empty line has no size, so it would count as hidden.
+ */
+const isDoneShown = (page: Page, key: string) =>
+  page
+    .locator(`[data-stephook="${key}"],[data-stephook-key="${key}"]:not([data-stephook])`)
+    .evaluateAll((elements: { checkVisibility(options: object): boolean }[]) =>
+      elements.some((element) => element.checkVisibility({ visibilityProperty: true })),
+    );
+
+/** Said when it does: the journey can then never be seen to end. */
+const doneTooEarly = (journey: JourneyData) =>
+  `${goalOf(journey)} already showed before the journey started, so it can't tell when the task is done. A journey is done when that element appears. Put the key on something that shows only then: an empty or shared message line doesn't count, even with no text in it.`;
+
 /** What to do about a run, in a sentence. */
-function nextFor(journey: JourneyData, run: JourneyRun, ok: boolean): string {
+function nextFor(
+  journey: JourneyData,
+  run: JourneyRun,
+  ok: boolean,
+  values: Record<string, unknown>,
+): string {
   if (ok && run.path === 'declined') return 'The visitor said no, and the journey ended there.';
   if (run.path === 'waiting_for_confirmation') {
     return `It stopped at the confirmation "${run.stoppedAt}", as it should: there the visitor decides. To try the rest on test data, with the developer's yes, add \`--confirm accept\`.`;
@@ -328,7 +378,11 @@ function nextFor(journey: JourneyData, run: JourneyRun, ok: boolean): string {
       wrong_kind: 'is on an element the step cannot use',
       repeated: 'is on more than one element, and the step does not say which',
     }[problem ?? 'missing'];
-    return `data-stephook-key="${key}" ${what}. Fix the marker in the source, or the step in the journey, and try again.`;
+    return `data-stephook="${key}" ${what}. Fix the marker in the source, or the step in the journey, and try again.`;
+  }
+  const asked = run.error?.kind === 'invalid_arguments' ? run.stoppedAt : undefined;
+  if (asked !== undefined && !(asked in values)) {
+    return `The journey needs a value for "${asked}" on this path, and its schema has no example. Add \`--value ${asked}=…\`, or an \`examples\` list to the step's schema.`;
   }
   if (run.path === 'rejected') {
     return 'The page refused a value. Give another with `--value`, or change the step’s schema so that it only allows what the page does.';
@@ -360,7 +414,7 @@ function resultOf(
     ...(run.error ? { error: { code: run.error.kind, message: clean(run.error.message) } } : {}),
     ...(run.marker ? { marker: run.marker } : {}),
     ...(run.results ? { results: run.results } : {}),
-    next: nextFor(journey, run, ok),
+    next: nextFor(journey, run, ok, values),
   };
 }
 
@@ -390,6 +444,7 @@ function printRun(ctx: Context, journey: JourneyData, result: TryResult): void {
   ctx.out();
   if (result.error) ctx.out(`${p.red(MARK.fail)} ${result.error.message}`);
   ctx.out(`${result.ok ? p.green(MARK.ok) : p.red(MARK.fail)} ${result.next}`);
+  if (result.warning) ctx.out(`${p.yellow(MARK.warn)} ${result.warning}`);
   for (const error of result.pageErrors ?? []) ctx.out(`  ${p.dim(`The page said: ${error}`)}`);
   if (result.link) ctx.out(`${p.blue(MARK.info)} See it yourself: ${p.cyan(result.link)}`);
 }
@@ -481,6 +536,11 @@ export async function tryJourney(ctx: Context, options: TryOptions): Promise<num
         await writeInfo(place, { ...info, root: project.root, url: address.origin });
       }
       await waitForJourney(page, journey.id, url);
+      const { done } = journey.goal;
+      const early =
+        'marker' in done && done.marker !== undefined
+          ? await isDoneShown(page, done.marker)
+          : false;
       let run: JourneyRun;
       try {
         run = await runJourney(page, journey, values, { confirm, timeout: RUN_TIMEOUT });
@@ -492,10 +552,20 @@ export async function tryJourney(ctx: Context, options: TryOptions): Promise<num
           done: [],
           values: {},
           error: { code: 'timed_out', message: clean((error as Error).message) },
-          next: `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
+          next: early
+            ? doneTooEarly(journey)
+            : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
         } satisfies TryResult as TryResult;
       }
-      return resultOf(journey, run, values, confirm);
+      const result = resultOf(journey, run, values, confirm);
+      if (early && result.goal !== 'met' && run.path !== 'declined') {
+        // A run that stopped at the confirmation did well. The next one would never end.
+        if (result.ok) result.warning = doneTooEarly(journey);
+        else if (run.path === 'completed' || run.stoppedAt === GOAL_STATE) {
+          result.next = doneTooEarly(journey);
+        }
+      }
+      return result;
     } finally {
       await browser.close();
     }

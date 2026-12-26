@@ -29,10 +29,10 @@ text from a fixed template; see the [brief format](/reference/briefs/).
 
 Your code carries [markers](/sdk/markers/), and nothing else about a journey.
 
-- `data-stephook-key` is required. It names a kind of thing on the page, such as `book-date` or
+- `data-stephook` is required. It names a kind of thing on the page, such as `book-date` or
   `service-row`. A step finds its element by this key alone, never by visible text or a CSS
   selector.
-- `data-stephook-value` is optional. It goes on items that repeat, such as the rows of a list, and
+- `data-stephook-id` is optional. It goes on items that repeat, such as the rows of a list, and
   holds the item's public id, such as the slug in its address. It is never the value a user types
   into a field, never an internal id, and never personal data.
 

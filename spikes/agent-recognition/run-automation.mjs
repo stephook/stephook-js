@@ -10,26 +10,26 @@ const runs = 5;
 const styles = {
   // Playwright's own fill and click: trusted input events through the browser's input pipeline.
   'automation-playwright-fill': async (page) => {
-    await page.locator('[data-stephook-key=zip]').fill('94103');
-    await page.locator('[data-stephook-key=make]').selectOption('Ford');
-    await page.locator('[data-stephook-key=send]').click();
+    await page.locator('[data-stephook=zip]').fill('94103');
+    await page.locator('[data-stephook=make]').selectOption('Ford');
+    await page.locator('[data-stephook=send]').click();
   },
   // Key by key, as tools that type do.
   'automation-playwright-type': async (page) => {
-    await page.locator('[data-stephook-key=zip]').pressSequentially('94103');
-    await page.locator('[data-stephook-key=make]').selectOption('Ford');
-    await page.locator('[data-stephook-key=send]').click();
+    await page.locator('[data-stephook=zip]').pressSequentially('94103');
+    await page.locator('[data-stephook=make]').selectOption('Ford');
+    await page.locator('[data-stephook=send]').click();
   },
   // Values set in script and events dispatched: untrusted, as in-page agents often do.
   'automation-dom-script': async (page) => {
     await page.evaluate(() => {
-      const zip = document.querySelector('[data-stephook-key=zip]');
+      const zip = document.querySelector('[data-stephook=zip]');
       zip.value = '94103';
       zip.dispatchEvent(new Event('input', { bubbles: true }));
-      const make = document.querySelector('[data-stephook-key=make]');
+      const make = document.querySelector('[data-stephook=make]');
       make.value = 'Ford';
       make.dispatchEvent(new Event('input', { bubbles: true }));
-      document.querySelector('[data-stephook-key=send]').click();
+      document.querySelector('[data-stephook=send]').click();
     });
   },
   // An agent calling the page's WebMCP tool, through the official polyfill.
@@ -52,7 +52,7 @@ for (const [label, drive] of Object.entries(styles)) {
     if (label === 'automation-webmcp') await page.addInitScript({ path: polyfill });
     await page.goto(`${base}/?label=${label}`);
     await drive(page);
-    await page.locator('[data-stephook-key=result]').waitFor();
+    await page.locator('[data-stephook=result]').waitFor();
     await page.waitForTimeout(200);
     await page.close();
   }

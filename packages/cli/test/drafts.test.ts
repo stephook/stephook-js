@@ -19,7 +19,7 @@ const JOURNEY = {
 };
 const CATALOG = { id: 'plans', url: '/plans', key: 'plan' };
 const PAGE = ['visit-form', 'plan', 'visit-confirm', 'booked']
-  .map((key) => `<div data-stephook-key="${key}"></div>`)
+  .map((key) => `<div data-stephook="${key}"></div>`)
   .join('\n');
 
 const linkTo = (cwd: string, key = 'us1_abc') =>

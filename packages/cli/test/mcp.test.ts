@@ -30,13 +30,13 @@ const JOURNEY = {
   ],
 };
 
-const PAGE = `<form data-stephook-key="visit-form">
-  <input data-stephook-key="day" type="date" />
-  <button data-stephook-key="review">Review</button>
+const PAGE = `<form data-stephook="visit-form">
+  <input data-stephook="day" type="date" />
+  <button data-stephook="review">Review</button>
 </form>
 <script>
-  dialog.dataset.stephookKey = 'visit-confirm';
-  done.dataset.stephookKey = 'booked';
+  dialog.dataset.stephook = 'visit-confirm';
+  done.dataset.stephook = 'booked';
 </script>
 `;
 
@@ -638,7 +638,7 @@ describe('stephook mcp', () => {
       join(h.cwd, '.stephook/bundle.json'),
       JSON.stringify(bundle({ draft: false, version: 3, settings: { journeys: {} } })),
     );
-    await writeFile(join(h.cwd, 'index.html'), PAGE.replace('data-stephook-key="day" ', ''));
+    await writeFile(join(h.cwd, 'index.html'), PAGE.replace('data-stephook="day" ', ''));
     const { data } = await call('check');
     expect(data!.passed).toBe(false);
     expect(JSON.stringify(data!.findings)).toContain('day');

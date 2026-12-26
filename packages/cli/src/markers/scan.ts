@@ -52,6 +52,8 @@ const SCRIPTED = [
 const VALUE = /data-stephook-(?:id|value)\b/;
 /** A file without this holds no marker. */
 const MARKED = /data-stephook|dataset\.stephook/;
+/** An attribute under its old name, however it is set. A mention in prose doesn't count. */
+const OLD_NAME = /data-stephook-(?:key|value)["']?\s*[=:,]|dataset\.stephook(?:Key|Value)\b/;
 /** `stephook.setVariable('phone', …)`: the page gives a value. Only a name written out is found. */
 const VARIABLE = /\bstephook\w*\s*[?!]?\.\s*setVariable\s*\(\s*(["'`])([^"'`$\n]{1,100})\1/g;
 
@@ -91,6 +93,8 @@ export interface ScanResult {
   values: (Place & { value: string })[];
   /** `data-stephook-id` on a form field, where a value is what the user types. */
   valuesOnFields: Place[];
+  /** The first old attribute name in each file: `data-stephook-key` or `data-stephook-value`. */
+  oldNames: Place[];
   /** Signs that the site routes with `#`. */
   hashRouting: Place[];
   /** Every file named `llms.txt`, with its path from `base` and its text. */
@@ -136,7 +140,7 @@ export function keysInText(
   return found;
 }
 
-/** What else a file says that the check looks at: values, values on fields, hash routing. */
+/** What else a file says that the check looks at: values, old names, hash routing. */
 export function extrasInText(text: string) {
   const values = [...text.matchAll(VALUE_LITERAL)].map((m) => ({
     value: m[2] ?? '',
@@ -144,7 +148,9 @@ export function extrasInText(text: string) {
   }));
   const valuesOnFields = [...text.matchAll(FIELD_WITH_VALUE)].map((m) => lineAt(text, m.index));
   const hashRouting = [...text.matchAll(HASH_ROUTING)].map((m) => lineAt(text, m.index));
-  return { values, valuesOnFields, hashRouting };
+  const old = OLD_NAME.exec(text);
+  const oldNames = old ? [lineAt(text, old.index)] : [];
+  return { values, valuesOnFields, oldNames, hashRouting };
 }
 
 /** The variables one file's text sets. */
@@ -221,6 +227,7 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
   const result: Omit<ScanResult, 'keys' | 'variables' | 'files' | 'base'> = {
     values: [],
     valuesOnFields: [],
+    oldNames: [],
     hashRouting: [],
     llmsTxt: [],
   };
@@ -256,6 +263,7 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
     const extras = extrasInText(text);
     result.values.push(...extras.values.map((v) => ({ ...v, file: source })));
     result.valuesOnFields.push(...extras.valuesOnFields.map((line) => ({ file: source, line })));
+    result.oldNames.push(...extras.oldNames.map((line) => ({ file: source, line })));
     result.hashRouting.push(...extras.hashRouting.map((line) => ({ file: source, line })));
   }
   return {

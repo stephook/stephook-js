@@ -28,7 +28,7 @@ async function watchRuns(page: Page) {
   return () => page.evaluate(() => (window as unknown as { runs: unknown[] }).runs);
 }
 
-const approve = (page: Page) => page.locator('[data-stephook-key="visit-confirm-approve"]');
+const approve = (page: Page) => page.locator('[data-stephook="visit-confirm-approve"]');
 
 test('a link fills the form, stops at the first button, and the person finishes it', async ({
   page,
@@ -44,13 +44,13 @@ test('a link fills the form, stops at the first button, and the person finishes 
   );
   // A link presses no button: it stops at Review, which the person presses on the page.
   expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
-  await expect(page.locator('[data-stephook-key="booked"]')).toHaveCount(0);
+  await expect(page.locator('[data-stephook="booked"]')).toHaveCount(0);
 
   const runs = await watchRuns(page);
-  await page.locator('[data-stephook-key="review"]').click();
+  await page.locator('[data-stephook="review"]').click();
   // Nothing is booked until the person presses the site's own confirm button. A person takes a
   // moment to read it; the test waits until the run has seen Review pressed.
-  await expect(page.locator('[data-stephook-key="booked"]')).toHaveCount(0);
+  await expect(page.locator('[data-stephook="booked"]')).toHaveCount(0);
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -63,7 +63,7 @@ test('a link fills the form, stops at the first button, and the person finishes 
     )
     .toBe(true);
   await approve(page).click();
-  await expect(page.locator('[data-stephook-key="booked"]')).toHaveText('Booked for 2027-03-01.');
+  await expect(page.locator('[data-stephook="booked"]')).toHaveText('Booked for 2027-03-01.');
   await expect.poll(runs).toEqual([{ path: 'completed', goal: 'met' }]);
 });
 
@@ -93,8 +93,8 @@ test('an agent calls the WebMCP tool, which waits for the person to confirm', as
 
   // The tool fills the real form and stops at the site's confirmation.
   expect(await call(args)).toMatchObject({ status: 'waiting_for_confirmation' });
-  await expect(page.locator('[data-stephook-key="day"]')).toHaveValue('2027-03-02');
-  await expect(page.locator('[data-stephook-key="booked"]')).toHaveCount(0);
+  await expect(page.locator('[data-stephook="day"]')).toHaveValue('2027-03-02');
+  await expect(page.locator('[data-stephook="booked"]')).toHaveCount(0);
 
   // The person answers; the agent asks again and gets the finished run.
   await approve(page).click();

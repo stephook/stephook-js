@@ -33,13 +33,13 @@ function bundle(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const PAGE = `<form data-stephook-key="visit-form">
-  <input data-stephook-key="day" type="date" />
-  <button data-stephook-key="review">Review</button>
+const PAGE = `<form data-stephook="visit-form">
+  <input data-stephook="day" type="date" />
+  <button data-stephook="review">Review</button>
 </form>
 <script>
-  dialog.dataset.stephookKey = 'visit-confirm';
-  done.dataset.stephookKey = 'booked';
+  dialog.dataset.stephook = 'visit-confirm';
+  done.dataset.stephook = 'booked';
 </script>
 `;
 
@@ -62,32 +62,46 @@ describe('stephook check', () => {
     expect(result.code).toBe(0);
   });
 
-  it('finds the new attribute names, alone or beside the old ones', async () => {
-    const renamed = PAGE.replaceAll('data-stephook-key=', 'data-stephook=').replaceAll(
-      'dataset.stephookKey',
-      'dataset.stephook',
+  it('finds the old attribute names, and says which files still have them', async () => {
+    const old = PAGE.replaceAll('data-stephook=', 'data-stephook-key=').replaceAll(
+      'dataset.stephook ',
+      'dataset.stephookKey ',
     );
-    const both = PAGE.replace('data-stephook-key="day"', 'data-stephook="day" $&');
-    for (const page of [renamed, both]) {
-      const result = await (await project(page)).run('check');
-      expect(result.code).toBe(0);
-      expect(result.out).not.toMatch(/marker-missing|marker-unused/);
-    }
+    const h = await project(old);
+    const result = await h.run('check');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('  marker-old-name');
+    expect(result.out).toContain('index.html:1');
+    expect(result.out).not.toMatch(/marker-missing|marker-unused/);
+  });
+
+  it('takes a source that has both names, on one element or in different files, as one', async () => {
+    const h = await project(
+      PAGE.replace('data-stephook="day"', 'data-stephook-key="day" data-stephook="day"')
+        .replace(' data-stephook="review"', '')
+        .replace("done.dataset.stephook = 'booked';", ''),
+    );
+    await writeFile(join(h.cwd, 'review.jsx'), '<button data-stephook-key="review" />');
+    await writeFile(join(h.cwd, 'done.js'), "done.dataset.stephook = 'booked';");
+    const result = await h.run('check');
+    expect(result.code).toBe(0);
+    expect(result.out).not.toMatch(/marker-missing|marker-unused/);
+    expect(result.out.match(/ {2}marker-old-name/g)).toHaveLength(2);
   });
 
   it('finds a marker that only a script sets, in a file of its own', async () => {
-    const h = await project(PAGE.replace("done.dataset.stephookKey = 'booked';", ''));
+    const h = await project(PAGE.replace("done.dataset.stephook = 'booked';", ''));
     expect((await h.run('check')).code).toBe(1);
     await writeFile(join(h.cwd, 'done.js'), "done.dataset.stephook = 'booked';");
     expect((await h.run('check')).code).toBe(0);
   });
 
   it('fails with the journey, step and key when a live journey loses a marker', async () => {
-    const h = await project(PAGE.replace(' data-stephook-key="day"', ''));
+    const h = await project(PAGE.replace(' data-stephook="day"', ''));
     const result = await h.run('check');
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      'The journey "book-visit", step "day", uses data-stephook-key="day", which is not in the source.',
+      'The journey "book-visit", step "day", uses data-stephook="day", which is not in the source.',
     );
     expect(result.out).toContain('  marker-missing');
   });
@@ -102,10 +116,10 @@ describe('stephook check', () => {
     const result = await h.run('check');
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      'The journey "book-visit", step "visit-confirm", uses data-stephook-key="visit-approved", which is not in the source.',
+      'The journey "book-visit", step "visit-confirm", uses data-stephook="visit-approved", which is not in the source.',
     );
     const found = await project(
-      PAGE.replace('</script>', "  ok.dataset.stephookKey = 'visit-approved';\n</script>"),
+      PAGE.replace('</script>', "  ok.dataset.stephook = 'visit-approved';\n</script>"),
       content,
     );
     expect((await found.run('check')).code).toBe(0);
@@ -124,7 +138,7 @@ describe('stephook check', () => {
   });
 
   it('only warns when the marker is used by a draft, a killed or a switched-off journey', async () => {
-    const page = PAGE.replace(' data-stephook-key="day"', '');
+    const page = PAGE.replace(' data-stephook="day"', '');
     for (const content of [
       bundle({ draft: true, version: 0 }),
       bundle({ killed: { site: false, journeys: ['book-visit'] } }),
@@ -174,9 +188,9 @@ describe('stephook check', () => {
 
   it('warns about unused keys, values on fields and values that look personal', async () => {
     const page = `${PAGE}
-<span data-stephook-key="spare"></span>
-<input name="q" data-stephook-value="x" />
-<li data-stephook-key="row" data-stephook-value="ann@example.com"></li>`;
+<span data-stephook="spare"></span>
+<input name="q" data-stephook-id="x" />
+<li data-stephook="row" data-stephook-id="ann@example.com"></li>`;
     const h = await project(page);
     const { findings } = JSON.parse((await h.run('check', '--format', 'json')).out) as {
       findings: { check: string; place?: { file: string; line: number } }[];
@@ -209,7 +223,7 @@ describe('stephook check', () => {
   it('takes levels from the config', async () => {
     const config =
       "export default { checks: { 'link-click-before-confirm': 'off', 'marker-missing': 'warn' } };\n";
-    const h = await project(PAGE.replace(' data-stephook-key="day"', ''), bundle(), config);
+    const h = await project(PAGE.replace(' data-stephook="day"', ''), bundle(), config);
     const result = await h.run('check');
     expect(result.code).toBe(0);
     expect(result.out).not.toContain('link-click-before-confirm');
@@ -217,7 +231,7 @@ describe('stephook check', () => {
   });
 
   it('writes SARIF a code scanning tool can read', async () => {
-    const h = await project(`${PAGE}<span data-stephook-key="spare"></span>`);
+    const h = await project(`${PAGE}<span data-stephook="spare"></span>`);
     const sarif = JSON.parse((await h.run('check', '--format', 'sarif')).out) as {
       version: string;
       runs: { tool: { driver: { rules: { id: string }[] } }; results: Record<string, unknown>[] }[];
@@ -242,10 +256,10 @@ describe('stephook check', () => {
   });
 
   it('writes a prompt for a coding agent from a template', async () => {
-    const h = await project(PAGE.replace(' data-stephook-key="day"', ''));
+    const h = await project(PAGE.replace(' data-stephook="day"', ''));
     const out = (await h.run('check', '--format', 'prompt')).out;
     expect(out).toContain('Fix these findings from `stephook check`');
-    expect(out).toContain('Fix: Add data-stephook-key="day" to the element it names');
+    expect(out).toContain('Fix: Add data-stephook="day" to the element it names');
   });
 
   it('checks a file passed with --file and needs no sign-in or network', async () => {

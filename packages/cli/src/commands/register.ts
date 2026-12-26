@@ -73,7 +73,7 @@ const foundVariables = (total: number) => `Found ${count(total, 'variable')} the
 export async function register(ctx: Context, options: { dryRun?: boolean | undefined }) {
   const p = paint(ctx);
   const project = await loadProject(ctx.cwd);
-  const searching = spinner(ctx, 'Searching the files git tracks for data-stephook-key…');
+  const searching = spinner(ctx, 'Searching the files git tracks for data-stephook…');
   const scan = await scanMarkers(project.root).finally(() => searching.stop());
   const where = relative(ctx.cwd, project.root) || '.';
   const variables = usable(scan);
@@ -106,7 +106,7 @@ export async function register(ctx: Context, options: { dryRun?: boolean | undef
   }
   if (scan.keys.length === 0) {
     throw new CliError(
-      'Found no data-stephook-key markers, so nothing was sent. Run this in your project folder.',
+      'Found no data-stephook markers, so nothing was sent. Run this in your project folder.',
       1,
       'no_markers',
     );

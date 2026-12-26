@@ -35,10 +35,11 @@ export const STEP_KINDS: Record<(typeof stepKinds)[number], string> = {
 
 /** The rules for the markers a developer writes, which journeys are built on. */
 export const MARKER_RULES = [
-  '`data-stephook-key` names a kind of thing, such as `quote-submit` or `plan-row`. Use lowercase letters, numbers and hyphens.',
-  'Repeat the same key on every row of a list, and give each row a `data-stephook-value`.',
-  '`data-stephook-value` is a public id that already shows in your URLs or pages, such as a slug. Never an internal database id, and never personal data such as a name or an email address.',
+  '`data-stephook` names a kind of thing, such as `quote-submit` or `plan-row`. Use lowercase letters, numbers and hyphens.',
+  'Repeat the same key on every row of a list, and give each row a `data-stephook-id`.',
+  '`data-stephook-id` is a public id that already shows in your URLs or pages, such as a slug. Never an internal database id, and never personal data such as a name or an email address.',
   'Markers never change what the page shows. Put them on the real elements a person uses.',
+  'The marker that says a journey is done goes on an element that shows only then. One that is always on the page, such as an empty message line, never tells that the task is done.',
   'A journey step names its element by key, and by value for a row. Nothing matches visible text or CSS selectors.',
 ];
 
@@ -243,7 +244,7 @@ export async function agentContext(ctx: Context): Promise<AgentContext> {
       stepKinds: STEP_KINDS,
       exampleJourney: EXAMPLE_JOURNEY,
       catalog:
-        'A catalog is { id, url, key }: a page on the site (url, a path where {name} stands for a value the reader supplies) whose rows all carry the marker key, each with its public id in data-stephook-value. A choose step takes its ids from one with `from: <catalog id>`.',
+        'A catalog is { id, url, key }: a page on the site (url, a path where {name} stands for a value the reader supplies) whose rows all carry the marker key, each with its public id in data-stephook-id. A choose step takes its ids from one with `from: <catalog id>`.',
       variables:
         "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`. The site's own code sets it with stephook.setVariable('phone', value), the name written out. The step is then not an argument. With `override: true` a link or an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
     },

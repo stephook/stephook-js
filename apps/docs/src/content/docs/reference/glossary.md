@@ -25,7 +25,7 @@ journeys do and how to write a link to them. Your product team writes it in Step
 your server serves it. See [the brief format](/reference/briefs/).
 
 **Catalog.** A page of your site that lists the items a journey can pick from, each row carrying a
-public id in `data-stephook-value`. See [journeys, catalogs and briefs](/get-started/concepts/).
+public id in `data-stephook-id`. See [journeys, catalogs and briefs](/get-started/concepts/).
 
 **Channel.** What drove a run: `page`, `url`, `webmcp`, `bot` or `test`. It is a tag on the run's
 events, never part of the journey. See [the observer](/sdk/observer/).
@@ -57,8 +57,8 @@ without a release. See [kill switches](/security/kill-switches/).
 sees the page filled in, and presses your button. A link never gets past the first confirmation.
 See [links](/sdk/links/).
 
-**Marker.** The `data-stephook-key` attribute on an element, which names a kind of thing on the
-page. `data-stephook-value` adds a public id to items that repeat. Markers are the only part of a
+**Marker.** The `data-stephook` attribute on an element, which names a kind of thing on the
+page. `data-stephook-id` adds a public id to items that repeat. Markers are the only part of a
 journey in your code. See [markers](/sdk/markers/).
 
 **Observer.** The part of the SDK that follows every run of a journey on the page, whoever acts. It

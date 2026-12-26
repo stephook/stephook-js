@@ -24,14 +24,14 @@ with your site key in `data-site-key`:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.8.0/dist/browser.global.js"
-  integrity="sha384-mCDJMT9qzR6bm89T25t4SOYr3TaXjXuWVBWhYOpxS2L3q0lojKfUJQDWzn/5vHH3"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.9.0/dist/browser.global.js"
+  integrity="sha384-XBckDJN/xRKT5MAX9PaHkqk5m9y5qzn2fFTAmTUDrVbtFeLLGPxSqFlM/h1tc3Xi"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>
 ```
 
-That hash is for version 0.8.0. For another version, compute it from the file:
+That hash is for version 0.9.0. For another version, compute it from the file:
 
 ```sh
 curl -sL https://cdn.jsdelivr.net/npm/@stephook/sdk@VERSION/dist/browser.global.js \
@@ -49,8 +49,7 @@ only. You can also follow every event with `window.stephook.on('event', console.
 ## 3. Mark your elements
 
 ```html
-<input data-stephook-key="book-date" type="date" />
-<button data-stephook-key="book-submit">Book</button>
+<input data-stephook="book-date" type="date" /> <button data-stephook="book-submit">Book</button>
 ```
 
 Put the key on the control itself. [Markers](/sdk/markers/) lists what each kind of step can use.
@@ -64,7 +63,7 @@ npx stephook register
 ```
 
 With no Node tooling, add each key by hand on the Elements page of the dashboard instead. Either
-way, a journey can only use a key that is registered, and `data-stephook-key` stays the only thing
+way, a journey can only use a key that is registered, and `data-stephook` stays the only thing
 your page says about it.
 
 ## 4. Build the journey

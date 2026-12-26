@@ -1,19 +1,19 @@
 ---
 title: Register your markers
-description: Tell StepHook which data-stephook-key markers your code has, so journeys can use them.
+description: Tell StepHook which data-stephook markers your code has, so journeys can use them.
 sidebar:
   order: 3
 ---
 
 Your product team builds journeys in the dashboard from your site's elements: the
-`data-stephook-key` markers in your code. Registering them puts them on the dashboard's Elements
+`data-stephook` markers in your code. Registering them puts them on the dashboard's Elements
 page.
 
 ```sh
 npx stephook register
 ```
 
-The CLI searches your project's files for `data-stephook-key` and reports the keys to the site in
+The CLI searches your project's files for `data-stephook` and reports the keys to the site in
 `stephook.config.ts`. It prints the keys that are new, how many StepHook already knew, and the keys
 StepHook knew that are no longer in your code. StepHook keeps those until someone removes them on
 the Elements page, because a journey may still use them.
@@ -24,7 +24,7 @@ current.
 
 ## What it sends
 
-For each key: the key, whether an element with it also carries `data-stephook-value` (one element
+For each key: the key, whether an element with it also carries `data-stephook-id` (one element
 per row of a list), and the paths of the files it is in, relative to your repository's root (at
 most 20 per key).
 
@@ -50,16 +50,16 @@ other template. It reads the files git would track, so your `.gitignore` applies
 It finds a key only when it is written out in full, in markup or in a script that sets it:
 
 ```html
-<button data-stephook-key="book-submit">Book</button>
+<button data-stephook="book-submit">Book</button>
 ```
 
-In a script, `button.dataset.stephookKey = 'book-submit'` and
-`button.setAttribute('data-stephook-key', 'book-submit')` count too.
+In a script, `button.dataset.stephook = 'book-submit'` and
+`button.setAttribute('data-stephook', 'book-submit')` count too.
 
-A key built at run time, such as ``data-stephook-key={`row-${id}`}``, can't be found. Neither can
-an attribute a helper builds from another name, such as Rails' `data: { stephook_key: … }`: write
+A key built at run time, such as ``data-stephook={`row-${id}`}``, can't be found. Neither can
+an attribute a helper builds from another name, such as Rails' `data: { stephook: … }`: write
 the attribute name in full. Write a key the same way everywhere, and let a row's
-`data-stephook-value` vary instead.
+`data-stephook-id` vary instead.
 
 A variable is found the same way: `stephook.setVariable('phone', …)` counts, and a name that is built
 at run time or passed through a helper of your own doesn't.

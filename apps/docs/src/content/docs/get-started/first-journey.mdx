@@ -36,7 +36,7 @@ npx stephook init
 
 ## 2. Mark the form
 
-Replace `index.html` with this page. Each `data-stephook-key` names a part of the page that a journey
+Replace `index.html` with this page. Each `data-stephook` names a part of the page that a journey
 can use:
 
 <Code code={html} lang="html" title="index.html" />
@@ -157,14 +157,14 @@ page stops at your button.
 ## 10. Keep it working
 
 A journey stops working if someone removes a marker it uses. `check` catches that. Try it: in
-`index.html`, change `data-stephook-key="service"` to `data-stephook-key="kind"`, and run:
+`index.html`, change `data-stephook="service"` to `data-stephook="kind"`, and run:
 
 ```sh
 npx stephook check
 ```
 
 ```text
-✖ The journey "book-a-visit", step "service", uses data-stephook-key="service", which is not in the source.
+✖ The journey "book-a-visit", step "service", uses data-stephook="service", which is not in the source.
   marker-missing
 ```
 

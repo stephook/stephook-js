@@ -29,15 +29,19 @@ export const CHECKS = {
   'bundle-advice': { level: 'warn', summary: 'Something in the file is valid but worth fixing.' },
   'marker-missing': {
     level: 'error',
-    summary: 'A live journey or catalog uses a data-stephook-key that is not in the source.',
+    summary: 'A live journey or catalog uses a data-stephook that is not in the source.',
   },
   'draft-marker-missing': {
     level: 'warn',
-    summary: 'A draft or switched-off journey uses a data-stephook-key that is not in the source.',
+    summary: 'A draft or switched-off journey uses a data-stephook that is not in the source.',
   },
   'marker-unused': {
     level: 'warn',
-    summary: 'A data-stephook-key in the source that no journey or catalog uses.',
+    summary: 'A data-stephook in the source that no journey or catalog uses.',
+  },
+  'marker-old-name': {
+    level: 'warn',
+    summary: 'The source uses data-stephook-key or data-stephook-value, the old attribute names.',
   },
   'variable-missing': {
     level: 'error',
@@ -53,11 +57,11 @@ export const CHECKS = {
   },
   'value-on-field': {
     level: 'warn',
-    summary: 'data-stephook-value on a form field, where the value is what the user types.',
+    summary: 'data-stephook-id on a form field, where the value is what the user types.',
   },
   'value-personal': {
     level: 'warn',
-    summary: 'A data-stephook-value that looks like an email address or a long number.',
+    summary: 'A data-stephook-id that looks like an email address or a long number.',
   },
   'link-secret-field': {
     level: 'error',
@@ -207,11 +211,11 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
       : `The catalog "${use.catalog}"`;
     findings.push({
       check: use.live ? 'marker-missing' : 'draft-marker-missing',
-      message: `${who} uses data-stephook-key="${use.key}", which is not in the source.`,
+      message: `${who} uses data-stephook="${use.key}", which is not in the source.`,
       key: use.key,
       ...(use.journey ? { journey: use.journey } : {}),
       ...(use.step ? { step: use.step } : {}),
-      fix: `Add data-stephook-key="${use.key}" to the element it names, written out in full so a text search finds it.`,
+      fix: `Add data-stephook="${use.key}" to the element it names, written out in full so a text search finds it.`,
     });
   }
   const used = new Set(uses.map((use) => use.key));
@@ -219,9 +223,19 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
     if (used.has(found.key)) continue;
     findings.push({
       check: 'marker-unused',
-      message: `data-stephook-key="${found.key}" is in the source, but no journey or catalog uses it.`,
+      message: `data-stephook="${found.key}" is in the source, but no journey or catalog uses it.`,
       key: found.key,
       ...(found.at[0] ? { place: found.at[0] } : {}),
+    });
+  }
+
+  for (const place of scan.oldNames) {
+    findings.push({
+      check: 'marker-old-name',
+      message:
+        'This file uses the old attribute names. They still work, but a later release will stop reading them.',
+      place,
+      fix: 'Rename data-stephook-key to data-stephook and data-stephook-value to data-stephook-id, in this file and in any test, style or script that looks for them. What they hold stays the same. The new names need @stephook/sdk 0.9.0 or later.',
     });
   }
 
@@ -252,9 +266,9 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
     findings.push({
       check: 'value-on-field',
       message:
-        'data-stephook-value is on a form field. A value names a row, never what the user types.',
+        'data-stephook-id is on a form field. A value names a row, never what the user types.',
       place,
-      fix: 'Remove data-stephook-value from the field; put it on the row the user chooses.',
+      fix: 'Remove data-stephook-id from the field; put it on the row the user chooses.',
     });
   }
   for (const { value, ...place } of scan.values) {
@@ -262,7 +276,7 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
     findings.push({
       check: 'value-personal',
       message:
-        'This data-stephook-value looks like an email address or a long number. A value is a public id, such as a URL slug.',
+        'This data-stephook-id looks like an email address or a long number. A value is a public id, such as a URL slug.',
       place,
       fix: 'Use a public id that names the item, such as its URL slug, never personal data or an internal id.',
     });

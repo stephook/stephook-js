@@ -15,7 +15,7 @@ page, and link a site when you want one. It needs no account to start.
 
 Each tool runs one CLI command and gives the same answer as that command does with `--json`. So the
 server can do nothing you can't do in your terminal, and an agent that prefers commands needs no
-server: ask it to run `npx stephook guide`. Your agent starts the server for you; you don't run it
+server: ask it to run `npx stephook@latest guide`. Your agent starts the server for you; you don't run it
 yourself.
 
 ## Add it to your agent

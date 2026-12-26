@@ -89,10 +89,10 @@ page.
 A link never finds an item by the words the page shows. When a journey lets an agent pick one of
 your items, such as a service or a product, the link carries the item's public id.
 
-- A catalog names a page of your site that lists the items, and the `data-stephook-key` its rows
-  carry. Each row has its public id in `data-stephook-value`. An agent reads the ids there.
+- A catalog names a page of your site that lists the items, and the `data-stephook` its rows
+  carry. Each row has its public id in `data-stephook-id`. An agent reads the ids there.
 - The `choose` step names the catalog with `from`. On the page the journey runs on, each option of
-  that control has the same public id in `data-stephook-value`.
+  that control has the same public id in `data-stephook-id`.
 - The link's value is the id: `sh.service=haircut`. The option with that id is picked. Its text
   and its form value are not looked at.
 - If no option has the id, nothing is picked. The link waits at that step, the user chooses, and

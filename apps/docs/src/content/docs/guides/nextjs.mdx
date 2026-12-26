@@ -26,11 +26,11 @@ development does no harm.
 
 ## Markers render on the server
 
-Markers are attributes like any other, so write `data-stephook-key` in your server components. StepHook
+Markers are attributes like any other, so write `data-stephook` in your server components. StepHook
 adds no elements to your page, so there is nothing to mismatch when React hydrates.
 
 ```text
-<button data-stephook-key="review">Review</button>
+<button data-stephook="review">Review</button>
 ```
 
 Write each key as a plain string, not one built at run time, so a text search can find it. See
@@ -55,9 +55,9 @@ for a server component is never seen.
 - **Don't start it in a server component.** `init` does nothing on a server, but the import should
   stay in a file marked `'use client'`.
 - **Don't compute marker values.** A key built from a variable can't be found by the CLI's register command
-  or by a text search. A repeated row uses a fixed key and a `data-stephook-value` for the item.
+  or by a text search. A repeated row uses a fixed key and a `data-stephook-id` for the item.
 - **Don't let a build step strip `data-` attributes.** Some plugins remove them from production
-  builds. `data-stephook-key` has to reach the page.
+  builds. `data-stephook` has to reach the page.
 - **Don't put markers in HTML your users write.** A sanitizer keeps or removes `data-*` attributes,
   and a visitor could add a key that a journey uses.
 

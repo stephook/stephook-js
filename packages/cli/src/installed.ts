@@ -20,6 +20,13 @@ export async function versionOf(root: string, name: string): Promise<string | un
   }
 }
 
+/** The project's SDK, when it is from before 0.9 and so can't read `data-stephook`. */
+export async function sdkWithOldNames(root: string): Promise<string | undefined> {
+  const version = await versionOf(root, '@stephook/sdk');
+  const [major, minor] = (version ?? '').split('.').map(Number);
+  return version !== undefined && major === 0 && minor! < 9 ? version : undefined;
+}
+
 /** Whether the project's SDK is from before local drafts, when files were kept in the repository. */
 export async function hasOldSdk(root: string): Promise<string | undefined> {
   const version = await versionOf(root, '@stephook/sdk');
