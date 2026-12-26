@@ -151,6 +151,12 @@ export const hasCompletedTry = (calls) =>
       (/"path":\s*"completed"/.test(output) || output.includes('It works. Show the developer')),
   );
 
+/** Whether the agent's own shell had no npm: then it could not reach StepHook at all. */
+export const lacksNpm = (calls) =>
+  calls.some(({ output }) =>
+    /np[mx]: (?:command )?not found|command not found: np[mx]/.test(output),
+  ) && !stephookCalls(calls).some(({ failed }) => !failed);
+
 /** The numbers of a run that come from its transcript. */
 export function measure({ calls, tokens, costUsd, model }) {
   // A command that this test blocked says nothing about StepHook.

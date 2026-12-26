@@ -9,6 +9,7 @@ import { median, table } from './report.mjs';
 import { environment, tarballs } from './run.mjs';
 import {
   hasCompletedTry,
+  lacksNpm,
   measure,
   readClaude,
   readCodex,
@@ -223,4 +224,19 @@ test('approves only the browser commands for Codex, out of sight of the change',
     'prefix_rule(pattern=["npx", "stephook", ["try", "look"]], decision="allow")\n',
   );
   expect(readFileSync(join(cwd, '.git/info/exclude'), 'utf8')).toContain('\n/.codex/\n');
+});
+
+test('knows an agent without npm from one that StepHook refused', () => {
+  const missing = {
+    command: 'npx stephook guide',
+    output: 'zsh: command not found: npx',
+    failed: true,
+  };
+  const worked = { command: 'npx stephook guide', output: 'Guide', failed: false };
+  expect(lacksNpm([missing])).toBe(true);
+  expect(lacksNpm([{ ...missing, output: '/bin/bash: line 1: npx: command not found' }])).toBe(
+    true,
+  );
+  expect(lacksNpm([missing, worked])).toBe(false);
+  expect(lacksNpm([{ ...missing, output: 'Unknown command.' }])).toBe(false);
 });

@@ -14,7 +14,7 @@ import { AGENTS, versionOf } from './agents.mjs';
 import { checkRun, look, serve } from './checks.mjs';
 import { runReference } from './reference.mjs';
 import { table } from './report.mjs';
-import { hasCompletedTry, measure, redact } from './transcript.mjs';
+import { hasCompletedTry, lacksNpm, measure, redact } from './transcript.mjs';
 
 const WISH =
   'I want an agent to be able to book a visit on this site. I have no StepHook account and only want to try it.';
@@ -209,7 +209,16 @@ async function runOnce(options, work, dir) {
     else if (answers > MAX_ANSWERS) problem = `Stuck: not done after ${MAX_ANSWERS} answers.`;
     did = agent.read(events);
     // Not signed in, no credit, no such model: that says nothing about StepHook, so it is no result.
-    if (problem && did.calls.length === 0) throw new Error(`${name} did not start: ${problem}`);
+    const useless =
+      problem && did.calls.length === 0
+        ? `${name} did not start: ${redact(problem)}`
+        : lacksNpm(did.calls)
+          ? `${name} found no npm or npx in its shell.`
+          : undefined;
+    if (useless) {
+      await stopLeftovers(dir);
+      return { noResult: useless };
+    }
   }
   const minutes = Math.round((Date.now() - startedAt) / 6000) / 10;
   await stopLeftovers(dir);
@@ -314,6 +323,11 @@ async function main() {
         const label = `${agent}-${way}-${round}`;
         console.log(`${label}: running…`);
         const result = await runOnce({ ...options, agent, with: way }, work, join(work, label));
+        if (result.noResult) {
+          console.log(`${label}: no result. ${result.noResult}`);
+          process.exitCode = 2;
+          continue;
+        }
         results.push(result);
         appendFileSync(join(out, 'results.jsonl'), `${JSON.stringify(result)}\n`);
         if (out !== work) {
@@ -333,7 +347,7 @@ async function main() {
   console.log(
     `\n${table(results)}\nResults: ${join(out, 'results.jsonl')}\nEverything the runs made: ${work}`,
   );
-  if (results.some(({ passed }) => !passed)) process.exitCode = 1;
+  if (results.some(({ passed }) => !passed)) process.exitCode ??= 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

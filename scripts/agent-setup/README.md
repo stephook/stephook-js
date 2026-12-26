@@ -44,6 +44,9 @@ A run passed when all of this is true:
 - the page has markers, and looks the same to a visitor, picture by picture;
 - the journey books each of the two services, when we try it.
 
+A run in which the agent could not start, or found no npm in its shell, says nothing about StepHook.
+It ends as "no result" and is left out.
+
 `results.jsonl` has one line for each run, with the minutes, tokens, cost and answers it took, and
 its wrong turns: each StepHook command or tool that refused, and what it said. Next to it are the
 transcript, the change to the app and the journeys.
