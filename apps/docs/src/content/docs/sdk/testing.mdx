@@ -36,7 +36,7 @@ recorded as a test's. It resolves with how the run went:
 - `path`: how it ended: `completed`, `declined`, `abandoned`, `failed`, `rejected` or `not_run`.
 - `goal`: `met` or `not_met`, once the run is over.
 - `stoppedAt`: the step it stopped at, when it did not complete.
-- `marker`: the `data-stephook-key` a step could not use, with what was wrong: `missing`,
+- `marker`: the `data-stephook` a step could not use, with what was wrong: `missing`,
   `wrong_kind` or `repeated`, and what was there instead.
 - `results` and `report`: what the `read` steps returned and the goal's reported fields.
 
@@ -80,7 +80,7 @@ A failure names the journey, the step, and the key that was missing or of the wr
 
 ```text
 Journey "get-quote" was expected to complete, but ended failed at step "zip-code", which looks for
-data-stephook-key="zip-code": no element on the page has it.
+data-stephook="zip-code": no element on the page has it.
 ```
 
 ## `openJourneyLink`

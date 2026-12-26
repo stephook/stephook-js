@@ -10,7 +10,7 @@ import readPrice from '../../../samples/read-price.journey.json?raw';
 import reportResponse from '../../../samples/report-response.journey.json?raw';
 
 A journey is a list of steps on your visible page. The product team builds it in StepHook, and your
-team adds the `data-stephook-key` markers its steps point at. It has no step that runs a function,
+team adds the `data-stephook` markers its steps point at. It has no step that runs a function,
 and there won't be one.
 
 If you've written WebMCP tools by hand, you may look for a way to call a function or an API from a
@@ -66,7 +66,7 @@ the same confirmation as any other run.
 ## Make a custom widget work
 
 A step can operate a native control or a standard ARIA pattern: a combobox, a listbox with options,
-a dialog. Put a `data-stephook-key` marker on each part a step uses. If a part can't be operated
+a dialog. Put a `data-stephook` marker on each part a step uses. If a part can't be operated
 that way, fix its markup. Until then, leave that part out of the journey.
 
 ## Actions with no page behind them

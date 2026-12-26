@@ -20,7 +20,7 @@ answer `404`. You can switch it back on if you change your mind.
   With a script tag, remove the tag, and the WebMCP polyfill's tag if you added it for StepHook.
 - **The brief route,** or the rewrite on a static host. Remove the lines in `llms.txt` and `robots.txt`
   that point to your briefs.
-- **The markers.** `data-stephook-key` and `data-stephook-value` do nothing on their own, so they can go
+- **The markers.** `data-stephook` and `data-stephook-id` do nothing on their own, so they can go
   when it suits you. Check first that no test or style of yours uses them.
 - **Your Content Security Policy.** Remove `cdn.stephook.com` and `e.stephook.com`, and the two jsDelivr
   addresses.

@@ -22,7 +22,7 @@ export const LOGIN_WAIT_MS = 45_000;
 
 /** What the server says about itself, once, when a client connects. */
 export const INSTRUCTIONS =
-  "StepHook publishes journeys over a website for agents. This server helps you try it and set a site up with its developer: write journeys and catalogs, save them as drafts, check them against the `data-stephook-key` markers in the source, and run them on the developer's own page. None of that needs an account: drafts stay on this machine until the developer signs in and links a site. It never publishes: a person does that in the dashboard. Call `context` first. To set a site up from the start, follow the `setup` prompt, or call `setup_guide` for the same text. Each tool runs one `stephook` command, so where a text here names a command, use the tool for it.";
+  "StepHook publishes journeys over a website for agents. This server helps you try it and set a site up with its developer: write journeys and catalogs, save them as drafts, check them against the `data-stephook` markers in the source, and run them on the developer's own page. None of that needs an account: drafts stay on this machine until the developer signs in and links a site. It never publishes: a person does that in the dashboard. Call `context` first. To set a site up from the start, follow the `setup` prompt, or call `setup_guide` for the same text. Each tool runs one `stephook` command, so where a text here names a command, use the tool for it.";
 
 type Result = CallToolResult | InputRequiredResult;
 
@@ -334,7 +334,7 @@ export function createServer(ctx: Context, version: string): McpServer {
     {
       title: "Report the project's marker keys",
       description:
-        'Finds every data-stephook-key in the files git tracks and reports the keys to the linked site, so journeys can be built on them, with the names of the variables set by stephook.setVariable. Sends keys, names and file paths only, never file contents or values. `link` does it too when it uploads drafts.',
+        'Finds every data-stephook in the files git tracks and reports the keys to the linked site, so journeys can be built on them, with the names of the variables set by stephook.setVariable. Sends keys, names and file paths only, never file contents or values. `link` does it too when it uploads drafts.',
       inputSchema: z.object({
         dryRun: z
           .boolean()

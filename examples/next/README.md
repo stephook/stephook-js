@@ -5,7 +5,7 @@ A Next.js app with two routes: a home page and `/book`, a form to book a visit. 
 root layout renders. The layout stays mounted as the visitor moves between routes, so the SDK
 starts once and stays.
 
-The app holds **no journey**. Developers own the `data-stephook-key` markers in
+The app holds **no journey**. Developers own the `data-stephook` markers in
 `app/book/book-visit.tsx`. Journeys are written in the StepHook dashboard and served in the site
 bundle: set `NEXT_PUBLIC_STEPHOOK_SITE_KEY` and the SDK loads them. For the tests, the journey is a
 fixture, `fixtures/book-visit.json`, that only the tests load.

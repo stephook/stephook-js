@@ -65,15 +65,15 @@ function bundle(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const PAGE = `<input data-stephook-key="day" type="date" />
-<button data-stephook-key="visit-confirm">Book</button>
+const PAGE = `<input data-stephook="day" type="date" />
+<button data-stephook="visit-confirm">Book</button>
 `;
 
-const PAY_PAGE = `<input data-stephook-key="email" type="email" />
-<input data-stephook-key="password" type="password" />
-<input data-stephook-key="card" autocomplete="cc-number" />
-<input data-stephook-key="code" autocomplete="one-time-code" />
-<button data-stephook-key="pay-confirm">Pay</button>
+const PAY_PAGE = `<input data-stephook="email" type="email" />
+<input data-stephook="password" type="password" />
+<input data-stephook="card" autocomplete="cc-number" />
+<input data-stephook="code" autocomplete="one-time-code" />
+<button data-stephook="pay-confirm">Pay</button>
 `;
 
 const LINE =

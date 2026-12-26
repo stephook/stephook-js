@@ -3,7 +3,7 @@
 A page with one form, "Book a visit", and no build step. It loads StepHook with the script tag
 from jsDelivr, with a Subresource Integrity hash, so the browser runs only the file you checked.
 
-The page holds **no journey**. Developers own the `data-stephook-key` markers in `index.html`.
+The page holds **no journey**. Developers own the `data-stephook` markers in `index.html`.
 Journeys are written in the StepHook dashboard and served in the site bundle. For the tests, the
 journey is a fixture, `fixtures/book-visit.json`, that only the tests load.
 

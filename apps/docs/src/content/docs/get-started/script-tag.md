@@ -49,8 +49,7 @@ only. You can also follow every event with `window.stephook.on('event', console.
 ## 3. Mark your elements
 
 ```html
-<input data-stephook-key="book-date" type="date" />
-<button data-stephook-key="book-submit">Book</button>
+<input data-stephook="book-date" type="date" /> <button data-stephook="book-submit">Book</button>
 ```
 
 Put the key on the control itself. [Markers](/sdk/markers/) lists what each kind of step can use.
@@ -64,7 +63,7 @@ npx stephook register
 ```
 
 With no Node tooling, add each key by hand on the Elements page of the dashboard instead. Either
-way, a journey can only use a key that is registered, and `data-stephook-key` stays the only thing
+way, a journey can only use a key that is registered, and `data-stephook` stays the only thing
 your page says about it.
 
 ## 4. Build the journey

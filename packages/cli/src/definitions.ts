@@ -230,7 +230,7 @@ export const DEFINITIONS = {
     summary: "Report the repository's marker keys to the linked site",
     usage: 'stephook register [--dry-run] [--json]',
     description:
-      'Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.',
+      'Finds every `data-stephook` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.',
     options: {
       'dry-run': {
         type: 'boolean',
@@ -361,7 +361,7 @@ export const DEFINITIONS = {
     summary: 'Print the steps for setting StepHook up, for your agent to follow',
     usage: 'stephook guide [--json]',
     description:
-      'Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook guide` and follow it. It needs no account.',
+      'Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook@latest guide` and follow it. It needs no account.',
     options: { json: JSON_FLAG },
     touches: { reads: 'Nothing', writes: 'Nothing', network: 'None' },
   },

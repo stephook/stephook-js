@@ -24,11 +24,11 @@ const JOURNEY = {
 
 const PAGE = `<!doctype html>
 <script src="/sdk.js"></script>
-<form data-stephook-key="visit-form">
-  <input aria-label="Day" data-stephook-key="day" />
-  <button type="button" data-stephook-key="send">Send</button>
+<form data-stephook="visit-form">
+  <input aria-label="Day" data-stephook="day" />
+  <button type="button" data-stephook="send">Send</button>
 </form>
-<p hidden data-stephook-key="booked">Booked</p>
+<p hidden data-stephook="booked">Booked</p>
 <script>
   document.querySelector('button').onclick = () => {
     if (document.querySelector('input').value === 'never') return console.error('No such day');
@@ -115,12 +115,56 @@ describe('stephook try', () => {
     expect(data.next).toContain('booked');
   });
 
+  it('says so when the element for the end of the journey always shows', async () => {
+    const { attempt } = await project();
+    page = PAGE.replace('<p hidden', '<p');
+    const { code, data } = await attempt('--url', origin);
+    expect(code).toBe(0);
+    expect(data.warning).toContain('data-stephook="booked" already showed');
+    page = page.replaceAll('data-stephook=', 'data-stephook-key=');
+    expect((await attempt('--url', origin)).data.warning).toContain('already showed');
+  });
+
+  it('gives a step inside a branch its example, and asks for one that has none', async () => {
+    const size = (schema: object) => ({
+      ...JOURNEY,
+      steps: [
+        JOURNEY.steps[0],
+        {
+          id: 'kind',
+          branch: [
+            { when: { marker: 'visit-form' }, steps: [{ fill: 'size', schema }] },
+            // Never taken: its example must do no harm.
+            { when: { marker: 'far' }, steps: [{ fill: 'far', schema: { type: 'integer' } }] },
+          ],
+        },
+        ...JOURNEY.steps.slice(1),
+      ],
+    });
+    const field = PAGE.replace(
+      '<button',
+      '<input aria-label="Size" data-stephook="size" /><input hidden data-stephook="far" /><button',
+    );
+    for (const [schema, expected] of [
+      [
+        { type: 'string', examples: ['205/55'] },
+        { ok: true, values: { size: '205/55', far: 1 } },
+      ],
+      [{ type: 'string' }, { ok: false, next: expect.stringContaining('--value size=…') }],
+    ] as const) {
+      const { h, attempt } = await project(size(schema));
+      await writeFile(join(h.cwd, 'index.html'), field);
+      page = field;
+      expect((await attempt('--url', origin)).data).toMatchObject(expected);
+    }
+  });
+
   it('looks for the markers in the source before it opens a browser', async () => {
     const { h, attempt } = await project();
     await writeFile(join(h.cwd, 'index.html'), PAGE.replace('"booked"', '"done"'));
     const { data } = await attempt('--url', origin);
     expect(data.error).toMatchObject({ code: 'markers_missing' });
-    expect(data.error.message).toContain('data-stephook-key="booked"');
+    expect(data.error.message).toContain('data-stephook="booked"');
   });
 
   it('says when the page has no SDK, or can not be opened', async () => {

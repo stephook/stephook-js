@@ -3,7 +3,7 @@
 A Vite app with one form, "Book a visit". It uses `@stephook/sdk/browser` from npm and calls
 `stephook.init()` once, in `src/main.ts`.
 
-The app holds **no journey**. Developers own the `data-stephook-key` markers in `index.html`.
+The app holds **no journey**. Developers own the `data-stephook` markers in `index.html`.
 Journeys are written in the StepHook dashboard and served in the site bundle: pass your
 `siteKey` (`VITE_STEPHOOK_SITE_KEY` here) and the SDK loads them. For the tests, the journey is a
 fixture, `fixtures/book-visit.json`, that only the tests load.

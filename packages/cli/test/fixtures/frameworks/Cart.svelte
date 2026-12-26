@@ -1,1 +1,1 @@
-<button data-stephook-key='checkout'>Check out</button>
+<button data-stephook='checkout'>Check out</button>

@@ -18,21 +18,21 @@ This repository has the open-source SDK, command line and journey format. They a
 
 ## How it works
 
-**1. Mark your elements.** Add `data-stephook-key` to the controls a task uses. Visitors see no
+**1. Mark your elements.** Add `data-stephook` to the controls a task uses. Visitors see no
 difference.
 
 ```html
-<form data-stephook-key="visit-form">
-  <label>Day <input type="date" name="day" data-stephook-key="day" /></label>
+<form data-stephook="visit-form">
+  <label>Day <input type="date" name="day" data-stephook="day" /></label>
   <label>
     Service
-    <select name="service" data-stephook-key="service">
+    <select name="service" data-stephook="service">
       <option value="">Choose one</option>
       <option value="tyres">Tyres</option>
       <option value="full-service">Full service</option>
     </select>
   </label>
-  <button data-stephook-key="book">Book</button>
+  <button data-stephook="book">Book</button>
 </form>
 ```
 
@@ -80,7 +80,7 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 Ask your coding agent, in your project:
 
 ```text
-Run `npx stephook guide` and follow it.
+Run `npx stephook@latest guide` and follow it.
 ```
 
 It adds the markers with you, writes a journey, and runs it on your own page on `localhost`. The

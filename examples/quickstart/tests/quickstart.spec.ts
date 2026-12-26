@@ -64,8 +64,8 @@ test('the check passes, and names a marker that goes missing', () => {
 
     const page = join(copy, 'index.html');
     const html = readFileSync(page, 'utf8');
-    writeFileSync(page, html.replace('data-stephook-key="service"', 'data-stephook-key="kind"'));
-    expect(check()).toContain('step "service", uses data-stephook-key="service"');
+    writeFileSync(page, html.replace('data-stephook="service"', 'data-stephook="kind"'));
+    expect(check()).toContain('step "service", uses data-stephook="service"');
   } finally {
     rmSync(copy, { recursive: true });
   }

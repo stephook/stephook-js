@@ -12,11 +12,11 @@ export function BookVisit() {
 
   return (
     <>
-      <form data-stephook-key="visit-form" noValidate onSubmit={(event) => event.preventDefault()}>
+      <form data-stephook="visit-form" noValidate onSubmit={(event) => event.preventDefault()}>
         <label>
           Day
           <input
-            data-stephook-key="day"
+            data-stephook="day"
             placeholder="2027-03-01"
             value={day}
             onChange={(event) => setDay(event.target.value)}
@@ -25,7 +25,7 @@ export function BookVisit() {
         <label>
           Service
           <select
-            data-stephook-key="service"
+            data-stephook="service"
             value={service}
             onChange={(event) => setService(event.target.value)}
           >
@@ -34,26 +34,26 @@ export function BookVisit() {
             <option value="service">Full service</option>
           </select>
         </label>
-        <button type="button" data-stephook-key="review" onClick={() => setStep('confirm')}>
+        <button type="button" data-stephook="review" onClick={() => setStep('confirm')}>
           Review
         </button>
       </form>
 
       {/* The person confirms with the site's own buttons. */}
       {step === 'confirm' && (
-        <div data-stephook-key="visit-confirm">
+        <div data-stephook="visit-confirm">
           <p>
             Book {service} for {day}?
           </p>
-          <button data-stephook-key="visit-confirm-approve" onClick={() => setStep('booked')}>
+          <button data-stephook="visit-confirm-approve" onClick={() => setStep('booked')}>
             Yes, book it
           </button>
-          <button data-stephook-key="visit-confirm-decline" onClick={() => setStep('form')}>
+          <button data-stephook="visit-confirm-decline" onClick={() => setStep('form')}>
             No
           </button>
         </div>
       )}
-      {step === 'booked' && <p data-stephook-key="booked">Booked for {day}.</p>}
+      {step === 'booked' && <p data-stephook="booked">Booked for {day}.</p>}
     </>
   );
 }

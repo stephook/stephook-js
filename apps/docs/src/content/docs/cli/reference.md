@@ -172,7 +172,7 @@ stephook pull [--drafts] [--out <file>] [--json]
 
 ## `register`
 
-Finds every `data-stephook-key` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.
+Finds every `data-stephook` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.
 
 ```sh
 stephook register [--dry-run] [--json]
@@ -263,7 +263,7 @@ stephook doctor [--url <site>] [--json]
 
 ## `guide`
 
-Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook guide` and follow it. It needs no account.
+Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook@latest guide` and follow it. It needs no account.
 
 ```sh
 stephook guide [--json]
@@ -356,14 +356,15 @@ turn a check `off`, under `checks` in `stephook.config.ts`.
 | --------------------------- | ----- | ------------------------------------------------------------------------------------- |
 | `bundle-invalid`            | error | A journey, catalog, brief or setting in the file is not valid.                        |
 | `bundle-advice`             | warn  | Something in the file is valid but worth fixing.                                      |
-| `marker-missing`            | error | A live journey or catalog uses a data-stephook-key that is not in the source.         |
-| `draft-marker-missing`      | warn  | A draft or switched-off journey uses a data-stephook-key that is not in the source.   |
-| `marker-unused`             | warn  | A data-stephook-key in the source that no journey or catalog uses.                    |
+| `marker-missing`            | error | A live journey or catalog uses a data-stephook that is not in the source.             |
+| `draft-marker-missing`      | warn  | A draft or switched-off journey uses a data-stephook that is not in the source.       |
+| `marker-unused`             | warn  | A data-stephook in the source that no journey or catalog uses.                        |
+| `marker-old-name`           | warn  | The source uses data-stephook-key or data-stephook-value, the old attribute names.    |
 | `variable-missing`          | error | A live journey fills in a variable that the source does not set.                      |
 | `draft-variable-missing`    | warn  | A draft or switched-off journey fills in a variable that the source does not set.     |
 | `variable-name`             | warn  | The source sets a variable with a name that no journey can use.                       |
-| `value-on-field`            | warn  | data-stephook-value on a form field, where the value is what the user types.          |
-| `value-personal`            | warn  | A data-stephook-value that looks like an email address or a long number.              |
+| `value-on-field`            | warn  | data-stephook-id on a form field, where the value is what the user types.             |
+| `value-personal`            | warn  | A data-stephook-id that looks like an email address or a long number.                 |
 | `link-secret-field`         | error | A journey offered by link takes a password, payment detail or one-time code.          |
 | `link-click-before-confirm` | warn  | A journey offered by link clicks something before its first confirm.                  |
 | `link-hash-routing`         | warn  | The site routes with #, but settings say links are written as fragments.              |

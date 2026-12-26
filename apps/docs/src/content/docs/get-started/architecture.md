@@ -30,7 +30,7 @@ data to your page, never code, and it never changes what a visitor sees.
 
 Everything that runs on your page is code you chose and can read.
 
-- **Markers.** `data-stephook-key` and `data-stephook-value` attributes on your elements. They are
+- **Markers.** `data-stephook` and `data-stephook-id` attributes on your elements. They are
   the only part of a journey in your code. See [markers](/sdk/markers/).
 - **The SDK.** `@stephook/sdk/browser`, bundled into your build, or the one-file build loaded from
   a public npm CDN with a pinned version and a Subresource Integrity hash. StepHook doesn't host
