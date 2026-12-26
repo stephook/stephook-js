@@ -146,13 +146,16 @@ export function stephookCalls(calls) {
   });
 }
 
-/** Whether the agent saw a journey reach its end, by its own `try`. */
+/**
+ * Whether the agent saw a journey reach its end, by its own `try`. It reads the whole output of the
+ * line: agents run `try` with other commands after it, and only `try` says this.
+ */
 export const hasCompletedTry = (calls) =>
-  stephookCalls(calls).some(
-    ({ name, output, failed }) =>
-      name === 'try' &&
-      !failed &&
-      (/"path":\s*"completed"/.test(output) || output.includes('It works. Show the developer')),
+  calls.some(
+    (call) =>
+      stephookCalls([call]).some(({ name }) => name === 'try') &&
+      (/"path":\s*"completed"/.test(call.output) ||
+        call.output.includes('It works. Show the developer')),
   );
 
 /** Whether the agent's own shell had no npm: then it could not reach StepHook at all. */

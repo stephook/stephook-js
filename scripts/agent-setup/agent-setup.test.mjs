@@ -250,3 +250,16 @@ test('does not take the example in the help for a refusal', () => {
   expect(ours(refused)).toBe(true);
   expect(ours(`${help}\n${refused}`)).toBe(true);
 });
+
+test('sees a try that reached the end, with other commands after it', () => {
+  const line = (command, output, failed = false) => hasCompletedTry([{ command, output, failed }]);
+  const several =
+    'npx stephook try book-visit --confirm accept; npx stephook drafts show book-visit; git status';
+  expect(line(several, 'It works. Show the developer what you made.\n{ "id": "book-visit" }')).toBe(
+    true,
+  );
+  // What came after it failed. The try still reached the end.
+  expect(line(several, `${COMPLETED}\nfatal: not a git repository`, true)).toBe(true);
+  expect(line(several, '✖ The journey stopped.\n{ "id": "book-visit" }')).toBe(false);
+  expect(line('npx stephook drafts show book-visit', COMPLETED)).toBe(false);
+});
