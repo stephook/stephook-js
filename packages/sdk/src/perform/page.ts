@@ -21,7 +21,7 @@ export type Obstacle = {
   marking?: MarkerProblem;
 };
 
-function isVisible(element: Element): boolean {
+export function isVisible(element: Element): boolean {
   if (typeof element.checkVisibility !== 'function') return element.isConnected;
   return element.checkVisibility({ visibilityProperty: true });
 }
@@ -34,16 +34,18 @@ export function find(mark: Mark): HTMLElement | undefined {
 
 export const isShown = (mark: Mark) => allMarked(mark).some(isVisible);
 
-const isDisabled = (element: Element) =>
+export const isDisabled = (element: Element) =>
   element.matches(':disabled') ||
   element.closest('[aria-disabled="true"], [inert]') !== null ||
   (element as HTMLInputElement).readOnly === true;
 
 /** The labels a click on which reaches the element: many sites hide the radio and style its label. */
-const labelsOf = (element: Element): Element[] => [...((element as HTMLInputElement).labels ?? [])];
+export const labelsOf = (element: Element): Element[] => [
+  ...((element as HTMLInputElement).labels ?? []),
+];
 
 /** Whether something else, such as a cookie banner, is on top of the element. */
-function isCovered(element: Element): boolean {
+export function isCovered(element: Element): boolean {
   const hit = () => {
     const { left, top, width, height } = element.getBoundingClientRect();
     if (width === 0 || height === 0) return undefined;
@@ -240,7 +242,7 @@ interface Choice {
   pick(): void;
 }
 
-function choices(element: HTMLElement, group: HTMLElement[] = [element]): Choice[] {
+export function choices(element: HTMLElement, group: HTMLElement[] = [element]): Choice[] {
   if (element instanceof HTMLSelectElement) {
     return [...element.options].map((option) => ({
       id: idOf(option),

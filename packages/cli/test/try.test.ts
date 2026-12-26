@@ -1,82 +1,14 @@
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { JourneyData } from '@stephook/protocol';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { exampleFor, valuesFor } from '../src/commands/try';
-import { FakeStepHook, harness } from './fake';
-
-const JOURNEY = {
-  id: 'book-visit',
-  intent: 'create.appointment',
-  title: 'Book a visit',
-  tool: { name: 'book_visit', description: 'Book a visit to the shop.' },
-  expose: ['url'],
-  start: '/visit',
-  goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
-  steps: [
-    { fill: 'day', schema: { type: 'string', examples: ['Monday'] } },
-    { confirm: 'send' },
-    { waitFor: 'booked' },
-  ],
-};
-
-const PAGE = `<!doctype html>
-<script src="/sdk.js"></script>
-<form data-stephook="visit-form">
-  <input aria-label="Day" data-stephook="day" />
-  <button type="button" data-stephook="send">Send</button>
-</form>
-<p hidden data-stephook="booked">Booked</p>
-<script>
-  document.querySelector('button').onclick = () => {
-    if (document.querySelector('input').value === 'never') return console.error('No such day');
-    document.querySelector('p').hidden = false;
-  };
-</script>`;
-
-let server: Server;
-let origin: string;
-let page = PAGE;
-
-beforeAll(async () => {
-  const sdk = await readFile(join(import.meta.dirname, '../../sdk/dist/browser.global.js'));
-  server = createServer((req, res) => {
-    if (req.url === '/sdk.js') res.setHeader('content-type', 'text/javascript').end(sdk);
-    else if (req.url === '/visit') res.setHeader('content-type', 'text/html').end(page);
-    else res.writeHead(404).end();
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  origin = `http://localhost:${(server.address() as AddressInfo).port}`;
-});
-afterAll(() => new Promise((resolve) => server.close(resolve)));
-
-async function project(journey: object = JOURNEY, options: { playwright?: boolean } = {}) {
-  page = PAGE;
-  const h = await harness(new FakeStepHook());
-  await writeFile(join(h.cwd, 'index.html'), PAGE);
-  if (options.playwright !== false) {
-    await mkdir(join(h.cwd, 'node_modules/@playwright'), { recursive: true });
-    await symlink(
-      join(import.meta.dirname, '../node_modules/@playwright/test'),
-      join(h.cwd, 'node_modules/@playwright/test'),
-      'junction',
-    );
-  }
-  h.type(JSON.stringify(journey));
-  expect((await h.run('drafts', 'save', '-')).code).toBe(0);
-  const attempt = async (...argv: string[]) => {
-    const { code, out } = await h.run('try', ...argv, '--json');
-    return { code, data: JSON.parse(out) };
-  };
-  return { h, attempt };
-}
+import { app, JOURNEY, PAGE, project } from './app';
 
 describe('stephook try', () => {
   it('runs a draft on the page with no account, and stops at the confirmation', async () => {
     const { h, attempt } = await project();
-    const { code, data } = await attempt('--url', origin);
+    const { code, data } = await attempt('--url', app.origin);
     expect(data).toEqual({
       ok: true,
       journey: 'book-visit',
@@ -84,7 +16,7 @@ describe('stephook try', () => {
       stoppedAt: 'send',
       done: ['day'],
       values: { day: 'Monday' },
-      link: `${origin}/visit#sh.journey=book-visit&sh.day=Monday`,
+      link: `${app.origin}/visit#sh.journey=book-visit&sh.day=Monday`,
       next: expect.stringContaining('It stopped at the confirmation "send"'),
     });
     expect(code).toBe(0);
@@ -97,7 +29,7 @@ describe('stephook try', () => {
 
   it('goes on to the goal when it is told to confirm', async () => {
     const { attempt } = await project();
-    const { data } = await attempt('--url', origin, '--confirm', 'accept');
+    const { data } = await attempt('--url', app.origin, '--confirm', 'accept');
     expect(data).toMatchObject({ ok: true, path: 'completed', goal: 'met' });
     expect(data.done).toEqual(['day', 'send', 'booked']);
   });
@@ -108,7 +40,7 @@ describe('stephook try', () => {
       steps: [...JOURNEY.steps.slice(0, 2), { waitFor: 'booked', timeout: 500 }],
     });
     const { code, data } = await attempt(
-      ...['--url', origin, '--confirm', 'accept', '--value', 'day=never'],
+      ...['--url', app.origin, '--confirm', 'accept', '--value', 'day=never'],
     );
     expect(code).toBe(1);
     expect(data).toMatchObject({ ok: false, stoppedAt: 'booked', pageErrors: ['No such day'] });
@@ -118,12 +50,12 @@ describe('stephook try', () => {
   it('says so when the element for the end of the journey always shows', async () => {
     const { attempt } = await project();
     // As an app's message line often is: always there, and with no text yet, so it has no height.
-    page = PAGE.replace('<p hidden', '<p').replace('>Booked</p>', '></p>');
-    const { code, data } = await attempt('--url', origin);
+    app.page = PAGE.replace('<p hidden', '<p').replace('>Booked</p>', '></p>');
+    const { code, data } = await attempt('--url', app.origin);
     expect(code).toBe(0);
     expect(data.warning).toContain('data-stephook="booked" already showed');
-    page = page.replaceAll('data-stephook=', 'data-stephook-key=');
-    expect((await attempt('--url', origin)).data.warning).toContain('already showed');
+    app.page = app.page.replaceAll('data-stephook=', 'data-stephook-key=');
+    expect((await attempt('--url', app.origin)).data.warning).toContain('already showed');
   });
 
   it('gives a step inside a branch its example, and asks for one that has none', async () => {
@@ -155,8 +87,8 @@ describe('stephook try', () => {
     ] as const) {
       const { h, attempt } = await project(size(schema));
       await writeFile(join(h.cwd, 'index.html'), field);
-      page = field;
-      expect((await attempt('--url', origin)).data).toMatchObject(expected);
+      app.page = field;
+      expect((await attempt('--url', app.origin)).data).toMatchObject(expected);
     }
   });
 
@@ -165,28 +97,121 @@ describe('stephook try', () => {
     const sdk = join(h.cwd, 'node_modules/@stephook/sdk');
     await mkdir(sdk, { recursive: true });
     await writeFile(join(sdk, 'package.json'), '{"version":"0.8.0"}');
-    const { data } = await attempt('--url', origin);
+    const { data } = await attempt('--url', app.origin);
     expect(data.error.code).toBe('sdk_too_old');
     expect(data.error.message).toContain('@stephook/sdk@latest');
     // The old names are what it reads.
-    page = PAGE.replaceAll('data-stephook=', 'data-stephook-key=');
-    await writeFile(join(h.cwd, 'index.html'), page);
-    expect((await attempt('--url', origin)).data.ok).toBe(true);
+    app.page = PAGE.replaceAll('data-stephook=', 'data-stephook-key=');
+    await writeFile(join(h.cwd, 'index.html'), app.page);
+    expect((await attempt('--url', app.origin)).data.ok).toBe(true);
   });
+
+  it('says what was on the page when a step finds no element to use', async () => {
+    const short = (step: object) => ({
+      ...JOURNEY,
+      steps: [JOURNEY.steps[0], { ...step, timeout: 300 }, ...JOURNEY.steps.slice(1)],
+    });
+    const { h, attempt } = await project(short({ click: 'pick' }));
+    const at = async (button: string) => {
+      // The source has the key, so only the page itself can say what is wrong.
+      await writeFile(join(h.cwd, 'index.html'), `${PAGE}<i data-stephook="pick"></i>`);
+      app.page = PAGE.replace('<button', `${button}<button`);
+      const { code, data } = await attempt('--url', `${app.origin}/visit?email=ada@example.com`);
+      expect(code).toBe(1);
+      expect(data).toMatchObject({
+        ok: false,
+        stoppedAt: 'pick',
+        page: { address: `${app.origin}/visit` },
+      });
+      // Never what a field holds, nor what is in the address.
+      expect(JSON.stringify(data.page)).not.toMatch(/Monday|ada@/);
+      return data;
+    };
+    const missing = await at('<button type="button" data-stephook="picks">Pick</button>');
+    expect(missing.next).toContain(
+      `data-stephook="pick" was not on ${app.origin}/visit then. "picks" was`,
+    );
+    expect(missing.page.markers.map(({ key }: { key: string }) => key)).toEqual([
+      'visit-form',
+      'day',
+      'picks',
+      'send',
+      'booked',
+    ]);
+    expect(
+      (await at('<button type="button" hidden data-stephook="pick">Pick</button>')).next,
+    ).toContain('was on the page then, but hidden');
+    expect(
+      (await at('<button type="button" disabled data-stephook="pick">Pick</button>')).next,
+    ).toContain('was on the page then, but disabled');
+    const shown = await h.run('try');
+    expect(shown.out).toContain(`On ${app.origin}/visit then`);
+    expect(shown.out).toMatch(/pick +<button type="button"> +disabled/);
+  }, 20_000);
+
+  it('runs every journey with --all, and says how each one went', async () => {
+    const { h, attempt } = await project();
+    for (const other of [
+      {
+        id: 'needs-a-value',
+        steps: [{ fill: 'day', schema: { type: 'string' } }, { confirm: 'send' }],
+      },
+      { id: 'one-booking', start: '/bookings/*' },
+      { id: 'stuck', steps: [{ click: 'booked', timeout: 300 }, { confirm: 'send' }] },
+    ]) {
+      h.type(
+        JSON.stringify({
+          ...JOURNEY,
+          tool: { ...JOURNEY.tool, name: other.id.replaceAll('-', '_') },
+          ...other,
+        }),
+      );
+      expect((await h.run('drafts', 'save', '-')).code).toBe(0);
+    }
+    const { code, data } = await attempt('--all', '--url', app.origin);
+    expect(code).toBe(1);
+    expect(data).toMatchObject({
+      ok: false,
+      journeys: [
+        { journey: 'book-visit', ok: true, path: 'waiting_for_confirmation' },
+        { journey: 'needs-a-value', ok: false, error: { code: 'values_needed' } },
+        { journey: 'one-booking', ok: false, skipped: true, error: { code: 'url_needed' } },
+        {
+          journey: 'stuck',
+          ok: false,
+          stoppedAt: 'booked',
+          page: { address: `${app.origin}/visit` },
+        },
+      ],
+      next: expect.stringContaining('1 of 4 journeys worked.'),
+    });
+    expect((await h.run('try', '--all')).out).toContain('1 of 4 journeys worked.');
+
+    // One that only needs an address fails nothing.
+    for (const id of ['needs-a-value', 'stuck']) await h.run('drafts', 'remove', id);
+    expect((await attempt('--all', '--confirm', 'accept')).data).toMatchObject({
+      ok: true,
+      journeys: [{ path: 'completed', goal: 'met' }, { skipped: true }],
+    });
+    expect((await attempt('--all', '--value', 'day=Friday')).code).toBe(2);
+    expect((await attempt('--all', '--url', `${app.origin}/visit`)).code).toBe(2);
+  }, 20_000);
 
   it('looks for the markers in the source before it opens a browser', async () => {
     const { h, attempt } = await project();
     await writeFile(join(h.cwd, 'index.html'), PAGE.replace('"booked"', '"done"'));
-    const { data } = await attempt('--url', origin);
+    const { data } = await attempt('--url', app.origin);
     expect(data.error).toMatchObject({ code: 'markers_missing' });
     expect(data.error.message).toContain('data-stephook="booked"');
   });
 
   it('says when the page has no SDK, or can not be opened', async () => {
     const { attempt } = await project();
-    page = PAGE.replace('<script src="/sdk.js"></script>', '');
-    expect((await attempt('--url', origin)).data.error.code).toBe('sdk_missing');
-    expect((await attempt('--url', `${origin}/nothing`)).data.error.code).toBe('page_unreachable');
+    app.page = PAGE.replace('<script src="/sdk.js"></script>', '');
+    expect((await attempt('--url', app.origin)).data.error.code).toBe('sdk_missing');
+    expect((await attempt('--url', `${app.origin}/nothing`)).data.error.code).toBe(
+      'page_unreachable',
+    );
     expect((await attempt('--url', 'http://localhost:1')).data.error.code).toBe('page_unreachable');
   }, 20_000);
 
@@ -196,7 +221,7 @@ describe('stephook try', () => {
     expect((await attempt('--url', 'https://shop.example')).data.error.code).toBe('not_local');
     // A machine that sets NODE_PATH may have a Playwright for every project.
     if (!process.env.NODE_PATH) {
-      expect((await attempt('--url', origin)).data.error.code).toBe('playwright_missing');
+      expect((await attempt('--url', app.origin)).data.error.code).toBe('playwright_missing');
     }
     expect((await attempt('other')).data.error.code).toBe('no_journey');
     expect((await attempt('--confirm', 'maybe')).code).toBe(2);

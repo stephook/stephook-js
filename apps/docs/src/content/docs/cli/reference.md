@@ -28,6 +28,7 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 | [`link`](#link)           | Link a site, and upload the drafts kept on this machine.               |
 | [`sites`](#sites)         | List your sites, or add one.                                           |
 | [`drafts`](#drafts)       | List, read, save and remove draft journeys and catalogs.               |
+| [`look`](#look)           | See what is marked on your running page, and what can start there.     |
 | [`try`](#try)             | Run a journey on your own page, in a browser.                          |
 | [`pull`](#pull)           | Copy the linked site's published journeys to this machine.             |
 | [`register`](#register)   | Report the repository's marker keys to the linked site.                |
@@ -131,18 +132,37 @@ stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--kind journe
 | ------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------- |
 | stephook.config.ts, the project's folder in your home folder and the files git tracks | the project's folder in your home folder | StepHook, once a site is linked |
 
-## `try`
+## `look`
 
-Opens your page on localhost in a browser with no window, runs one journey on it the way an agent would, and says which steps worked and what stopped it. It stops at the first confirmation, because that is for the visitor. It uses the Playwright in your project, and needs no `stephook dev`.
+Opens a page of your app on localhost in a browser with no window, and lists every `data-stephook` on it: the element, whether a visitor could use it now, which kinds of step fit it and what it offers to choose from. It also says which of your journeys can start there, and which of their steps have nothing to use yet. It presses nothing, and never prints what a field holds. It uses the Playwright in your project, and works before the SDK is on the page.
 
 ```sh
-stephook try [journey] [--url <address>] [--value <name=value>] [--confirm accept|decline] [--json]
+stephook look [address] [--json]
+```
+
+- `address`: The page, such as `http://localhost:3000/visit`. Once the address of your app is remembered, a path such as `/visit` is enough. The default is `/`.
+
+| Flag     | Takes    | What it does                                                                                                              |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--json` | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
+
+| Reads                                                           | Writes                                                               | Network                                   |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| stephook.config.ts and the project's folder in your home folder | The address of your app, in the project's folder in your home folder | Your page on localhost, and what it loads |
+
+## `try`
+
+Opens your page on localhost in a browser with no window, runs one journey on it the way an agent would, and says which steps worked and what stopped it. When a step failed, it also lists what was marked on the page at that moment. It stops at the first confirmation, because that is for the visitor. It uses the Playwright in your project, and needs no `stephook dev`.
+
+```sh
+stephook try [journey] [--all] [--url <address>] [--value <name=value>] [--confirm accept|decline] [--json]
 ```
 
 - `journey`: The id of the journey. Not needed when there is only one.
 
 | Flag        | Takes               | What it does                                                                                                                                                         |
 | ----------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--all`     | No value            | Run every journey, with the examples in their schemas. They run side by side, or one at a time with `--confirm accept`.                                              |
 | `--url`     | `<address>`         | Where your app runs, such as `http://localhost:3000`. It is remembered for the next time. With a path, that page is opened instead of the one the journey starts on. |
 | `--value`   | `<name=value>`      | A value for one of the arguments. Repeat it for more. The others take an example from their schema.                                                                  |
 | `--confirm` | `<accept\|decline>` | Press the page’s own control at each confirmation, to say yes or no. This does what a visitor’s press does, so use test data.                                        |

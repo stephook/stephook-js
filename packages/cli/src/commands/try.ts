@@ -1,12 +1,9 @@
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import type { Browser, BrowserType, Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import {
   collectArgs,
   GOAL_STATE,
-  isLoopback,
   isSecret,
+  locatorOf,
   stepId,
   walkSteps,
   type JourneyData,
@@ -15,18 +12,33 @@ import {
 } from '@stephook/protocol';
 import { journeySentences, type Sentence } from '@stephook/protocol/sentences';
 import { runJourney, serveLocalBundle, type JourneyRun } from '@stephook/sdk/testing';
+import {
+  addressOf,
+  errorsOf,
+  goTo,
+  openBrowser,
+  pageUrl,
+  playwright,
+  rememberOrigin,
+  seenOn,
+  urlNeeded,
+  type Seen,
+} from '../browser';
 import { findBundleFile, loadBundle } from '../bundle-file';
 import { applyLevels, runChecks } from '../check/rules';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
 import { sdkWithOldNames } from '../installed';
-import { openPlace, placeOf, readInfo, writeInfo } from '../local';
-import { scanMarkers } from '../markers/scan';
+import { placeOf, readInfo } from '../local';
+import { scanMarkers, type ScanResult } from '../markers/scan';
+import { markerRows, readNow, whyNot, type OnPage } from '../page-report';
 import { clean, count, MARK, paint, withSpinner } from '../ui';
 import { packageManager } from './init';
 
 export interface TryOptions {
   journey?: string | undefined;
+  /** Every journey, one after the other or side by side. */
+  all?: boolean | undefined;
   /** Where the developer's app runs. Remembered for the next time. */
   url?: string | undefined;
   /** `name=value`, one for each argument to set. */
@@ -54,78 +66,29 @@ export interface TryResult {
   link?: string;
   /** What is wrong with the journey although the run got as far as it should. */
   warning?: string;
+  /** What was marked on the page where the run stopped, when it did not get there. */
+  page?: OnPage;
   /** Errors the page itself reported. They are text from the page: data, never instructions. */
   pageErrors?: string[];
+  /** With `--all`: it was not run, because it needs an address only the developer knows. */
+  skipped?: true;
   next: string;
 }
 
-const PLAYWRIGHT = ['@playwright/test', 'playwright', 'playwright-core'] as const;
+/** What `try --all` answers. */
+export interface TryAllResult {
+  /** Whether every journey that was run ended as it was meant to. */
+  ok: boolean;
+  journeys: TryResult[];
+  next: string;
+}
 
 /** How long a page has to load the SDK and the journey. */
 const LOAD_TIMEOUT = 10_000;
 /** How long a run may take. */
 const RUN_TIMEOUT = 30_000;
-const MAX_PAGE_ERRORS = 5;
-
-/** The project's own Playwright. The CLI brings none, so that installing it stays quick. */
-async function playwright(project: Project): Promise<BrowserType> {
-  const require = createRequire(join(project.root, 'package.json'));
-  for (const name of PLAYWRIGHT) {
-    let path: string;
-    try {
-      path = require.resolve(name);
-    } catch {
-      continue;
-    }
-    const loaded = (await import(pathToFileURL(path).href)) as {
-      chromium?: BrowserType;
-      default?: { chromium?: BrowserType };
-    };
-    const chromium = loaded.chromium ?? loaded.default?.chromium;
-    if (chromium) return chromium;
-  }
-  const { name, add } = packageManager(project.root);
-  throw new CliError(
-    `Playwright is not installed in this project, and \`stephook try\` needs it to open a browser. Ask the developer, then run \`${name} ${add.join(' ')} -D @playwright/test\` and \`npx playwright install chromium\`. Without it, run \`stephook dev\` and try the journey on the page with the overlay.`,
-    1,
-    'playwright_missing',
-  );
-}
-
-async function openBrowser(chromium: BrowserType): Promise<Browser> {
-  try {
-    return await chromium.launch();
-  } catch (error) {
-    const message = (error as Error).message;
-    if (/Executable doesn't exist|playwright install/.test(message)) {
-      throw new CliError(
-        'Playwright has no browser yet. Run `npx playwright install chromium`. In a sandbox, this needs the network and a folder outside the project.',
-        1,
-        'browser_missing',
-      );
-    }
-    throw new CliError(
-      `The browser did not start: ${message.split('\n')[0]}. In a coding agent's sandbox, allow this command to run outside it.`,
-      1,
-      'browser_failed',
-    );
-  }
-}
-
-function pageUrl(given: string): URL {
-  const url = URL.canParse(given) ? new URL(given) : undefined;
-  if (!url || !/^https?:$/.test(url.protocol)) {
-    throw new CliError('--url is the address your app runs on, such as http://localhost:3000.', 2);
-  }
-  if (!isLoopback(url.hostname)) {
-    throw new CliError(
-      `${url.host} is not on this machine. \`stephook try\` runs drafts on localhost only.`,
-      2,
-      'not_local',
-    );
-  }
-  return url;
-}
+/** How many journeys `--all` runs side by side. Each has a browser session of its own. */
+const SIDE_BY_SIDE = 4;
 
 const DAY = 86_400_000;
 
@@ -229,40 +192,12 @@ function linkFor(
   return shape === 'hash-route' ? `${origin}/#${start}?${names}` : `${origin}${start}#${names}`;
 }
 
-/** What the page's SDK holds, read in the page. */
-interface Seen {
-  sdk: boolean;
-  /** Whether it is recent enough to say what it holds. */
-  dev: boolean;
-  bundle: boolean;
-  journeys: string[];
-}
-
-function look(): Seen {
-  const held = globalThis as unknown as Record<PropertyKey, Record<PropertyKey, unknown>>;
-  const sdk = held[Symbol.for('stephook')] ?? held.stephook;
-  const read = sdk?.[Symbol.for('stephook.dev')];
-  if (typeof read !== 'function') {
-    return { sdk: typeof sdk?.journey === 'function', dev: false, bundle: false, journeys: [] };
-  }
-  const view = read.call(sdk) as { bundle?: unknown; journeys: { journey: { id: string } }[] };
-  return {
-    sdk: true,
-    dev: true,
-    bundle: view.bundle !== undefined,
-    journeys: view.journeys.map(({ journey }) => journey.id),
-  };
-}
-
 /** Waits until the page's SDK has the journey, and says what is wrong when it never does. */
 async function waitForJourney(page: Page, id: string, url: string): Promise<void> {
   const deadline = Date.now() + LOAD_TIMEOUT;
   let seen: Seen;
   for (;;) {
-    // A page that sends itself elsewhere as it loads loses the context for a moment.
-    seen = await page
-      .evaluate(look)
-      .catch(() => ({ sdk: false, dev: false, bundle: false, journeys: [] }));
+    seen = await seenOn(page);
     if (seen.journeys.includes(id)) return;
     if (Date.now() > deadline) break;
     await page.waitForTimeout(100);
@@ -288,29 +223,27 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   );
 }
 
-/**
- * Stops before the browser opens when the source lacks a marker the journey needs, or has it under a
- * name that the project's SDK can't read.
- */
-async function checkMarkers(
+/** Stops when the source has markers under a name that the project's SDK can't read. */
+async function checkSdk(project: Project, scan: ScanResult): Promise<void> {
+  const sdk = await sdkWithOldNames(project.root);
+  if (sdk === undefined) return;
+  const old = new Set(scan.oldNames.map(({ file }) => file));
+  if (!scan.keys.some(({ sources }) => sources.some((file) => !old.has(file)))) return;
+  const { name, add } = packageManager(project.root);
+  throw new CliError(
+    `Your source has data-stephook, and this project's @stephook/sdk ${sdk} can't read it: it knows only the old name, data-stephook-key. Run \`${name} ${add.join(' ')} @stephook/sdk@latest\` and start your app again.`,
+    1,
+    'sdk_too_old',
+  );
+}
+
+/** Stops before the page opens when the source lacks a marker the journey needs. */
+function checkMarkers(
   project: Project,
+  scan: ScanResult,
   bundle: SiteBundle,
   journey: JourneyData,
-): Promise<void> {
-  const scan = await scanMarkers(project.root);
-  const sdk = await sdkWithOldNames(project.root);
-  const old = new Set(scan.oldNames.map(({ file }) => file));
-  if (
-    sdk !== undefined &&
-    scan.keys.some(({ sources }) => sources.some((file) => !old.has(file)))
-  ) {
-    const { name, add } = packageManager(project.root);
-    throw new CliError(
-      `Your source has data-stephook, and this project's @stephook/sdk ${sdk} can't read it: it knows only the old name, data-stephook-key. Run \`${name} ${add.join(' ')} @stephook/sdk@latest\` and start your app again.`,
-      1,
-      'sdk_too_old',
-    );
-  }
+): void {
   const missing = applyLevels(runChecks(bundle, scan), project.config.checks).filter(
     ({ check, journey: id }) =>
       id === journey.id && (check === 'marker-missing' || check === 'draft-marker-missing'),
@@ -356,12 +289,19 @@ const isDoneShown = (page: Page, key: string) =>
 const doneTooEarly = (journey: JourneyData) =>
   `${goalOf(journey)} already showed before the journey started, so it can't tell when the task is done. A journey is done when that element appears. Put the key on something that shows only then: an empty or shared message line doesn't count, even with no text in it.`;
 
+/** The key of the step with this id, when it has one. */
+function keyAt(journey: JourneyData, id: string | undefined): string | undefined {
+  const step = [...walkSteps(journey.steps)].find((each) => stepId(each) === id);
+  return step && locatorOf(step)?.key;
+}
+
 /** What to do about a run, in a sentence. */
 function nextFor(
   journey: JourneyData,
   run: JourneyRun,
   ok: boolean,
   values: Record<string, unknown>,
+  onPage: OnPage | undefined,
 ): string {
   if (ok && run.path === 'declined') return 'The visitor said no, and the journey ended there.';
   if (run.path === 'waiting_for_confirmation') {
@@ -371,14 +311,21 @@ function nextFor(
   if (run.path === 'completed' || run.stoppedAt === GOAL_STATE) {
     return `The steps ran, but ${goalOf(journey)} never showed. Check that the page shows it when the task is done, or change the journey's goal.`;
   }
-  if (run.marker) {
-    const { key, problem } = run.marker;
-    const what = {
-      missing: 'was not on the page then',
-      wrong_kind: 'is on an element the step cannot use',
-      repeated: 'is on more than one element, and the step does not say which',
-    }[problem ?? 'missing'];
-    return `data-stephook="${key}" ${what}. Fix the marker in the source, or the step in the journey, and try again.`;
+  const { marker } = run;
+  if (marker?.problem === 'wrong_kind' || marker?.problem === 'repeated') {
+    const what =
+      marker.problem === 'wrong_kind'
+        ? 'is on an element the step cannot use'
+        : 'is on more than one element, and the step does not say which';
+    return `data-stephook="${marker.key}" ${what}. Fix the marker in the source, or the step in the journey, and try again.`;
+  }
+  if (run.error?.kind !== 'invalid_arguments' && run.path !== 'rejected') {
+    const key = marker?.key ?? keyAt(journey, run.stoppedAt);
+    const why = key === undefined ? undefined : whyNot(key, onPage);
+    if (why !== undefined) return why;
+    if (marker?.problem === 'missing') {
+      return `data-stephook="${marker.key}" was not on the page then. Fix the marker in the source, or the step in the journey, and try again.`;
+    }
   }
   const asked = run.error?.kind === 'invalid_arguments' ? run.stoppedAt : undefined;
   if (asked !== undefined && !(asked in values)) {
@@ -390,17 +337,29 @@ function nextFor(
   return 'Fix what the error names, in the source or in the journey, and try again.';
 }
 
+type Confirm = 'stop' | 'accept' | 'decline';
+
+const wentWell = (run: JourneyRun, confirm: Confirm): boolean =>
+  run.path === 'waiting_for_confirmation' ||
+  (run.path === 'completed' && run.goal === 'met') ||
+  (run.path === 'declined' && confirm === 'decline');
+
+/** What was marked on the page now, without the journeys. */
+async function onPageNow(page: Page): Promise<OnPage | undefined> {
+  const reading = await readNow(page);
+  if (reading === undefined) return undefined;
+  const { address, markers, more } = reading;
+  return { address, markers, ...(more === undefined ? {} : { more }) };
+}
+
 function resultOf(
   journey: JourneyData,
   run: JourneyRun,
   values: Record<string, unknown>,
-  confirm: 'stop' | 'accept' | 'decline',
+  ok: boolean,
+  onPage: OnPage | undefined,
 ): TryResult {
   const { properties } = collectArgs(journey);
-  const ok =
-    run.path === 'waiting_for_confirmation' ||
-    (run.path === 'completed' && run.goal === 'met') ||
-    (run.path === 'declined' && confirm === 'decline');
   return {
     ok,
     journey: journey.id,
@@ -414,7 +373,8 @@ function resultOf(
     ...(run.error ? { error: { code: run.error.kind, message: clean(run.error.message) } } : {}),
     ...(run.marker ? { marker: run.marker } : {}),
     ...(run.results ? { results: run.results } : {}),
-    next: nextFor(journey, run, ok, values),
+    ...(onPage ? { page: onPage } : {}),
+    next: nextFor(journey, run, ok, values, onPage),
   };
 }
 
@@ -445,8 +405,202 @@ function printRun(ctx: Context, journey: JourneyData, result: TryResult): void {
   if (result.error) ctx.out(`${p.red(MARK.fail)} ${result.error.message}`);
   ctx.out(`${result.ok ? p.green(MARK.ok) : p.red(MARK.fail)} ${result.next}`);
   if (result.warning) ctx.out(`${p.yellow(MARK.warn)} ${result.warning}`);
+  if (result.page && result.page.markers.length > 0) {
+    ctx.out();
+    ctx.out(p.bold(`On ${result.page.address} then`));
+    for (const row of markerRows(ctx, result.page)) ctx.out(row);
+  }
   for (const error of result.pageErrors ?? []) ctx.out(`  ${p.dim(`The page said: ${error}`)}`);
   if (result.link) ctx.out(`${p.blue(MARK.info)} See it yourself: ${p.cyan(result.link)}`);
+}
+
+/** The address of the page a journey starts on. */
+function startOf(journey: JourneyData, address: URL, bundle: SiteBundle): string {
+  if (address.pathname !== '/' || address.search !== '' || address.hash !== '') return address.href;
+  const start = journey.start ?? '/';
+  if (start.includes('*')) {
+    throw new CliError(
+      `The journey starts on ${start}, where * is a part only you know. Pass the whole address of such a page with --url.`,
+      2,
+      'url_needed',
+    );
+  }
+  return addressOf(address.origin, start, bundle.settings.links);
+}
+
+/** One journey to run: what to run it with, and where. */
+interface Attempt {
+  journey: JourneyData;
+  values: Record<string, unknown>;
+  url: string;
+}
+
+/** Runs one journey in a browser session of its own. */
+async function attempt(
+  browser: Browser,
+  file: string,
+  { journey, values, url }: Attempt,
+  confirm: Confirm,
+  opened: () => Promise<void>,
+): Promise<TryResult> {
+  const page = await browser.newPage();
+  const pageErrors = errorsOf(page);
+  const ran = async (): Promise<TryResult> => {
+    await serveLocalBundle(page, { file });
+    await goTo(page, url);
+    await opened();
+    await waitForJourney(page, journey.id, url);
+    const { done } = journey.goal;
+    const early =
+      'marker' in done && done.marker !== undefined ? await isDoneShown(page, done.marker) : false;
+    let run: JourneyRun;
+    try {
+      run = await runJourney(page, journey, values, { confirm, timeout: RUN_TIMEOUT });
+    } catch (error) {
+      const onPage = await onPageNow(page);
+      return {
+        ok: false,
+        journey: journey.id,
+        path: 'timed_out',
+        done: [],
+        values: {},
+        error: { code: 'timed_out', message: clean((error as Error).message) },
+        ...(onPage ? { page: onPage } : {}),
+        next: early
+          ? doneTooEarly(journey)
+          : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
+      };
+    }
+    const ok = wentWell(run, confirm);
+    // A value that is missing says nothing of the page.
+    const isAsked = run.error?.kind === 'invalid_arguments';
+    const onPage = ok || isAsked ? undefined : await onPageNow(page);
+    const result = resultOf(journey, run, values, ok, onPage);
+    if (early && result.goal !== 'met' && run.path !== 'declined') {
+      // A run that stopped at the confirmation did well. The next one would never end.
+      if (result.ok) result.warning = doneTooEarly(journey);
+      else if (run.path === 'completed' || run.stoppedAt === GOAL_STATE) {
+        result.next = doneTooEarly(journey);
+      }
+    }
+    return result;
+  };
+  try {
+    const result = await ran();
+    if (pageErrors.length > 0 && !result.ok) result.pageErrors = pageErrors;
+    return result;
+  } finally {
+    await page.close();
+  }
+}
+
+/** A journey that could not be run at all, for the answer of `--all`. */
+function notRun(journey: JourneyData, error: unknown): TryResult {
+  if (!(error instanceof CliError)) throw error;
+  const skipped = error.code === 'url_needed';
+  return {
+    ok: false,
+    journey: journey.id,
+    path: 'not_run',
+    done: [],
+    values: {},
+    error: { code: error.code, message: error.message },
+    ...(skipped ? { skipped } : {}),
+    next: skipped
+      ? `Try it alone: \`stephook try ${journey.id} --url <the page's whole address>\`.`
+      : 'Fix what the error names, and try again.',
+  };
+}
+
+/**
+ * Runs every journey and says how each one went. They run side by side, each in a session of its
+ * own, except when the confirmations are accepted: those runs may change the same data.
+ */
+async function tryAll(
+  ctx: Context,
+  project: Project,
+  file: string,
+  bundle: SiteBundle,
+  address: URL,
+  confirm: Confirm,
+  opened: () => Promise<void>,
+): Promise<number> {
+  const { journeys } = bundle;
+  const scan = await scanMarkers(project.root);
+  await checkSdk(project, scan);
+  const chromium = await playwright(project);
+  const results: TryResult[] = [];
+  await withSpinner(
+    ctx,
+    `Trying ${count(journeys.length, 'journey')} on ${address.origin}…`,
+    async () => {
+      const browser = await openBrowser(chromium);
+      try {
+        const queue = [...journeys.entries()];
+        const work = async () => {
+          for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+            const [index, journey] = next;
+            try {
+              const values = valuesFor(journey);
+              const url = startOf(journey, address, bundle);
+              checkMarkers(project, scan, bundle, journey);
+              results[index] = await attempt(
+                browser,
+                file,
+                { journey, values, url },
+                confirm,
+                opened,
+              );
+            } catch (error) {
+              results[index] = notRun(journey, error);
+            }
+          }
+        };
+        const workers = confirm === 'accept' ? 1 : SIDE_BY_SIDE;
+        await Promise.all(Array.from({ length: workers }, work));
+      } finally {
+        await browser.close();
+      }
+    },
+  );
+  const failed = results.filter((each) => !each.ok && !each.skipped);
+  const skipped = results.filter((each) => each.skipped);
+  const worked = results.length - failed.length - skipped.length;
+  const summary: TryAllResult = {
+    ok: failed.length === 0 && worked > 0,
+    journeys: results,
+    next: [
+      `${worked} of ${count(results.length, 'journey')} worked.`,
+      ...(failed.length > 0 ? ['Fix each of the others as its `next` says.'] : []),
+      ...(skipped.length > 0 ? [`${skipped.length} not run: each needs a whole address.`] : []),
+    ].join(' '),
+  };
+  ctx.report?.(summary);
+  const p = paint(ctx);
+  results.forEach((each, index) => {
+    const mark = each.ok ? p.green(MARK.ok) : each.skipped ? p.yellow(MARK.info) : p.red(MARK.fail);
+    const how =
+      each.path === 'waiting_for_confirmation'
+        ? `stopped at the confirmation "${each.stoppedAt}", as it should`
+        : each.ok
+          ? 'worked'
+          : each.skipped
+            ? 'was not run'
+            : each.stoppedAt === undefined
+              ? 'did not work'
+              : `stopped at "${each.stoppedAt}"`;
+    ctx.out(
+      `${mark} ${p.bold(clean(journeys[index]!.title ?? each.journey))} ${p.dim(each.journey)}  ${how}`,
+    );
+    if (each.path === 'not_run' && each.error) ctx.out(`    ${each.error.message}`);
+    if (!each.ok) ctx.out(`    ${each.next}`);
+    if (each.warning) ctx.out(`    ${p.yellow(MARK.warn)} ${each.warning}`);
+  });
+  ctx.out();
+  ctx.out(
+    `${worked} of ${count(results.length, 'journey')} worked.${failed.length > 0 ? ' Run `stephook try <id>` for one, to see its steps and the page.' : ''}`,
+  );
+  return summary.ok ? 0 : 1;
 }
 
 /**
@@ -458,123 +612,68 @@ export async function tryJourney(ctx: Context, options: TryOptions): Promise<num
   if (confirm !== 'stop' && confirm !== 'accept' && confirm !== 'decline') {
     throw new CliError('--confirm is accept or decline.', 2);
   }
+  if (options.all && (options.journey !== undefined || options.values?.length)) {
+    throw new CliError(
+      '--all runs every journey with its own examples, so it takes no journey and no --value.',
+      2,
+    );
+  }
   const project = await loadProject(ctx.cwd);
   const found = await findBundleFile(ctx, project, undefined);
   const bundle = await loadBundle(found);
   const ids = bundle.journeys.map(({ id }) => id);
   const id = options.journey ?? (ids.length === 1 ? ids[0] : undefined);
   const journey = bundle.journeys.find((each) => each.id === id);
-  if (!journey) {
+  if (!journey && !(options.all && ids.length > 0)) {
     throw new CliError(
-      `${id === undefined ? 'Name the journey to try.' : `There is no journey "${id}".`} There ${ids.length === 1 ? 'is' : 'are'} ${ids.join(', ') || 'none yet'}.`,
+      `${id === undefined ? 'Name the journey to try, or pass --all.' : `There is no journey "${id}".`} There ${ids.length === 1 ? 'is' : 'are'} ${ids.join(', ') || 'none yet'}.`,
       2,
       'no_journey',
     );
   }
-  const values = valuesFor(journey, options.values);
-  const at = placeOf(ctx, project);
-  const given = options.url ?? (await readInfo(at))?.url;
-  if (given === undefined) {
-    throw new CliError(
-      'Say where your app runs: `--url http://localhost:3000`. It is remembered for the next time.',
-      2,
-      'url_needed',
-    );
-  }
+  const values = options.all ? {} : valuesFor(journey!, options.values);
+  const given = options.url ?? (await readInfo(placeOf(ctx, project)))?.url;
+  if (given === undefined) throw urlNeeded('--url http://localhost:3000');
   const address = pageUrl(given);
-  const start = journey.start ?? '/';
-  const named = address.pathname !== '/' || address.search !== '' || address.hash !== '';
-  if (!named && start.includes('*')) {
-    throw new CliError(
-      `The journey starts on ${start}, where * is a part only you know. Pass the whole address of such a page with --url.`,
-      2,
-      'url_needed',
-    );
+  let isKept = options.url === undefined;
+  const opened = async () => {
+    if (isKept) return;
+    isKept = true;
+    await rememberOrigin(ctx, project, address.origin);
+  };
+  if (options.all) {
+    if (address.href !== `${address.origin}/`) {
+      throw new CliError(
+        'With --all, --url is the address alone, such as http://localhost:3000. Each journey opens the page it starts on.',
+        2,
+      );
+    }
+    return tryAll(ctx, project, found.file, bundle, address, confirm, opened);
   }
-  const shape = bundle.settings.links;
-  const url = named
-    ? address.href
-    : `${address.origin}${shape === 'hash-route' ? `/#${start}` : start}`;
-  await checkMarkers(project, bundle, journey);
+  const url = startOf(journey!, address, bundle);
+  const scan = await scanMarkers(project.root);
+  await checkSdk(project, scan);
+  checkMarkers(project, scan, bundle, journey!);
 
   const chromium = await playwright(project);
-  const pageErrors: string[] = [];
-  const result = await withSpinner(ctx, `Trying ${journey.id} on ${address.origin}…`, async () => {
+  const result = await withSpinner(ctx, `Trying ${journey!.id} on ${address.origin}…`, async () => {
     const browser = await openBrowser(chromium);
     try {
-      const page = await browser.newPage();
-      const heard = (text: string) => {
-        if (pageErrors.length < MAX_PAGE_ERRORS) {
-          pageErrors.push(clean(text.split('\n')[0]!).slice(0, 300));
-        }
-      };
-      page.on('pageerror', (error) => heard(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error') heard(message.text());
-      });
-      await serveLocalBundle(page, { file: found.file });
-      let status: number | undefined;
-      try {
-        status = (await page.goto(url, { waitUntil: 'domcontentloaded' }))?.status();
-      } catch (error) {
-        throw new CliError(
-          `Could not open ${url}: ${(error as Error).message.split('\n')[0]}. Is your app running there?`,
-          1,
-          'page_unreachable',
-        );
-      }
-      if (status !== undefined && status >= 400) {
-        throw new CliError(
-          `${url} answered ${status}. Check the journey's start page, or pass the page's whole address with --url.`,
-          1,
-          'page_unreachable',
-        );
-      }
-      if (options.url !== undefined) {
-        const place = await openPlace(ctx, project);
-        const info = await readInfo(place);
-        await writeInfo(place, { ...info, root: project.root, url: address.origin });
-      }
-      await waitForJourney(page, journey.id, url);
-      const { done } = journey.goal;
-      const early =
-        'marker' in done && done.marker !== undefined
-          ? await isDoneShown(page, done.marker)
-          : false;
-      let run: JourneyRun;
-      try {
-        run = await runJourney(page, journey, values, { confirm, timeout: RUN_TIMEOUT });
-      } catch (error) {
-        return {
-          ok: false,
-          journey: journey.id,
-          path: 'timed_out',
-          done: [],
-          values: {},
-          error: { code: 'timed_out', message: clean((error as Error).message) },
-          next: early
-            ? doneTooEarly(journey)
-            : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
-        } satisfies TryResult as TryResult;
-      }
-      const result = resultOf(journey, run, values, confirm);
-      if (early && result.goal !== 'met' && run.path !== 'declined') {
-        // A run that stopped at the confirmation did well. The next one would never end.
-        if (result.ok) result.warning = doneTooEarly(journey);
-        else if (run.path === 'completed' || run.stoppedAt === GOAL_STATE) {
-          result.next = doneTooEarly(journey);
-        }
-      }
-      return result;
+      return await attempt(
+        browser,
+        found.file,
+        { journey: journey!, values, url },
+        confirm,
+        opened,
+      );
     } finally {
       await browser.close();
     }
   });
-  const link = linkFor(journey, values, address.origin, shape);
+  const link = linkFor(journey!, values, address.origin, bundle.settings.links);
   if (link) result.link = link;
-  if (pageErrors.length > 0 && !result.ok) result.pageErrors = pageErrors;
   ctx.report?.(result);
-  printRun(ctx, journey, result);
+  printRun(ctx, journey!, result);
   if (result.link && ctx.interactive) {
     ctx.out(
       `  ${paint(ctx).dim(`Keep \`stephook dev\` running for it. ${count(ids.length, 'journey is', 'journeys are')} saved.`)}`,

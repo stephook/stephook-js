@@ -43,23 +43,24 @@ The server works on the folder your agent starts it in, so start your agent in y
 
 ## Tools
 
-| Tool          | What it does                                                                                       | Command         |
-| ------------- | -------------------------------------------------------------------------------------------------- | --------------- |
-| `context`     | Returns the journey format with an example, the marker rules, your marker keys and your journeys.  | `context`       |
-| `setup_guide` | Returns the steps of [the guided setup](/guides/set-up-with-your-agent/).                          | `guide`         |
-| `save_draft`  | Checks a journey or catalog, then saves it: on your machine, or in StepHook once a site is linked. | `drafts save -` |
-| `drafts`      | Lists the drafts.                                                                                  | `drafts`        |
-| `read_draft`  | Returns one draft, and what it does in plain sentences.                                            | `drafts show`   |
-| `check`       | Checks the journeys against the markers in your code.                                              | `check`         |
-| `try`         | Runs a journey on your page on localhost, and says which step stopped it.                          | `try`           |
-| `login`       | Starts a sign-in and returns an address and a code; called again, waits for your approval.         | `login`         |
-| `whoami`      | Shows the organization and the credential, never the token.                                        | `whoami`        |
-| `sites`       | Lists your sites, each environment with its site key, and which one is linked.                     | `sites`         |
-| `create_site` | Adds a site and returns its key. Admins only.                                                      | `sites add`     |
-| `link`        | Once you agree, writes a site key to `stephook.config.ts` and uploads your drafts.                 | `link --yes`    |
-| `register`    | Reports the marker keys in your code to your site.                                                 | `register`      |
-| `pull_drafts` | Copies your site's draft to your machine, every journey on.                                        | `pull --drafts` |
-| `llms_txt`    | Returns a line per brief for your `llms.txt`, and how each `llms.txt` in your project differs.     | `brief --llms`  |
+| Tool          | What it does                                                                                         | Command         |
+| ------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
+| `context`     | Returns the journey format with an example, the marker rules, your marker keys and your journeys.    | `context`       |
+| `setup_guide` | Returns the steps of [the guided setup](/guides/set-up-with-your-agent/).                            | `guide`         |
+| `save_draft`  | Checks a journey or catalog, then saves it: on your machine, or in StepHook once a site is linked.   | `drafts save -` |
+| `drafts`      | Lists the drafts.                                                                                    | `drafts`        |
+| `read_draft`  | Returns one draft, and what it does in plain sentences.                                              | `drafts show`   |
+| `check`       | Checks the journeys against the markers in your code.                                                | `check`         |
+| `look`        | Lists what is marked on your running page, and which journeys can start there.                       | `look`          |
+| `try`         | Runs a journey on your page on localhost, and says which step stopped it and what the page had then. | `try`           |
+| `login`       | Starts a sign-in and returns an address and a code; called again, waits for your approval.           | `login`         |
+| `whoami`      | Shows the organization and the credential, never the token.                                          | `whoami`        |
+| `sites`       | Lists your sites, each environment with its site key, and which one is linked.                       | `sites`         |
+| `create_site` | Adds a site and returns its key. Admins only.                                                        | `sites add`     |
+| `link`        | Once you agree, writes a site key to `stephook.config.ts` and uploads your drafts.                   | `link --yes`    |
+| `register`    | Reports the marker keys in your code to your site.                                                   | `register`      |
+| `pull_drafts` | Copies your site's draft to your machine, every journey on.                                          | `pull --drafts` |
+| `llms_txt`    | Returns a line per brief for your `llms.txt`, and how each `llms.txt` in your project differs.       | `brief --llms`  |
 
 There is no tool to publish, roll back, switch a journey off, delete anything in StepHook, make a
 token, or write a brief. Those stay with people in the dashboard. Removing a draft from your machine is
