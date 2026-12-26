@@ -75,6 +75,12 @@ Publishing runs in GitHub Actions through
 Every published version carries a provenance attestation that links it to the commit and
 workflow that built it. npmjs.com shows it as a badge on the package page.
 
+## Before a release: can agents still set it up?
+
+Coding agents set StepHook up for many developers. When a release changes the CLI, the MCP server or
+the setup guide, run [`scripts/agent-setup`](scripts/agent-setup/README.md) on the new build and on
+what npm has now, and compare the two. It uses a model, so a maintainer starts it by hand.
+
 ## Approving a release
 
 The release workflow only stages a new version (`stagedPublishing` in `.changeset/config.json`).

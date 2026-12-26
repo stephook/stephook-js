@@ -1,0 +1,60 @@
+# Can a coding agent set StepHook up alone?
+
+`run.mjs` gives Claude Code or Codex a small app and one sentence, and leaves it alone with StepHook.
+Then it checks what the agent made, and records how it went. Run it before a release, and compare it
+with the release before: that shows whether a change to the CLI, the MCP server or the setup guide
+helped agents.
+
+It uses a model, so it costs money or part of your plan. Nothing in CI starts it.
+
+```sh
+# What npm has now
+node scripts/agent-setup/run.mjs --agent claude --with commands --with mcp --out before
+
+# This checkout, before it is released
+pnpm build
+for package in protocol sdk cli stephook; do
+  pnpm --dir packages/$package pack --pack-destination "$PWD/packed"
+done
+node scripts/agent-setup/run.mjs --agent claude --with commands --with mcp --packages packed --out after
+
+node scripts/agent-setup/report.mjs before/results.jsonl after/results.jsonl
+```
+
+One run says little, because agents don't do the same thing twice. Use `--runs 3` before you call a
+difference real, and compare runs of the same model only. `--help` lists the other options.
+
+`--agent reference` is a script that does the setup without a model. It is free, and shows that the
+app, the commands and the checks still fit together. Run it first.
+
+## What happens in a run
+
+1. The app in `app/` is copied to a new repository. It books a visit to a garage. Which field it asks
+   for depends on the service, and one line shows both the errors and the success: both made agents
+   stumble before.
+2. The agent gets the prompt from our docs. Each time it stops to ask, it gets the same answer, which
+   says yes or no and never helps.
+3. The run ends when the agent has seen a journey reach its end with its own `try`, when it is still
+   not done after 6 answers, or at the limits for time and cost.
+
+A run passed when all of this is true:
+
+- the agent's own `try` reached the end;
+- a journey is saved, and no file of the repository holds one;
+- the page has markers, and looks the same to a visitor, picture by picture;
+- the journey books each of the two services, when we try it.
+
+`results.jsonl` has one line for each run, with the minutes, tokens, cost and answers it took, and
+its wrong turns: each StepHook command or tool that refused, and what it said. Next to it are the
+transcript, the change to the app and the journeys.
+
+## Before you start one
+
+- **Sign the agent in, or set its key.** Signed in with a plan, a run counts towards the plan's
+  limits. Claude Code reports what it would have cost through the API. Codex reports tokens only.
+- **Know what the agent may do.** It works in a temporary folder, with none of your own settings or
+  MCP servers. But Claude Code may run `node` and `npx` there, which can do anything you can. Use
+  `--full-access` only on a machine you throw away. Codex runs in its sandbox without it, which can
+  stop the browser from starting.
+- **Free the ports** 4319 and 5173. Runs go one at a time, because each uses both.
+- **Read a transcript before you share it.** Keys in the environment are taken out. Nothing else is.

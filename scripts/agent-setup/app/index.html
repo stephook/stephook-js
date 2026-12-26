@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Garage</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Garage</h1>
+      <form id="booking" novalidate>
+        <h2>Book a visit</h2>
+        <label for="day">Day</label>
+        <input id="day" type="date" />
+        <label for="service">Service</label>
+        <select id="service">
+          <option value="">Pick a service</option>
+          <option value="tyres">Tyres</option>
+          <option value="full-service">Full service</option>
+        </select>
+        <div id="details"></div>
+        <button id="book">Book</button>
+        <p id="message" role="status"></p>
+      </form>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
