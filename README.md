@@ -80,7 +80,7 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 Ask your coding agent, in your project:
 
 ```text
-Run `npx stephook guide` and follow it.
+Run `npx stephook@latest guide` and follow it.
 ```
 
 It adds the markers with you, writes a journey, and runs it on your own page on `localhost`. The

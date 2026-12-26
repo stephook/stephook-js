@@ -12,7 +12,7 @@ npm i -D @stephook/cli
 The command is `stephook`. To run it without installing, use the short name: `npx stephook init`. The
 [`stephook`](https://www.npmjs.com/package/stephook) package runs this one, at the same version.
 
-To set StepHook up with your coding agent, ask it to run `npx stephook guide` and follow it.
+To set StepHook up with your coding agent, ask it to run `npx stephook@latest guide` and follow it.
 
 **[See how StepHook works, with an example to copy](https://github.com/stephook/stephook-js#readme)**,
 or read about [every command](https://docs.stephook.com/cli/).

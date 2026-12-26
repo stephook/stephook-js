@@ -8,7 +8,7 @@
  * It is written by hand and tested, never generated. A change to what it asks an agent to do gets
  * a new version number, and the snapshot in the tests shows the change in review.
  */
-export const SETUP_GUIDE_VERSION = 2;
+export const SETUP_GUIDE_VERSION = 3;
 
 export const SETUP_GUIDE = `# Set up StepHook in this project
 
@@ -16,7 +16,7 @@ Setup guide, version ${SETUP_GUIDE_VERSION}.
 
 You are setting StepHook up in this repository, together with its developer. StepHook lets a product team publish journeys: tasks an agent can carry out for a visitor on a website, through the page's own fields and buttons. You start without an account: the journeys you write are drafts on this machine, and they run only on the developer's own page on localhost. When the developer likes what they see, they sign up, and you upload the drafts for their product team. Nothing is live at the end. A person on the product team reviews each draft, switches it on and publishes it.
 
-Every step below is a command. If you have the tools of the \`stephook\` MCP server, use the tool in brackets instead: it does the same. Otherwise run the command with \`npx stephook\`, and add \`--json\` to get the answer as JSON. \`npx stephook <command> --help\` explains each one.
+Every step below is a command. If you have the tools of the \`stephook\` MCP server, use the tool in brackets instead: it does the same. Otherwise run the command with \`npx stephook\`, and add \`--json\` to get the answer as JSON. If it says that a command below is unknown, an older version is installed on this machine: run \`npx stephook@latest\` instead, every time. \`npx stephook <command> --help\` explains each one.
 
 ## Rules for the whole session
 
@@ -47,11 +47,13 @@ Read the repository's routes, pages and forms. Propose at most five journeys, an
 - the step where the person must confirm, if it has one;
 - whether it needs public ids from a list on the site, such as products or plans, which would be a catalog.
 
-Prefer tasks a visitor often comes for and can finish on one or two pages. Leave out signing in, changing a password and entering payment details. Leave out any journey there is already. Ask the developer which ones to set up, and set up only those.
+Prefer tasks a visitor often comes for and can finish on one or two pages. Leave out signing in, changing a password and entering payment details. Leave out any journey there is already. Ask the developer which ones to set up, and set up only those. If they already named the task, propose that one, and ask whether you have it right before you change anything.
 
 ## 3. Add markers
 
 For each journey the developer picked, add \`data-stephook-key\` to every element it fills, chooses from, presses, waits for or reads, to the element that shows the task has started, and to the element that shows it is done. Use a key the source already has for the same kind of thing. On the rows of a list, repeat one key and give each row its \`data-stephook-value\`. Write each key out whole: one that is put together while the code runs can't be found.
+
+The element that shows the task is done must appear only then. If the page has none, for example because one line shows both the errors and the success, attributes are not enough. Show the developer the smallest change that would give it one, which looks the same to a visitor, and make it only when they agree.
 
 Then show the developer the change. It must add attributes and nothing else.
 

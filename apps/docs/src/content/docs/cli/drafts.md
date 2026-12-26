@@ -13,7 +13,7 @@ over.
 A coding agent writes a journey well, because it can read your source and
 [`stephook context`](#what-an-agent-reads-first) tells it the rest. You say what a visitor gets
 done, read the result in plain sentences and watch it on your page. To start that way, ask your agent
-to run `npx stephook guide` and follow it, or see
+to run `npx stephook@latest guide` and follow it, or see
 [Set up StepHook with your coding agent](/guides/set-up-with-your-agent/).
 
 ## Save a draft
@@ -55,8 +55,10 @@ and what to do next. Your app has to be running. `stephook dev` doesn't.
 - It stops at the first confirmation, because that is for the visitor. To go on, pass
   `--confirm accept`, or `--confirm decline` to say no. That presses the real control on your page,
   so use it only with test data.
-- Each argument takes the example in the journey. Give your own with `--value day=2027-03-01`, once
+- Each argument takes the example in the journey, on every path of a branch. Give your own with `--value day=2027-03-01`, once
   for each.
+- It warns when the element that says the journey is done shows before the journey starts. A journey is
+  done when that element appears, so it has to be one that shows only then.
 - The address is remembered, so you pass `--url` once.
 
 It uses Playwright, from your project. If you don't have it, run `npm i -D @playwright/test` and

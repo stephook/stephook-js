@@ -39,6 +39,7 @@ export const MARKER_RULES = [
   'Repeat the same key on every row of a list, and give each row a `data-stephook-value`.',
   '`data-stephook-value` is a public id that already shows in your URLs or pages, such as a slug. Never an internal database id, and never personal data such as a name or an email address.',
   'Markers never change what the page shows. Put them on the real elements a person uses.',
+  'The marker that says a journey is done goes on an element that shows only then. One that is always on the page, such as an empty message line, never tells that the task is done.',
   'A journey step names its element by key, and by value for a row. Nothing matches visible text or CSS selectors.',
 ];
 

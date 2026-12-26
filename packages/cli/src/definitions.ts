@@ -361,7 +361,7 @@ export const DEFINITIONS = {
     summary: 'Print the steps for setting StepHook up, for your agent to follow',
     usage: 'stephook guide [--json]',
     description:
-      'Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook guide` and follow it. It needs no account.',
+      'Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook@latest guide` and follow it. It needs no account.',
     options: { json: JSON_FLAG },
     touches: { reads: 'Nothing', writes: 'Nothing', network: 'None' },
   },

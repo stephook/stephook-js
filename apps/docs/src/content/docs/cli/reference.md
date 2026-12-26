@@ -263,7 +263,7 @@ stephook doctor [--url <site>] [--json]
 
 ## `guide`
 
-Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook guide` and follow it. It needs no account.
+Prints the guided setup: what a coding agent does, step by step and with you, from the markers in your source to journeys that run on your page. Ask your agent to run `npx stephook@latest guide` and follow it. It needs no account.
 
 ```sh
 stephook guide [--json]

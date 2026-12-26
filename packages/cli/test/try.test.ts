@@ -115,6 +115,48 @@ describe('stephook try', () => {
     expect(data.next).toContain('booked');
   });
 
+  it('says so when the element for the end of the journey always shows', async () => {
+    const { attempt } = await project();
+    page = PAGE.replace('<p hidden', '<p');
+    const { code, data } = await attempt('--url', origin);
+    expect(code).toBe(0);
+    expect(data.warning).toContain('data-stephook-key="booked" already showed');
+  });
+
+  it('gives a step inside a branch its example, and asks for one that has none', async () => {
+    const size = (schema: object) => ({
+      ...JOURNEY,
+      steps: [
+        JOURNEY.steps[0],
+        {
+          id: 'kind',
+          branch: [
+            { when: { marker: 'visit-form' }, steps: [{ fill: 'size', schema }] },
+            // Never taken: its example must do no harm.
+            { when: { marker: 'far' }, steps: [{ fill: 'far', schema: { type: 'integer' } }] },
+          ],
+        },
+        ...JOURNEY.steps.slice(1),
+      ],
+    });
+    const field = PAGE.replace(
+      '<button',
+      '<input aria-label="Size" data-stephook-key="size" /><input hidden data-stephook-key="far" /><button',
+    );
+    for (const [schema, expected] of [
+      [
+        { type: 'string', examples: ['205/55'] },
+        { ok: true, values: { size: '205/55', far: 1 } },
+      ],
+      [{ type: 'string' }, { ok: false, next: expect.stringContaining('--value size=…') }],
+    ] as const) {
+      const { h, attempt } = await project(size(schema));
+      await writeFile(join(h.cwd, 'index.html'), field);
+      page = field;
+      expect((await attempt('--url', origin)).data).toMatchObject(expected);
+    }
+  });
+
   it('looks for the markers in the source before it opens a browser', async () => {
     const { h, attempt } = await project();
     await writeFile(join(h.cwd, 'index.html'), PAGE.replace('"booked"', '"done"'));
