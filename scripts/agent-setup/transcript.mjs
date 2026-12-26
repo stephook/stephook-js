@@ -108,8 +108,12 @@ const COMMAND_OF = {
 const COMMAND =
   /(?:^|[\s;&|(`'"/])stephook(?:@[\w.^~-]+)?\s+(drafts\s+(?:show|save|remove|clear|list|adopt)|[a-z]+)/g;
 
-/** An answer in which StepHook says no, although the shell hid the exit code, as a pipe does. */
-const isRefusal = (output) => /"(?:ok|saved)":\s*false/.test(output) || /^✖/m.test(output);
+/**
+ * An answer in which StepHook says no, although the shell hid the exit code, as a pipe does. The
+ * help shows what a failure looks like, with `"code"` and no value after it: that is not one.
+ */
+const isRefusal = (output) =>
+  /"(?:ok|saved)":\s*false(?!,\s*"error":\s*\{\s*"code"\s*,)/.test(output) || /^✖/m.test(output);
 
 /** The first thing a refusal says, on one line. */
 export function reasonOf(output) {
@@ -150,6 +154,12 @@ export const hasCompletedTry = (calls) =>
       !failed &&
       (/"path":\s*"completed"/.test(output) || output.includes('It works. Show the developer')),
   );
+
+/** Whether the agent's own shell had no npm: then it could not reach StepHook at all. */
+export const lacksNpm = (calls) =>
+  calls.some(({ output }) =>
+    /np[mx]: (?:command )?not found|command not found: np[mx]/.test(output),
+  ) && !stephookCalls(calls).some(({ failed }) => !failed);
 
 /** The numbers of a run that come from its transcript. */
 export function measure({ calls, tokens, costUsd, model }) {

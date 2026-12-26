@@ -44,6 +44,9 @@ A run passed when all of this is true:
 - the page has markers, and looks the same to a visitor, picture by picture;
 - the journey books each of the two services, when we try it.
 
+A run in which the agent could not start, or found no npm in its shell, says nothing about StepHook.
+It ends as "no result" and is left out.
+
 `results.jsonl` has one line for each run, with the minutes, tokens, cost and answers it took, and
 its wrong turns: each StepHook command or tool that refused, and what it said. Next to it are the
 transcript, the change to the app and the journeys.
@@ -54,7 +57,14 @@ transcript, the change to the app and the journeys.
   limits. Claude Code reports what it would have cost through the API. Codex reports tokens only.
 - **Know what the agent may do.** It works in a temporary folder, with none of your own settings or
   MCP servers. But Claude Code may run `node` and `npx` there, which can do anything you can. Use
-  `--full-access` only on a machine you throw away. Codex runs in its sandbox without it, which can
-  stop the browser from starting.
+  `--full-access` only on a machine you throw away. Codex runs in its sandbox without it.
+- **On macOS, give Codex `--allow-browser`,** if the owner of the machine agrees. Its sandbox stops
+  Chromium there, and a developer would be asked to approve the command. With this option
+  `npx stephook try` and `npx stephook look` are approved before the run, and every other request is
+  refused. Rules of your own in `~/.codex/rules` then count too.
 - **Free the ports** 4319 and 5173. Runs go one at a time, because each uses both.
+- **On a machine that can't download browsers,** such as a cloud one, set `PLAYWRIGHT_BROWSERS_PATH`
+  to a folder with the builds of both Playwrights: this repository's, for the checks, and the newest
+  one, which the agent installs in the app. `CHROMIUM_PATH` is for the checks only: `stephook try`
+  doesn't read it.
 - **Read a transcript before you share it.** Keys in the environment are taken out. Nothing else is.
