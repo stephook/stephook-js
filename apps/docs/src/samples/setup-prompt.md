@@ -1,6 +1,6 @@
 # Set up StepHook in this project
 
-Setup guide, version 3.
+Setup guide, version 4.
 
 You are setting StepHook up in this repository, together with its developer. StepHook lets a product team publish journeys: tasks an agent can carry out for a visitor on a website, through the page's own fields and buttons. You start without an account: the journeys you write are drafts on this machine, and they run only on the developer's own page on localhost. When the developer likes what they see, they sign up, and you upload the drafts for their product team. Nothing is live at the end. A person on the product team reviews each draft, switches it on and publishes it.
 
@@ -47,14 +47,15 @@ Then show the developer the change. It must add attributes and nothing else.
 
 ## 4. Save drafts and try them
 
-Do this for one journey at a time.
+Start the app the way the project already starts it. Then do this for one journey at a time.
 
-1. Write its document in the format `context` returned, with an example value for each argument that has no short list of choices. Save it with `drafts save <file>`, or `drafts save -` to read it from standard input (`save_draft`). Where a journey needs ids from a list, save that list's catalog first.
-2. If it is not saved, fix the document at the paths the issues name, and save again. If it is saved with warnings, deal with them now.
-3. Run `check` (`check`), and fix what it finds about markers, in the source.
-4. Start the app the way the project already starts it, and run `try <id> --url http://localhost:<port>` (`try`). It opens the page in a browser with no window and runs the journey. It needs Playwright in the project: if that is missing, ask the developer before you add it.
-5. If it did not work, the answer says which step stopped, which marker it needed and what to do next. Fix the journey, or the marker, and try again. Don't change how the page works to make a journey pass.
-6. A try stops at the first confirmation, and that is a good result. Ask the developer before you try the rest with `--confirm accept`: it presses the real button.
+1. Run `look http://localhost:<port>/<page>` (`look`) on the page the journey starts on. It opens the page in a browser with no window and lists the markers there, which of them a visitor could use now, and what each offers to choose from. A marker that is hidden needs an earlier step that shows it. It needs Playwright in the project: if that is missing, ask the developer before you add it.
+2. Write its document in the format `context` returned, with an example value for each argument that has no short list of choices. Save it with `drafts save <file>`, or `drafts save -` to read it from standard input (`save_draft`). Where a journey needs ids from a list, save that list's catalog first.
+3. If it is not saved, fix the document at the paths the issues name, and save again. If it is saved with warnings, deal with them now.
+4. Run `check` (`check`), and fix what it finds about markers, in the source.
+5. Run `try <id> --url http://localhost:<port>` (`try`). It opens the page in the same kind of browser and runs the journey.
+6. If it did not work, the answer says which step stopped, which marker it needed, what was marked on the page at that moment and what to do next. Fix the journey, or the marker, and try again. Don't change how the page works to make a journey pass.
+7. A try stops at the first confirmation, and that is a good result. Ask the developer before you try the rest with `--confirm accept`: it presses the real button. When every journey is saved, `try --all` runs them all again.
 
 ## 5. Show the developer
 

@@ -42,6 +42,33 @@ After it saves, the CLI also says when your source lacks a marker the journey ne
 
 To change a draft, print it with `--json`, change it and save it again.
 
+## See what is on the page
+
+```sh
+npx stephook look http://localhost:3000/visit
+```
+
+Opens the page in a browser with no window, and lists every `data-stephook` on it:
+
+```text
+On http://localhost:3000/visit now
+  visit-form  <form>                  visible
+  day         <input type="date">     visible
+  service     <select>                visible   options: tyres, full-service
+  book        <button type="button">  hidden
+
+Journeys
+  ✔ book-a-visit  can start here. Not ready yet: book (hidden), booked (missing)
+  · cancel-visit  can't start here: it starts on /bookings
+```
+
+An element is `visible`, `hidden`, `disabled`, or `covered` by something such as a cookie banner. It is judged by
+the same rules as in a real run. `look` shows the page as it opens, so what is hidden now may show after an
+earlier step.
+
+It presses nothing, and never prints what a field holds. It works before you add the SDK, and before there is
+any journey. Once the address of your app is remembered, a path is enough: `stephook look /visit`.
+
 ## Try it
 
 ```sh
@@ -49,8 +76,8 @@ npx stephook try book-a-visit --url http://localhost:3000
 ```
 
 Opens your page in a browser with no window, runs the journey on it the way an agent would, and says
-which steps worked. When one didn't, it names the step, the marker it needed, what was there instead
-and what to do next. Your app has to be running. `stephook dev` doesn't.
+which steps worked. When one didn't, it names the step, the marker it needed and what to do next, and
+lists what was marked on the page at that moment. Your app has to be running. `stephook dev` doesn't.
 
 - It stops at the first confirmation, because that is for the visitor. To go on, pass
   `--confirm accept`, or `--confirm decline` to say no. That presses the real control on your page,
@@ -60,6 +87,16 @@ and what to do next. Your app has to be running. `stephook dev` doesn't.
 - It warns when the element that says the journey is done shows before the journey starts. A journey is
   done when that element appears, so it has to be one that shows only then.
 - The address is remembered, so you pass `--url` once.
+
+To run every journey, for example after a change to your page:
+
+```sh
+npx stephook try --all
+```
+
+Each one runs with the examples in its schemas, in a browser session of its own. They run side by side, or one
+at a time with `--confirm accept`, because those runs may change the same data. A journey that starts on a page
+with a `*` in its address is left out: try it alone, with the whole address in `--url`.
 
 It uses Playwright, from your project. If you don't have it, run `npm i -D @playwright/test` and
 `npx playwright install chromium`.

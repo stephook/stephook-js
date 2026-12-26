@@ -161,17 +161,42 @@ export const DEFINITIONS = {
       network: 'StepHook, once a site is linked',
     },
   },
+  look: {
+    group: 'Journeys',
+    summary: 'See what is marked on your running page, and what can start there',
+    usage: 'stephook look [address] [--json]',
+    description:
+      'Opens a page of your app on localhost in a browser with no window, and lists every `data-stephook` on it: the element, whether a visitor could use it now, which kinds of step fit it and what it offers to choose from. It also says which of your journeys can start there, and which of their steps have nothing to use yet. It presses nothing, and never prints what a field holds. It uses the Playwright in your project, and works before the SDK is on the page.',
+    arguments: [
+      {
+        name: 'address',
+        description:
+          'The page, such as `http://localhost:3000/visit`. Once the address of your app is remembered, a path such as `/visit` is enough. The default is `/`.',
+      },
+    ],
+    options: { json: JSON_FLAG },
+    touches: {
+      reads: `stephook.config.ts and ${DATA_FOLDER}`,
+      writes: `The address of your app, in ${DATA_FOLDER}`,
+      network: 'Your page on localhost, and what it loads',
+    },
+  },
   try: {
     group: 'Journeys',
     summary: 'Run a journey on your own page, in a browser',
     usage:
-      'stephook try [journey] [--url <address>] [--value <name=value>] [--confirm accept|decline] [--json]',
+      'stephook try [journey] [--all] [--url <address>] [--value <name=value>] [--confirm accept|decline] [--json]',
     description:
-      'Opens your page on localhost in a browser with no window, runs one journey on it the way an agent would, and says which steps worked and what stopped it. It stops at the first confirmation, because that is for the visitor. It uses the Playwright in your project, and needs no `stephook dev`.',
+      'Opens your page on localhost in a browser with no window, runs one journey on it the way an agent would, and says which steps worked and what stopped it. When a step failed, it also lists what was marked on the page at that moment. It stops at the first confirmation, because that is for the visitor. It uses the Playwright in your project, and needs no `stephook dev`.',
     arguments: [
       { name: 'journey', description: 'The id of the journey. Not needed when there is only one.' },
     ],
     options: {
+      all: {
+        type: 'boolean',
+        description:
+          'Run every journey, with the examples in their schemas. They run side by side, or one at a time with `--confirm accept`.',
+      },
       url: {
         type: 'string',
         value: 'address',

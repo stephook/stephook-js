@@ -12,6 +12,7 @@ import { RunPath } from '@stephook/protocol';
 import { SignedBundle } from '@stephook/protocol';
 import { SiteBundle } from '@stephook/protocol';
 import { StepErrorKind } from '@stephook/protocol';
+import { StepKind } from '@stephook/protocol';
 
 // @public
 export interface ConfirmCheck {
@@ -22,6 +23,9 @@ export interface ConfirmCheck {
     result: 'ok' | 'no_user_verification' | 'no_approved_marker' | 'not_checked';
     step: string;
 }
+
+// @public
+export type ElementState = 'visible' | 'hidden' | 'disabled' | 'covered';
 
 // @public
 export function expectJourney(run: JourneyRun): JourneyExpectation;
@@ -151,6 +155,40 @@ export interface MarkerFault {
 export function openJourneyLink(page: Page, url: string, options?: LinkOptions): Promise<LinkRun>;
 
 // @public (undocumented)
+export interface PageJourney {
+    canStart: boolean;
+    // (undocumented)
+    id: string;
+    onStartPage: boolean;
+    troubles: StepTrouble[];
+}
+
+// @public
+export interface PageMarker {
+    count?: number;
+    element: string;
+    ids?: string[];
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    moreOptions?: number;
+    options?: string[];
+    secret?: true;
+    // (undocumented)
+    state: ElementState;
+    steps: StepKind[];
+}
+
+// @public
+export interface PageReading {
+    address: string;
+    // (undocumented)
+    journeys: PageJourney[];
+    markers: PageMarker[];
+    more?: number;
+}
+
+// @public (undocumented)
 export interface PerformError {
     argument?: string;
     // Warning: (ae-forgotten-export) The symbol "PerformErrorKind" needs to be exported by the entry point testing.d.ts
@@ -168,6 +206,9 @@ export type PerformStatus = RunPath | 'rejected' | 'not_run';
 export function provideJourneys(page: Page, source: JourneysSource): Promise<void>;
 
 // @public
+export function readPage(page: Page, journeys?: readonly JourneyData[]): Promise<PageReading>;
+
+// @public
 export function runJourney(page: Page, journey: string | JourneyData, args?: Record<string, unknown>, options?: RunOptions): Promise<JourneyRun>;
 
 // @public (undocumented)
@@ -179,6 +220,18 @@ export interface RunOptions {
 
 // @public
 export function serveLocalBundle(page: Page, options?: LocalBundleOptions): Promise<void>;
+
+// @public
+export interface StepTrouble {
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    problem: 'missing' | 'wrong_kind' | 'repeated' | Exclude<ElementState, 'visible'>;
+    // (undocumented)
+    step: string;
+    // (undocumented)
+    value?: string;
+}
 
 // (No @packageDocumentation comment for this package)
 
