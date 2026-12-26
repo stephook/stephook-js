@@ -7,11 +7,14 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readClaude, readCodex } from './transcript.mjs';
 
-/** What Claude Code may run when the machine is not a throwaway one. */
+/**
+ * What Claude Code may run when the machine is not a throwaway one. Not `kill` or `pkill`: by name,
+ * they would stop the developer's own programs too. It can stop what it started with KillShell.
+ */
 const ALLOWED = [
   ...['Read', 'Glob', 'Grep', 'Edit', 'Write', 'BashOutput', 'KillShell', 'mcp__stephook'],
   ...['npx', 'npm', 'node', 'git', 'curl', 'ls', 'cat', 'head', 'tail', 'grep', 'find', 'mkdir'],
-  ...['echo', 'sleep', 'pwd', 'cd', 'sed', 'test', 'wc', 'mktemp', 'kill', 'pkill', 'lsof', 'ps'],
+  ...['echo', 'sleep', 'pwd', 'cd', 'sed', 'test', 'wc', 'mktemp', 'lsof', 'ps'],
 ].map((name) => (/^[a-z]+$/.test(name) ? `Bash(${name}:*)` : name));
 
 /** Where Playwright keeps its browsers. A sandboxed agent has to be let in. */
