@@ -89,6 +89,13 @@ describe('stephook check', () => {
     expect(result.out.match(/ {2}marker-old-name/g)).toHaveLength(2);
   });
 
+  it('finds a marker that only a script sets, in a file of its own', async () => {
+    const h = await project(PAGE.replace("done.dataset.stephook = 'booked';", ''));
+    expect((await h.run('check')).code).toBe(1);
+    await writeFile(join(h.cwd, 'done.js'), "done.dataset.stephook = 'booked';");
+    expect((await h.run('check')).code).toBe(0);
+  });
+
   it('fails with the journey, step and key when a live journey loses a marker', async () => {
     const h = await project(PAGE.replace(' data-stephook="day"', ''));
     const result = await h.run('check');

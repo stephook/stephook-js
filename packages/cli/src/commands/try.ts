@@ -19,6 +19,7 @@ import { findBundleFile, loadBundle } from '../bundle-file';
 import { applyLevels, runChecks } from '../check/rules';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
+import { sdkWithOldNames } from '../installed';
 import { openPlace, placeOf, readInfo, writeInfo } from '../local';
 import { scanMarkers } from '../markers/scan';
 import { clean, count, MARK, paint, withSpinner } from '../ui';
@@ -275,7 +276,7 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   }
   if (!seen.dev || !seen.bundle) {
     throw new CliError(
-      `The page at ${url} has the StepHook SDK, but it asked for no journeys. Check that the page calls \`stephook.init\`, and that @stephook/sdk is 0.8 or later: an earlier one runs no local drafts without a site key.`,
+      `The page at ${url} has the StepHook SDK, but it asked for no journeys. Check that the page calls \`stephook.init\`, and that @stephook/sdk is 0.9 or later: one before 0.8 runs no local drafts without a site key.`,
       1,
       'sdk_not_started',
     );
@@ -287,16 +288,30 @@ async function waitForJourney(page: Page, id: string, url: string): Promise<void
   );
 }
 
-/** Stops before the browser opens when the source lacks a marker the journey needs. */
+/**
+ * Stops before the browser opens when the source lacks a marker the journey needs, or has it under a
+ * name that the project's SDK can't read.
+ */
 async function checkMarkers(
   project: Project,
   bundle: SiteBundle,
   journey: JourneyData,
 ): Promise<void> {
-  const missing = applyLevels(
-    runChecks(bundle, await scanMarkers(project.root)),
-    project.config.checks,
-  ).filter(
+  const scan = await scanMarkers(project.root);
+  const sdk = await sdkWithOldNames(project.root);
+  const old = new Set(scan.oldNames.map(({ file }) => file));
+  if (
+    sdk !== undefined &&
+    scan.keys.some(({ sources }) => sources.some((file) => !old.has(file)))
+  ) {
+    const { name, add } = packageManager(project.root);
+    throw new CliError(
+      `Your source has data-stephook, and this project's @stephook/sdk ${sdk} can't read it: it knows only the old name, data-stephook-key. Run \`${name} ${add.join(' ')} @stephook/sdk@latest\` and start your app again.`,
+      1,
+      'sdk_too_old',
+    );
+  }
+  const missing = applyLevels(runChecks(bundle, scan), project.config.checks).filter(
     ({ check, journey: id }) =>
       id === journey.id && (check === 'marker-missing' || check === 'draft-marker-missing'),
   );

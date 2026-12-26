@@ -160,6 +160,20 @@ describe('stephook try', () => {
     }
   });
 
+  it('says so when the SDK is too old to read the markers', async () => {
+    const { h, attempt } = await project();
+    const sdk = join(h.cwd, 'node_modules/@stephook/sdk');
+    await mkdir(sdk, { recursive: true });
+    await writeFile(join(sdk, 'package.json'), '{"version":"0.8.0"}');
+    const { data } = await attempt('--url', origin);
+    expect(data.error.code).toBe('sdk_too_old');
+    expect(data.error.message).toContain('@stephook/sdk@latest');
+    // The old names are what it reads.
+    page = PAGE.replaceAll('data-stephook=', 'data-stephook-key=');
+    await writeFile(join(h.cwd, 'index.html'), page);
+    expect((await attempt('--url', origin)).data.ok).toBe(true);
+  });
+
   it('looks for the markers in the source before it opens a browser', async () => {
     const { h, attempt } = await project();
     await writeFile(join(h.cwd, 'index.html'), PAGE.replace('"booked"', '"done"'));

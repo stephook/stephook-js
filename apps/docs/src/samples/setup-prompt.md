@@ -22,7 +22,7 @@ Every step below is a command. If you have the tools of the `stephook` MCP serve
 
 1. Run `context` (`context`). Read the journey format and its example, the step kinds, the marker rules, the keys the source already has and the journeys there are, before you write anything.
 2. If `site.linked` is true, this project has a site. Tell the developer which one. Your drafts then go to StepHook as you save them, so after each save run `pull --drafts` (`pull_drafts`) before you try it. If you are not signed in, do step 6 first.
-3. If `@stephook/sdk` is not in the project's dependencies, tell the developer what `npx stephook init` does (it installs the SDK and writes `stephook.config.ts`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser.
+3. If `@stephook/sdk` is not in the project's dependencies, tell the developer what `npx stephook init` does (it installs the SDK and writes `stephook.config.ts`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser. If the SDK is there but older than 0.9, ask to update it: an older one can't read `data-stephook`.
 4. If you run on a machine that is thrown away, such as a cloud agent's, tell the developer now that drafts kept on it are lost with it. Offer to do step 6 before you write any.
 
 ## 2. Propose journeys
