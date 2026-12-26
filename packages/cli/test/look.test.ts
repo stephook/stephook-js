@@ -63,7 +63,7 @@ describe('stephook look', () => {
     expect(shown.out).toMatch(/booked +<p> +hidden/);
     expect(shown.out).toContain('✔ book-visit  can start here. Not ready yet: booked (hidden)');
     expect((await h.run('try', 'book-visit')).code).toBe(0);
-  }, 20_000);
+  });
 
   it('works before there is an SDK, a journey or a marker', async () => {
     const { h } = await project();
@@ -78,7 +78,7 @@ describe('stephook look', () => {
       markers: [],
       next: expect.stringContaining('Nothing on this page has data-stephook'),
     });
-  }, 20_000);
+  });
 
   it('needs an address on this machine that answers', async () => {
     const { h } = await project();
