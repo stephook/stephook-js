@@ -35,15 +35,15 @@ const args = { zip: '94110', plan: 'full' };
 const pages: Record<string, string> = {
   '/': '<h1>Home</h1><a href="/quote">Quote</a><a href="/account">Account</a>',
   '/account': '<h1>Account</h1><a href="/quote">Quote</a>',
-  '/quote': `<h1>Quote</h1><form action="/plan" data-stephook-key="form">
-    <input aria-label="ZIP" data-stephook-key="zip"><button data-stephook-key="next">Next</button>
+  '/quote': `<h1>Quote</h1><form action="/plan" data-stephook="form">
+    <input aria-label="ZIP" data-stephook="zip"><button data-stephook="next">Next</button>
     </form><a href="/account">Account</a>`,
   '/plan': `<h1>Plan</h1><form action="/bought">
-    <select aria-label="Plan" data-stephook-key="plan">
+    <select aria-label="Plan" data-stephook="plan">
       <option value=""><option value="basic">Basic<option value="full">Full</select>
-    <button data-stephook-key="buy">Buy</button></form>`,
-  '/bought': `<h1>Thank you</h1><p data-stephook-key="bought">Policy
-    <b data-stephook-key="number">P-1</b></p><a href="/account">Account</a>`,
+    <button data-stephook="buy">Buy</button></form>`,
+  '/bought': `<h1>Thank you</h1><p data-stephook="bought">Policy
+    <b data-stephook="number">P-1</b></p><a href="/account">Account</a>`,
 };
 
 /** A small client-side router, over the path or over the `#`. */

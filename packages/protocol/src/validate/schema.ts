@@ -23,12 +23,12 @@ function described<T extends z.ZodType>(schema: T, description: string): T {
 
 /** Step ids. No dots, so text keys stay unambiguous. */
 export const NAME = /^[a-z][a-z0-9-]*$/;
-/** The value of a `data-stephook-key` attribute. */
+/** The value of a `data-stephook` attribute. */
 export const KEY = /^[a-z0-9-]{1,64}$/;
 
 const name = (description: string) => described(z.string().regex(NAME), description);
 const key = () => z.string().regex(KEY);
-/** A `data-stephook-value`: the public id of one item. */
+/** A `data-stephook-id`: the public id of one item. */
 export const markerValue = z.string().min(1).max(256);
 /** A key, or a key and the value that picks one element among those that share it. */
 const locator = (description: string) =>
@@ -67,7 +67,7 @@ export const argument = z.looseObject({
 registry.add(argument, { $ref: META_SCHEMA });
 
 const marked = z.strictObject({
-  marker: described(key(), 'The value of a data-stephook-key attribute.'),
+  marker: described(key(), 'The value of a data-stephook attribute.'),
 });
 
 const response = z.strictObject({
@@ -121,7 +121,7 @@ export function stepSchemas<T extends z.ZodType>(step: T) {
       choose: locator('Pick from the marked list.'),
       from: described(
         z.string().regex(NAME).max(63),
-        'The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-value is that id.',
+        'The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-id is that id.',
       ).optional(),
       ...argumentStep,
     }),

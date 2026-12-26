@@ -33,27 +33,27 @@ const journey = (changes: Record<string, unknown> = {}) => ({
 /** The booking form. `review` shows the site's own confirmation, which only the user answers. */
 const form = (fields: string) => `
   <a id="top"></a>
-  <form data-stephook-key="form" novalidate>
+  <form data-stephook="form" novalidate>
     ${fields}
-    <button data-stephook-key="review">Review</button>
+    <button data-stephook="review">Review</button>
   </form>
   <script>
     document.querySelector('form').onsubmit = (event) => {
       event.preventDefault();
       event.target.outerHTML =
-        '<div data-stephook-key="book"><button data-stephook-key="book-approve">Book it</button>' +
-        '<button data-stephook-key="book-decline">Not now</button></div>';
-      document.querySelector('[data-stephook-key=book-approve]').onclick = (click) => {
-        click.target.parentElement.outerHTML = '<p data-stephook-key="booked">Booked</p>';
+        '<div data-stephook="book"><button data-stephook="book-approve">Book it</button>' +
+        '<button data-stephook="book-decline">Not now</button></div>';
+      document.querySelector('[data-stephook=book-approve]').onclick = (click) => {
+        click.target.parentElement.outerHTML = '<p data-stephook="booked">Booked</p>';
       };
     };
   </script>`;
 
 const fields = `
-  <label>Date <input data-stephook-key="date"></label>
-  <label>Guests <select data-stephook-key="guests">
+  <label>Date <input data-stephook="date"></label>
+  <label>Guests <select data-stephook="guests">
     <option value=""><option value="2">Two<option value="4">Four</select></label>
-  <label>Email <input data-stephook-key="email"></label>`;
+  <label>Email <input data-stephook="email"></label>`;
 
 const pages: Record<string, string> = {
   '/book': form(fields),
@@ -62,41 +62,41 @@ const pages: Record<string, string> = {
   // What a row says and what its form value is are the site's own. Its public id is in the marker.
   '/salon': form(`
     <fieldset><legend>Service</legend>
-      <label><input type="radio" name="service" value="17" data-stephook-key="service"
-        data-stephook-value="haircut">Cut and finish</label>
-      <label><input type="radio" name="service" value="23" data-stephook-key="service"
-        data-stephook-value="colour">Haircut colour</label>
+      <label><input type="radio" name="service" value="17" data-stephook="service"
+        data-stephook-id="haircut">Cut and finish</label>
+      <label><input type="radio" name="service" value="23" data-stephook="service"
+        data-stephook-id="colour">Haircut colour</label>
     </fieldset>
     <script>
       document.addEventListener('change', ({ target }) => {
-        window.picked = target.getAttribute('data-stephook-value');
+        window.picked = target.getAttribute('data-stephook-id');
       });
     </script>`),
   '/secrets': form(`
-    <label>Date <input data-stephook-key="date"></label>
-    <label>Password <input type="password" data-stephook-key="password"></label>
-    <label>Card <span data-stephook-key="card"><input autocomplete="cc-number"></span></label>
-    <label>Code <input autocomplete="one-time-code" data-stephook-key="code"></label>`),
+    <label>Date <input data-stephook="date"></label>
+    <label>Password <input type="password" data-stephook="password"></label>
+    <label>Card <span data-stephook="card"><input autocomplete="cc-number"></span></label>
+    <label>Code <input autocomplete="one-time-code" data-stephook="code"></label>`),
   '/first': `
-    <div data-stephook-key="form">
-      <label>Date <input name="date" data-stephook-key="date"></label>
-      <a href="/second?from=first" data-stephook-key="next">Next</a>
+    <div data-stephook="form">
+      <label>Date <input name="date" data-stephook="date"></label>
+      <a href="/second?from=first" data-stephook="next">Next</a>
     </div>`,
   '/second': form(`
-    <label>Email <input data-stephook-key="email"></label>
-    <label>Member code <input data-stephook-key="member"></label>`),
+    <label>Email <input data-stephook="email"></label>
+    <label>Member code <input data-stephook="member"></label>`),
   // A link to the next page is pressed for the user. The button that saves is not.
   '/wizard': `
-    <div data-stephook-key="form">
-      <label>Date <input data-stephook-key="date"></label>
-      <a href="/book" data-stephook-key="go">Next</a>
-      <button data-stephook-key="save" onclick="window.saved = true">Save</button>
+    <div data-stephook="form">
+      <label>Date <input data-stephook="date"></label>
+      <a href="/book" data-stephook="go">Next</a>
+      <button data-stephook="save" onclick="window.saved = true">Save</button>
     </div>`,
   '/search': `
-    <form data-stephook-key="form" onsubmit="event.preventDefault();
-      this.outerHTML = '<p data-stephook-key=results>3 tables</p>'">
-      <label>Date <input data-stephook-key="date"></label>
-      <button data-stephook-key="search">Search</button>
+    <form data-stephook="form" onsubmit="event.preventDefault();
+      this.outerHTML = '<p data-stephook=results>3 tables</p>'">
+      <label>Date <input data-stephook="date"></label>
+      <button data-stephook="search">Search</button>
     </form>`,
 };
 
@@ -199,7 +199,7 @@ async function visit({ journey: given = journey(), settings, clock = false }: Vi
   };
   const value = (marker: string) =>
     page.evaluate((key) => {
-      const marked = document.querySelector(`[data-stephook-key=${key}]`)!;
+      const marked = document.querySelector(`[data-stephook=${key}]`)!;
       const field = marked.matches('input, select') ? marked : marked.querySelector('input')!;
       return (field as HTMLInputElement).value;
     }, marker);
@@ -248,7 +248,7 @@ describe('a link', { timeout: 30_000 }, () => {
     // The link has not touched the button, and nothing presses it but the user.
     await page.waitForTimeout(500);
     expect(await events('run_ended')).toEqual([]);
-    expect(await page.locator('[data-stephook-key=booked]').count()).toBe(0);
+    expect(await page.locator('[data-stephook=booked]').count()).toBe(0);
 
     await page.getByText('Book it').click();
     expect(await heard('run_ended')).toMatchObject([
@@ -305,7 +305,7 @@ describe('a link', { timeout: 30_000 }, () => {
     await page.getByText('Book it').waitFor();
     expect(await heard('link_performed')).toMatchObject([{ status: 'waiting_for_confirmation' }]);
     await page.waitForTimeout(500);
-    expect(await page.locator('[data-stephook-key=booked]').count()).toBe(0);
+    expect(await page.locator('[data-stephook=booked]').count()).toBe(0);
     expect(await events('run_ended')).toEqual([]);
   });
 
@@ -552,13 +552,13 @@ describe('a link is left alone', { timeout: 30_000 }, () => {
     );
     await page.goto('https://other.example/');
     const frame = page.frames().find((each) => new URL(each.url()).origin === ORIGIN)!;
-    await frame.waitForSelector('[data-stephook-key=date]');
+    await frame.waitForSelector('[data-stephook=date]');
     await expect
       .poll(() => frame.evaluate(() => sessionStorage.getItem('events') ?? ''), { timeout: 5000 })
       .toContain('framed');
     expect(
       await frame.evaluate(
-        () => (document.querySelector('[data-stephook-key=date]') as HTMLInputElement).value,
+        () => (document.querySelector('[data-stephook=date]') as HTMLInputElement).value,
       ),
     ).toBe('');
   });
@@ -576,7 +576,7 @@ describe('a link to a journey that takes an id from a catalog', { timeout: 30_00
   const chosen = (page: Page) =>
     page.evaluate(() => (window as unknown as { picked?: string }).picked ?? null);
 
-  it('picks the row whose data-stephook-value is the id', async () => {
+  it('picks the row whose data-stephook-id is the id', async () => {
     const { page, heard, review } = await visit({ journey: salon });
     await page.goto(`${ORIGIN}/salon#sh.journey=book-table&sh.service=haircut`);
     await review('service');

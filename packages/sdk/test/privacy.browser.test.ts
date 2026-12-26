@@ -30,9 +30,9 @@ async function bundle() {
 }
 
 const page = (script: string) => `<!doctype html>
-<form data-stephook-key="form">
-  <input data-stephook-key="zip">
-  <button type="button" data-stephook-key="go">Go</button>
+<form data-stephook="form">
+  <input data-stephook="zip">
+  <button type="button" data-stephook="go">Go</button>
 </form>
 <script>${script}</script>
 <script>

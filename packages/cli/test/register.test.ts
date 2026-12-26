@@ -56,13 +56,11 @@ describe('the marker search', () => {
   });
 
   it('marks a key whose element carries a value as a row', () => {
-    expect(keysInText('<li data-stephook-key="plan" data-stephook-value={p.slug}>')).toMatchObject([
+    expect(keysInText('<li data-stephook="plan" data-stephook-id={p.slug}>')).toMatchObject([
       { key: 'plan', repeats: true },
     ]);
     expect(
-      keysInText(
-        '<li data-stephook-key="a"></li>\n<li data-stephook-key="b" data-stephook-value="x">',
-      ),
+      keysInText('<li data-stephook="a"></li>\n<li data-stephook="b" data-stephook-id="x">'),
     ).toMatchObject([
       { key: 'a', repeats: false },
       { key: 'b', repeats: true },
@@ -70,18 +68,29 @@ describe('the marker search', () => {
   });
 
   it("finds keys a script sets with the DOM's dataset or setAttribute", () => {
-    const script =
-      "el.dataset.stephookKey = 'booked';\nrow.setAttribute('data-stephook-key', \"plan\");";
+    const script = "el.dataset.stephook = 'booked';\nrow.setAttribute('data-stephook', \"plan\");";
     expect(keysInText(script).map(({ key, line }) => [key, line])).toEqual([
       ['booked', 1],
       ['plan', 2],
     ]);
   });
 
+  it('finds the old names, in markup and in a script', () => {
+    const source = `<li data-stephook-key="plan" data-stephook-value="basic">
+      <li data-stephook="row" data-stephook-value={slug}>
+      <script>el.dataset.stephookKey = 'booked'; el.setAttribute('data-stephook-key', 'total');`;
+    expect(keysInText(source).map(({ key, repeats }) => [key, repeats])).toEqual([
+      ['plan', true],
+      ['row', true],
+      ['booked', false],
+      ['total', false],
+    ]);
+    // The new attributes are not mistaken for each other.
+    expect(keysInText('<li data-stephook-id="basic" data-stephook-value="basic">')).toEqual([]);
+  });
+
   it('ignores keys built at run time', () => {
-    expect(
-      keysInText('<a data-stephook-key={key} /><a data-stephook-key={`row-${id}`} />'),
-    ).toEqual([]);
+    expect(keysInText('<a data-stephook={key} /><a data-stephook={`row-${id}`} />')).toEqual([]);
   });
 
   it('finds the variables a page sets, by a name written out', () => {
@@ -109,10 +118,10 @@ describe('the marker search', () => {
     await mkdir(join(h.cwd, 'node_modules/lib'), { recursive: true });
     await mkdir(join(h.cwd, 'dist'));
     await writeFile(join(h.cwd, '.gitignore'), 'generated/\n');
-    await writeFile(join(h.cwd, 'src/a.html'), '<b data-stephook-key="kept"></b>');
-    await writeFile(join(h.cwd, 'generated/b.html'), '<b data-stephook-key="ignored"></b>');
-    await writeFile(join(h.cwd, 'node_modules/lib/c.js'), '"data-stephook-key": "dep"');
-    await writeFile(join(h.cwd, 'dist/d.html'), '<b data-stephook-key="built"></b>');
+    await writeFile(join(h.cwd, 'src/a.html'), '<b data-stephook="kept"></b>');
+    await writeFile(join(h.cwd, 'generated/b.html'), '<b data-stephook="ignored"></b>');
+    await writeFile(join(h.cwd, 'node_modules/lib/c.js'), '"data-stephook": "dep"');
+    await writeFile(join(h.cwd, 'dist/d.html'), '<b data-stephook="built"></b>');
     const { keys } = await scanMarkers(h.cwd);
     expect(keys).toMatchObject([{ key: 'kept', repeats: false, sources: ['src/a.html'] }]);
     expect(keys).toHaveLength(1);

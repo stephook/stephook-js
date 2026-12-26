@@ -23,12 +23,12 @@ entry throws if it is loaded in a page.
 
 You do two things in your code. Product teams do the rest in StepHook.
 
-1. **Mark your elements** with `data-stephook-key`, and a `data-stephook-value` where a key repeats.
+1. **Mark your elements** with `data-stephook`, and a `data-stephook-id` where a key repeats.
    `npx stephook register` reports the keys it finds, so your product team can build on them.
 2. **Start the SDK** with your site's key.
 
 ```html
-<button data-stephook-key="book-submit">Book</button>
+<button data-stephook="book-submit">Book</button>
 ```
 
 ```ts
@@ -171,8 +171,9 @@ npm package.
 
 ## Markers
 
-A step finds its element by `data-stephook-key`, and by `data-stephook-value` where a key repeats
-and the step gives `{ key, value }`. There is no other lookup and no fallback. Before a step is
+A step finds its element by `data-stephook`, and by `data-stephook-id` where a key repeats
+and the step gives `{ key, value }`. The old names, `data-stephook-key` and `data-stephook-value`,
+still work, and give way to the new one on an element that has both. There is no other lookup and no fallback. Before a step is
 performed, and while a run waits at it, the element's kind is checked:
 
 | Step               | The element with the key                                                                                            |
@@ -188,7 +189,7 @@ step (`not_operable` or `not_found`) and emit `step_error`. Another element is n
 
 ## The observer
 
-`src/observer` turns what happens on elements marked with `data-stephook-key` into step events, the
+`src/observer` turns what happens on elements marked with `data-stephook` into step events, the
 same for a person, a browsing agent or an adapter. It only listens: it never writes to the page. It is its own
 chunk, loaded with the first journey, and an adapter is attached only once it is listening.
 
@@ -285,7 +286,7 @@ tool. It is its own chunk, loaded when a journey exposes it.
 - **One element per marker.** If a person can see two separate elements with a step's marker, one may
   be a copy in content a visitor wrote, so the tool uses neither and the step fails as
   `not_operable`. Hidden ones don't count. This can't tell when the copy is the only one showing, so
-  **remove `data-stephook-key` from HTML your users write**: many sanitizers keep `data-*`
+  **remove `data-stephook`, and the old `data-stephook-key`, from HTML your users write**: many sanitizers keep `data-*`
   attributes.
 - **The observer does the rest.** The adapter reads the run to know what comes next, and waits for it
   to move. Without an observer, nothing happens after the first step.

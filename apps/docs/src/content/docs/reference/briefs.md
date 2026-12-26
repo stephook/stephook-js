@@ -41,7 +41,8 @@ them and presses the button on the page. Opening a link changes nothing.
 ## Book a new appointment
 
 The service id comes from the catalog at https://salon.example/services.
-Each item there has data-stephook-key="service-row", and its id is in data-stephook-value.
+Each item there has data-stephook="service-row", and its id is in data-stephook-id.
+Some pages name these data-stephook-key and data-stephook-value.
 
 | Field   | Meaning                | Needed | Rules                  |
 |---------|------------------------|--------|------------------------|
@@ -72,7 +73,7 @@ Passwords, card numbers and one-time codes are never part of a link.
 - The table lists the journey's arguments. "Meaning" is the argument's `description`. "Rules" come
   from its schema: an `enum`, a `format` such as `date`, a `pattern`, and length or number limits.
 - An argument that takes its ids from a catalog gets two lines above the table: the address of the
-  page that lists the items, and that each item's id is in `data-stephook-value`.
+  page that lists the items, and that each item's id is in `data-stephook-id`.
 - The link has a place for each value that is needed. Others are listed as optional.
 - On a site that routes with `#`, the link is written the other way round, as
   `https://salon.example/#/book?sh.journey=book`. The site's `links` setting decides.

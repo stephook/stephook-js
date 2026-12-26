@@ -10,7 +10,7 @@ const page = (html: string) => {
 };
 afterEach(() => (document.body.innerHTML = ''));
 
-const dialog = `<dialog data-stephook-key="k"><button data-stephook-key="k-approve">Yes</button></dialog>`;
+const dialog = `<dialog data-stephook="k"><button data-stephook="k-approve">Yes</button></dialog>`;
 
 describe('the kind of element a step can use', () => {
   it.each<[StepKind, string]>([
@@ -74,9 +74,9 @@ describe('the kind of element a step can use', () => {
 describe('finding a marked element', () => {
   const rows = `
     <ul>
-      <li><button data-stephook-key="row" data-stephook-value="haircut">Haircut</button></li>
-      <li><button data-stephook-key="row" data-stephook-value="shave">Shave</button></li>
-      <li><button data-stephook-key="row" data-stephook-value='a"b'>Odd</button></li>
+      <li><button data-stephook="row" data-stephook-id="haircut">Haircut</button></li>
+      <li><button data-stephook="row" data-stephook-id="shave">Shave</button></li>
+      <li><button data-stephook="row" data-stephook-id='a"b'>Odd</button></li>
     </ul>`;
 
   it('narrows a key that repeats by its value', () => {
@@ -93,11 +93,11 @@ describe('finding a marked element', () => {
 
   it('finds the marked element around a target, with the right value only', () => {
     page(
-      `<div data-stephook-key="row" data-stephook-value="a"><div data-stephook-key="row" data-stephook-value="b"><i>x</i></div></div>`,
+      `<div data-stephook="row" data-stephook-id="a"><div data-stephook="row" data-stephook-id="b"><i>x</i></div></div>`,
     );
     const target = document.querySelector('i')!;
     const valueAround = (value?: string) =>
-      markedAround(target, { marker: 'row', value })?.getAttribute('data-stephook-value');
+      markedAround(target, { marker: 'row', value })?.getAttribute('data-stephook-id');
     expect(valueAround()).toBe('b');
     expect(valueAround('a')).toBe('a');
     expect(valueAround('c')).toBeUndefined();
@@ -111,7 +111,7 @@ describe('finding a marked element', () => {
       marking: { problem: 'repeated', found: '3 elements' },
     });
     expect(blocked!.message).toBe(
-      '3 elements on the page have data-stephook-key="row", so none was used. Give each a data-stephook-value, and the step { key, value }.',
+      '3 elements on the page have data-stephook="row", so none was used. Give each a data-stephook-id, and the step { key, value }.',
     );
   });
 
@@ -119,16 +119,16 @@ describe('finding a marked element', () => {
     page(rows);
     expect(obstacle({ marker: 'row', value: 'colour' }, 'click')).toEqual({
       kind: 'not_found',
-      message: 'No element on the page has data-stephook-key="row" data-stephook-value="colour".',
+      message: 'No element on the page has data-stephook="row" data-stephook-id="colour".',
       marking: { problem: 'missing', found: 'no element' },
     });
   });
 
   it.each<[StepKind, string, string]>([
-    ['fill', '<div data-stephook-key="k"><input></div>', '<div>'],
-    ['choose', '<input data-stephook-key="k" type="text">', '<input type="text">'],
-    ['click', '<div data-stephook-key="k">Go</div>', '<div>'],
-    ['confirm', '<p data-stephook-key="k" role="note">Sure?</p>', '<p role="note">'],
+    ['fill', '<div data-stephook="k"><input></div>', '<div>'],
+    ['choose', '<input data-stephook="k" type="text">', '<input type="text">'],
+    ['click', '<div data-stephook="k">Go</div>', '<div>'],
+    ['confirm', '<p data-stephook="k" role="note">Sure?</p>', '<p role="note">'],
   ])('uses no element of the wrong kind for a %s', (kind, html, found) => {
     page(html);
     const blocked = obstacle({ marker: 'k' }, kind);
@@ -136,38 +136,38 @@ describe('finding a marked element', () => {
       kind: 'not_operable',
       marking: { problem: 'wrong_kind', found },
     });
-    expect(blocked!.message).toContain(`The element with data-stephook-key="k" is ${found}`);
+    expect(blocked!.message).toContain(`The element with data-stephook="k" is ${found}`);
     expect(blocked!.message).toContain(`a ${kind} step needs`);
   });
 
   it.each<[StepKind, string]>([
-    ['fill', '<input data-stephook-key="k">'],
-    ['choose', '<select data-stephook-key="k"><option>a</option></select>'],
-    ['click', '<button data-stephook-key="k">Go</button>'],
-    ['confirm', '<input type="checkbox" data-stephook-key="k">'],
-    ['read', '<p data-stephook-key="k">$82</p>'],
-    ['waitFor', '<div data-stephook-key="k"></div>'],
+    ['fill', '<input data-stephook="k">'],
+    ['choose', '<select data-stephook="k"><option>a</option></select>'],
+    ['click', '<button data-stephook="k">Go</button>'],
+    ['confirm', '<input type="checkbox" data-stephook="k">'],
+    ['read', '<p data-stephook="k">$82</p>'],
+    ['waitFor', '<div data-stephook="k"></div>'],
   ])('has nothing against the right kind for a %s', (kind, html) => {
     page(html);
     expect(obstacle({ marker: 'k' }, kind)).toBeUndefined();
   });
 
   it('takes a marked element inside another with the same key as one control', () => {
-    page('<button data-stephook-key="k"><span data-stephook-key="k">Go</span></button>');
+    page('<button data-stephook="k"><span data-stephook="k">Go</span></button>');
     expect(obstacle({ marker: 'k' }, 'click')).toBeUndefined();
   });
 
   it('explains each problem for whoever fixes the page', () => {
     expect(
       explainProblem({ problem: 'missing', found: 'no element' }, 'fill', { marker: 'zip' }),
-    ).toBe('No element on the page has data-stephook-key="zip".');
+    ).toBe('No element on the page has data-stephook="zip".');
   });
 });
 
 describe('radio buttons and checkboxes that share a key', () => {
   const radios = `
-    <label><input type="radio" name="plan" value="basic" data-stephook-key="plan">Basic</label>
-    <label><input type="radio" name="plan" value="full" data-stephook-key="plan">Full</label>`;
+    <label><input type="radio" name="plan" value="basic" data-stephook="plan">Basic</label>
+    <label><input type="radio" name="plan" value="full" data-stephook="plan">Full</label>`;
 
   it('are one control for a choose, and still not for a click', () => {
     page(radios);
@@ -187,10 +187,10 @@ describe('radio buttons and checkboxes that share a key', () => {
   });
 
   it('are picked from by public id only, when the step takes its ids from a catalog', () => {
-    page(`<label><input type="radio" name="s" value="17" data-stephook-key="service"
-        data-stephook-value="haircut">Cut</label>
-      <label><input type="radio" name="s" value="23" data-stephook-key="service"
-        data-stephook-value="colour">Haircut colour</label>`);
+    page(`<label><input type="radio" name="s" value="17" data-stephook="service"
+        data-stephook-id="haircut">Cut</label>
+      <label><input type="radio" name="s" value="23" data-stephook="service"
+        data-stephook-id="colour">Haircut colour</label>`);
     const group = allMarked({ marker: 'service' });
     const checked = () => group.map((each) => (each as HTMLInputElement).checked);
     for (const not of ['17', 'Cut', 'massage']) {
@@ -208,7 +208,7 @@ describe('radio buttons and checkboxes that share a key', () => {
 
 describe('an editable element', () => {
   it('is filled as a person would, with an input event', () => {
-    const element = page('<div contenteditable="true" data-stephook-key="note"></div>');
+    const element = page('<div contenteditable="true" data-stephook="note"></div>');
     const heard: string[] = [];
     for (const type of ['input', 'focusout']) {
       element.addEventListener(type, () => heard.push(type));
@@ -217,5 +217,46 @@ describe('an editable element', () => {
     expect(element.textContent).toBe('Ring twice');
     expect(heard).toContain('input');
     expect(heard).toContain('focusout');
+  });
+});
+
+describe('the old attribute names, data-stephook-key and data-stephook-value', () => {
+  const ids = (mark: { marker: string; value?: string }) => allMarked(mark).map(({ id }) => id);
+
+  it('find an element, beside others that have the new ones', () => {
+    page(`<ul>
+      <li id="old-a" data-stephook-key="row" data-stephook-value="a"></li>
+      <li id="new-b" data-stephook="row" data-stephook-id="b"></li>
+      <li id="mixed-c" data-stephook="row" data-stephook-value="c"></li></ul>`);
+    expect(ids({ marker: 'row' })).toEqual(['old-a', 'new-b', 'mixed-c']);
+    expect(ids({ marker: 'row', value: 'a' })).toEqual(['old-a']);
+    expect(ids({ marker: 'row', value: 'b' })).toEqual(['new-b']);
+    expect(ids({ marker: 'row', value: 'c' })).toEqual(['mixed-c']);
+  });
+
+  it('give way to the new ones on an element that has both, which counts once', () => {
+    page(`<button id="same" data-stephook="k" data-stephook-key="k">Go</button>
+      <button id="other" data-stephook="new" data-stephook-key="old"
+        data-stephook-id="1" data-stephook-value="2">Go</button>`);
+    expect(obstacle({ marker: 'k' }, 'click')).toBeUndefined();
+    expect(ids({ marker: 'new', value: '1' })).toEqual(['other']);
+    expect(ids({ marker: 'new', value: '2' })).toEqual([]);
+    expect(ids({ marker: 'old' })).toEqual([]);
+  });
+
+  it('are repeated with a new one that has the same key', () => {
+    page('<button data-stephook-key="k">1</button><button data-stephook="k">2</button>');
+    expect(obstacle({ marker: 'k' }, 'click')).toMatchObject({ marking: { problem: 'repeated' } });
+  });
+
+  it('mark a dialog, and the options of a choose', () => {
+    const old = (html: string) =>
+      html.replaceAll('data-stephook=', 'data-stephook-key=').replaceAll('-id=', '-value=');
+    expect(fitsKind('confirm', page(old(dialog)))).toBe(true);
+    const select = page(
+      '<select data-stephook-key="s"><option value="17" data-stephook-value="cut">Cut</select>',
+    );
+    choose(select, 'cut', undefined, true);
+    expect((select as HTMLSelectElement).value).toBe('17');
   });
 });

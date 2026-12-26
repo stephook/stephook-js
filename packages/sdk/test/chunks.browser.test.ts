@@ -17,8 +17,8 @@ const journey = {
 };
 
 const shop = `<!doctype html><body>
-  <form data-stephook-key="form">
-    <input data-stephook-key="zip"><button type="button" data-stephook-key="send">Send</button>
+  <form data-stephook="form">
+    <input data-stephook="zip"><button type="button" data-stephook="send">Send</button>
   </form>
   <script type="module">
     import { stephook } from '/sdk/entry.js';
@@ -69,8 +69,8 @@ async function visit(expose: string[]) {
     { ...journey, expose },
   );
   // A person uses the form, so the observer and everything a run needs has loaded.
-  await page.fill('[data-stephook-key=zip]', '94103');
-  await page.click('[data-stephook-key=send]');
+  await page.fill('[data-stephook=zip]', '94103');
+  await page.click('[data-stephook=send]');
   await page.waitForLoadState('networkidle');
   return { page, asked };
 }

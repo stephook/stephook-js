@@ -8,6 +8,7 @@ import {
   type RunGoal,
   type StepData,
 } from '@stephook/protocol';
+import { withId, withKey } from '../markers';
 import type { PerformError, PerformResult, PerformStatus } from '../perform/result';
 import { journeysFrom, ownJourney, type JourneysSource } from './journeys';
 import { listen, type HeardEvent, type PageState } from './page';
@@ -34,7 +35,7 @@ export interface RunOptions {
 
 /** What went wrong with the element a step looked for. */
 export interface MarkerFault {
-  /** The `data-stephook-key` the step looks for. */
+  /** The `data-stephook` the step looks for. */
   key: string;
   value?: string;
   problem?: 'missing' | 'wrong_kind' | 'repeated';
@@ -57,7 +58,7 @@ export interface ConfirmCheck {
   /** The step's id. */
   step: string;
   level: ConfirmLevel;
-  /** The `data-stephook-key` of the site's control. */
+  /** The `data-stephook` of the site's control. */
   marker: string;
   result: 'ok' | 'no_user_verification' | 'no_approved_marker' | 'not_checked';
 }
@@ -122,7 +123,7 @@ function stepsOf(data: JourneyData | undefined) {
 }
 
 const attr = (key: string, value?: string) =>
-  `[data-stephook-key="${key}"]${value === undefined ? '' : `[data-stephook-value="${value}"]`}`;
+  `:is(${withKey(key)})${value === undefined ? '' : `:is(${withId(value)})`}`;
 
 /** How long a control has, once pressed, to ask for a passkey. */
 const PASSKEY_WAIT = 1_000;
@@ -210,7 +211,7 @@ async function answer(
     await page.keyboard.press('Escape');
   } else {
     throw new Error(
-      `Journey "${data.id}" cannot be declined at "${id}": the page has no element with data-stephook-key="${key}-decline" inside the confirmation, and it is not a <dialog>.`,
+      `Journey "${data.id}" cannot be declined at "${id}": the page has no element with data-stephook="${key}-decline" inside the confirmation, and it is not a <dialog>.`,
     );
   }
   if (passkey && !(await passkey())) check.result = 'no_user_verification';

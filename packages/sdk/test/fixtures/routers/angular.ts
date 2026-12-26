@@ -8,11 +8,11 @@ import { provideRouter, RouterOutlet, withHashLocation } from '@angular/router';
 startSdk();
 
 const Book = Component({
-  template: `<form data-stephook-key="form">
+  template: `<form data-stephook="form">
     <h1>Book a table</h1>
-    <input data-stephook-key="date" aria-label="Date" />
-    <div data-stephook-key="book">
-      <button type="button" data-stephook-key="book-approve">Book it</button>
+    <input data-stephook="date" aria-label="Date" />
+    <div data-stephook="book">
+      <button type="button" data-stephook="book-approve">Book it</button>
     </div>
   </form>`,
 })(class {});

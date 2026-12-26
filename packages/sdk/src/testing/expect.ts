@@ -11,7 +11,7 @@ function why(run: JourneyRun): string {
   const at = run.stoppedAt ? ` at step "${run.stoppedAt}"` : '';
   const { marker, error } = run;
   if (marker) {
-    const key = `data-stephook-key="${marker.key}"${marker.value ? ` data-stephook-value="${marker.value}"` : ''}`;
+    const key = `data-stephook="${marker.key}"${marker.value ? ` data-stephook-id="${marker.value}"` : ''}`;
     const problem = marker.problem ? `: ${PROBLEMS[marker.problem] ?? marker.problem}` : '';
     const found = marker.found ? ` (found: ${marker.found})` : '';
     return `${at}, which looks for ${key}${problem}${found}`;
@@ -51,7 +51,7 @@ const FINDINGS: Record<string, string> = {
 };
 
 /**
- * Expectations on a run, with failures that name the journey, the step and the `data-stephook-key`
+ * Expectations on a run, with failures that name the journey, the step and the `data-stephook`
  * that was missing or of the wrong kind.
  */
 export function expectJourney(run: JourneyRun): JourneyExpectation {
@@ -79,7 +79,7 @@ export function expectJourney(run: JourneyRun): JourneyExpectation {
         `Journey "${run.journey}" has a confirmation an agent could pass without the person: ${found
           .map(
             ({ step, marker, result }) =>
-              `step "${step}" (data-stephook-key="${marker}") ${FINDINGS[result]}`,
+              `step "${step}" (data-stephook="${marker}") ${FINDINGS[result]}`,
           )
           .join('; ')}.`,
       );

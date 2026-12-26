@@ -152,7 +152,7 @@ const catalogSchema = z.strictObject({
       .max(2048),
     'A path on the site. {name} stands for a value the reader supplies.',
   ),
-  key: described(z.string().regex(KEY), 'The data-stephook-key of each row.'),
+  key: described(z.string().regex(KEY), 'The data-stephook of each row.'),
 });
 
 export const BRIEF_SCHEMA_ID = 'https://stephook.com/schemas/brief/v0.json';

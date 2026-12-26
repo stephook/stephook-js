@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
+import { withKey } from '../markers';
 import { attach } from './run';
 import { listen, type HeardEvent } from './page';
 
 export interface LinkOptions {
   /**
-   * Values the page's fields must hold once the link has filled them, by `data-stephook-key`. The
+   * Values the page's fields must hold once the link has filled them, by `data-stephook`. The
    * value a person would see in the field.
    */
   fields?: Record<string, string>;
@@ -95,7 +96,7 @@ export async function openJourneyLink(
   const fault = own.find((event) => event.type === 'step_error');
   if (performed.status !== 'waiting_for_confirmation') {
     const why = fault
-      ? `step "${fault.stepId}" looks for data-stephook-key="${fault.marker}": ${fault.problem ?? fault.errorKind}`
+      ? `step "${fault.stepId}" looks for data-stephook="${fault.marker}": ${fault.problem ?? fault.errorKind}`
       : `${performed.errorKind ?? 'no error'}${performed.stepId ? ` at step "${performed.stepId}"` : ''}`;
     return fail(
       `Journey "${journey}", opened by link, ended ${performed.status} and did not stop at a confirmation (${why}).`,
@@ -105,11 +106,11 @@ export async function openJourneyLink(
     return fail(`Journey "${journey}" went past the first confirmation when opened by link.`);
   }
   for (const [key, expected] of Object.entries(options.fields ?? {})) {
-    const field = page.locator(`[data-stephook-key="${key}"]`).first();
+    const field = page.locator(withKey(key)).first();
     const actual = await field.inputValue().catch(() => undefined);
     if (actual !== expected) {
       return fail(
-        `Journey "${journey}", opened by link, did not fill data-stephook-key="${key}" as expected: ${actual === undefined ? 'no such field' : `it holds "${actual}", not "${expected}"`}.`,
+        `Journey "${journey}", opened by link, did not fill data-stephook="${key}" as expected: ${actual === undefined ? 'no such field' : `it holds "${actual}", not "${expected}"`}.`,
       );
     }
   }

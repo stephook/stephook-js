@@ -7,11 +7,11 @@ startSdk();
 
 const Book = {
   render: () =>
-    h('form', { 'data-stephook-key': 'form' }, [
+    h('form', { 'data-stephook': 'form' }, [
       h('h1', 'Book a table'),
-      h('input', { 'data-stephook-key': 'date', 'aria-label': 'Date' }),
-      h('div', { 'data-stephook-key': 'book' }, [
-        h('button', { type: 'button', 'data-stephook-key': 'book-approve' }, 'Book it'),
+      h('input', { 'data-stephook': 'date', 'aria-label': 'Date' }),
+      h('div', { 'data-stephook': 'book' }, [
+        h('button', { type: 'button', 'data-stephook': 'book-approve' }, 'Book it'),
       ]),
     ]),
 };

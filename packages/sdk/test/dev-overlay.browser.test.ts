@@ -25,17 +25,17 @@ const journey = {
 };
 
 const shop = `<!doctype html><body>
-  <form data-stephook-key="form" onsubmit="event.preventDefault(); show()">
-    <label>Day <input data-stephook-key="day"></label>
-    <button data-stephook-key="next">Next</button>
+  <form data-stephook="form" onsubmit="event.preventDefault(); show()">
+    <label>Day <input data-stephook="day"></label>
+    <button data-stephook="next">Next</button>
   </form>
   <script>
-    const $ = (marker) => document.querySelector('[data-stephook-key=' + marker + ']');
+    const $ = (marker) => document.querySelector('[data-stephook=' + marker + ']');
     window.show = () => {
-      $('form').outerHTML = '<div data-stephook-key="book"><button data-stephook-key="book-approve">Book it</button></div>';
+      $('form').outerHTML = '<div data-stephook="book"><button data-stephook="book-approve">Book it</button></div>';
       $('book-approve').onclick = () => {
         $('book').outerHTML =
-          '<p>Reference <b data-stephook-key="reference">R-204</b></p><p data-stephook-key="booked">Booked</p>';
+          '<p>Reference <b data-stephook="reference">R-204</b></p><p data-stephook="booked">Booked</p>';
       };
     };
   </script>`;
@@ -174,7 +174,7 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     const copied = () => page.evaluate(() => (window as unknown as { copied?: string }).copied);
     await expect.poll(copied).toContain('The StepHook journey "book-visit" didn\'t work');
     expect(await copied()).toContain('2. Presses nowhere.');
-    expect(await copied()).toContain('nowhere: not_found (missing), data-stephook-key="nowhere"');
+    expect(await copied()).toContain('nowhere: not_found (missing), data-stephook="nowhere"');
     expect(await copied()).toContain('npx stephook try book-visit --url http://localhost:5173');
   });
 

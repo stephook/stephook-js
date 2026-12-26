@@ -29,21 +29,21 @@ const journey = (over: { gap?: number; wait?: number } = {}) => ({
 
 const pages: Record<string, string> = {
   '/quote': `
-    <form data-stephook-key="form" action="/details">
-      <label>ZIP <input name="zip" data-stephook-key="zip"></label>
-      <button data-stephook-key="next">Next</button>
+    <form data-stephook="form" action="/details">
+      <label>ZIP <input name="zip" data-stephook="zip"></label>
+      <button data-stephook="next">Next</button>
     </form>
     <a href="/help">Help</a>`,
   '/wrong': `
-    <form data-stephook-key="form" action="/help">
-      <label>ZIP <input name="zip" data-stephook-key="zip"></label>
-      <button data-stephook-key="next">Next</button>
+    <form data-stephook="form" action="/help">
+      <label>ZIP <input name="zip" data-stephook="zip"></label>
+      <button data-stephook="next">Next</button>
     </form>`,
   '/details': `
-    <label>Plan <select data-stephook-key="plan">
+    <label>Plan <select data-stephook="plan">
       <option value=""><option value="basic">Basic<option value="full">Full</select></label>
-    <button data-stephook-key="buy"
-      onclick="this.outerHTML = '<p data-stephook-key=bought>Thank you</p>'">Buy</button>`,
+    <button data-stephook="buy"
+      onclick="this.outerHTML = '<p data-stephook=bought>Thank you</p>'">Buy</button>`,
   '/help': '<h1>Help</h1><button>Chat</button><a href="/quote">Back</a>',
 };
 

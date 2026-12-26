@@ -133,13 +133,13 @@ function removed(atJourney: boolean, key: string, value: unknown): string | unde
 const BAD_PAGE = "Use the page's path, such as `/book/details`, with no query or fragment.";
 
 const BAD_KEY =
-  'Use the value of a `data-stephook-key` attribute: 1 to 64 lowercase letters, digits and hyphens.';
+  'Use the value of a `data-stephook` attribute: 1 to 64 lowercase letters, digits and hyphens.';
 
 /** The ways of finding an element that the format no longer has. */
 const RETIRED_LOCATORS = ['role', 'name', 'step', 'data-step', 'agent', 'data-agent', 'selector'];
 
 const NO_OTHER_LOCATOR =
-  "An element is found only by its marker: put `data-stephook-key` on the element and use that key here, such as `book-date`. Where a key repeats, use `{ key, value }` with the element's `data-stephook-value`.";
+  "An element is found only by its marker: put `data-stephook` on the element and use that key here, such as `book-date`. Where a key repeats, use `{ key, value }` with the element's `data-stephook-id`.";
 
 /** What is wrong with the way a step names its element, or nothing. */
 function locatorProblem(locator: unknown, kind: StepKind, base: DocumentPath): ValidationError[] {
@@ -169,7 +169,7 @@ function locatorProblem(locator: unknown, kind: StepKind, base: DocumentPath): V
   if (value !== undefined && (typeof value !== 'string' || value === '' || value.length > 256)) {
     return bad(
       ['value'],
-      'Use the value of a `data-stephook-value` attribute, at most 256 characters.',
+      'Use the value of a `data-stephook-id` attribute, at most 256 characters.',
     );
   }
   return [];

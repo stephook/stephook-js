@@ -191,7 +191,7 @@ export type StepErrorEvent = EventEnvelope &
       type: 'step_error';
       stepKind?: StepKind;
       errorKind: StepErrorKind;
-      /** The `data-stephook-key` the step looks for, and the public value that narrows it. */
+      /** The `data-stephook` the step looks for, and the public value that narrows it. */
       marker?: string;
       value?: string;
       /** For whoever fixes the page: what is wrong with the marker, and what was there instead. */

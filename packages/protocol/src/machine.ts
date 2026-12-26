@@ -172,7 +172,7 @@ export interface StepState {
   marker?: string;
   /** At a `waitFor` with no marker: the path of the page it waits for. */
   url?: string;
-  /** Narrows a key that repeats to the element with this `data-stephook-value`. */
+  /** Narrows a key that repeats to the element with this `data-stephook-id`. */
   value?: string;
   /** A `fill`, `choose` or `read` the run may skip. */
   optional?: true;

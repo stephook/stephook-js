@@ -36,10 +36,10 @@ const pulled = {
 };
 
 const html = (script: string) => `<!doctype html>
-<form data-stephook-key="form" onsubmit="event.preventDefault();
-  this.insertAdjacentHTML('afterend', '<p data-stephook-key=price>$40</p>')">
-  <label>ZIP <input data-stephook-key="zip"></label>
-  <button data-stephook-key="go">Go</button>
+<form data-stephook="form" onsubmit="event.preventDefault();
+  this.insertAdjacentHTML('afterend', '<p data-stephook=price>$40</p>')">
+  <label>ZIP <input data-stephook="zip"></label>
+  <button data-stephook="go">Go</button>
 </form>
 <script>${script}</script>`;
 
