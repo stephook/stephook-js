@@ -1,7 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { approveBrowser } from './agents.mjs';
 import { changedMoments, valuesFor } from './checks.mjs';
 import { JOURNEY } from './reference.mjs';
 import { median, table } from './report.mjs';
@@ -206,4 +207,14 @@ test('puts versions side by side', () => {
     '| 0.8.0 | claude | mcp | m | 1 of 1 | 2 | 0 | 2 | 100k | 5k | not given |',
   );
   expect(text).toContain('- 3× 0.7.0, `try`: No.');
+});
+
+test('approves only the browser commands for Codex, out of sight of the change', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'approve-'));
+  mkdirSync(join(cwd, '.git/info'), { recursive: true });
+  approveBrowser(cwd);
+  expect(readFileSync(join(cwd, '.codex/rules/stephook.rules'), 'utf8')).toBe(
+    'prefix_rule(pattern=["npx", "stephook", ["try", "look"]], decision="allow")\n',
+  );
+  expect(readFileSync(join(cwd, '.git/info/exclude'), 'utf8')).toContain('\n/.codex/\n');
 });

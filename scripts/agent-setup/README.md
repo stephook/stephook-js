@@ -54,8 +54,10 @@ transcript, the change to the app and the journeys.
   limits. Claude Code reports what it would have cost through the API. Codex reports tokens only.
 - **Know what the agent may do.** It works in a temporary folder, with none of your own settings or
   MCP servers. But Claude Code may run `node` and `npx` there, which can do anything you can. Use
-  `--full-access` only on a machine you throw away. Codex runs in its sandbox without it, which can
-  stop the browser from starting.
+  `--full-access` only on a machine you throw away. Codex runs in its sandbox without it. That stops
+  Chromium on macOS, and a developer would be asked to approve the command. So `npx stephook try` and
+  `npx stephook look` are approved before the run, and every other request is refused. Rules of your
+  own in `~/.codex/rules` count too.
 - **Free the ports** 4319 and 5173. Runs go one at a time, because each uses both.
 - **On a machine that can't download browsers,** such as a cloud one, set `PLAYWRIGHT_BROWSERS_PATH`
   to a folder with the builds of both Playwrights: this repository's, for the checks, and the newest
