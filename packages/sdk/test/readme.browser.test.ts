@@ -53,7 +53,7 @@ it("opens the README's link on the README's form, and stops at the site's own bu
       document.querySelector('form').addEventListener('submit', (event) => {
         event.preventDefault();
         window.submits += 1;
-        document.body.insertAdjacentHTML('beforeend', '<p data-stephook-key="booked">Booked</p>');
+        document.body.insertAdjacentHTML('beforeend', '<p data-stephook="booked">Booked</p>');
       });
       stephook.on('event', ({ type, path, goal, status }) => events.push({ type, path, goal, status }));
       stephook.register(${JSON.stringify(journey)});

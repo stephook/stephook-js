@@ -22,7 +22,7 @@ export function fakeConnection() {
 }
 
 const marked = (marker: string) =>
-  document.querySelector<HTMLElement>(`[data-stephook-key="${marker}"]`);
+  document.querySelector<HTMLElement>(`[data-stephook="${marker}"]`);
 
 /**
  * As much of an observer as an adapter needs: it starts a run at the first step's element, sends the

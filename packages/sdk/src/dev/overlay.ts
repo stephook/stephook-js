@@ -15,6 +15,7 @@ import {
 import { journeyLines, journeySentences, type Sentence } from '@stephook/protocol/sentences';
 import { DEV, type DevView } from '../dev-hook';
 import type { StephookEvent } from '../events';
+import { idOf, keyOf, MARKED, withKey } from '../markers';
 import type { Stephook } from '../shell';
 
 /** The overlay's element name. A production build is checked for it, and must not hold it. */
@@ -151,7 +152,7 @@ export function fixPromptFor(journey: JourneyData, outcome: Outcome): string {
     'Find out why, in the source and in the journey:',
     '',
     `1. Read it with \`npx stephook drafts show ${journey.id} --json\`, and the format with \`npx stephook context\`.`,
-    '2. Fix the data-stephook-key markers in the source, or change the journey and save it with `npx stephook drafts save <file>`. Don\u2019t change what the page shows or does.',
+    '2. Fix the data-stephook markers in the source, or change the journey and save it with `npx stephook drafts save <file>`. Don\u2019t change what the page shows or does.',
     `3. Run it with \`npx stephook try ${journey.id} --url ${location.origin}\` until it works. It stops at a confirmation by itself. Leave that to me.`,
   ].join('\n');
 }
@@ -222,8 +223,6 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[
   }
   return node;
 }
-
-const markerSelector = (key: string) => `[data-stephook-key="${CSS.escape(key)}"]`;
 
 /** The key of each step, in document order, with its id. */
 const stepsOf = (journey: JourneyData) =>
@@ -304,13 +303,13 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     frame = 0;
     boxes.replaceChildren();
     if (!showMarkers && focusKey === undefined) return;
-    const selector = showMarkers ? '[data-stephook-key]' : markerSelector(focusKey!);
+    const selector = showMarkers ? MARKED : withKey(focusKey!);
     for (const element of document.querySelectorAll<HTMLElement>(selector)) {
       if (host.contains(element)) continue;
       const rect = element.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) continue;
-      const key = element.dataset.stephookKey ?? '';
-      const value = element.dataset.stephookValue;
+      const key = keyOf(element) ?? '';
+      const value = idOf(element);
       const box = el(
         'div',
         { class: key === focusKey ? 'box focus' : 'box' },
@@ -357,7 +356,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
 
     const sentences = sentencesOf(journey);
     const steps = stepsOf(journey).map(({ id, kind, key, variable }) => {
-      const count = key ? document.querySelectorAll(markerSelector(key)).length : 0;
+      const count = key ? document.querySelectorAll(withKey(key)).length : 0;
       const missing = key !== undefined && count === 0;
       const item = el(
         'li',
@@ -553,9 +552,9 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     closeButton.addEventListener('click', () => setOpen(false));
     const source = view.source ? `${view.source} bundle` : 'no bundle';
     const keys = new Set(
-      [...document.querySelectorAll<HTMLElement>('[data-stephook-key]')]
+      [...document.querySelectorAll<HTMLElement>(MARKED)]
         .filter((element) => !host.contains(element))
-        .map((element) => element.dataset.stephookKey),
+        .map(keyOf),
     );
     panel.replaceChildren(
       el(
@@ -606,7 +605,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         break;
       case 'step_error':
         entry.errors.push(
-          `${event.stepId ?? 'step'}: ${event.errorKind}${event.problem ? ` (${event.problem})` : ''}${event.marker ? `, data-stephook-key="${event.marker}"` : ''}`,
+          `${event.stepId ?? 'step'}: ${event.errorKind}${event.problem ? ` (${event.problem})` : ''}${event.marker ? `, data-stephook="${event.marker}"` : ''}`,
         );
         break;
       default:

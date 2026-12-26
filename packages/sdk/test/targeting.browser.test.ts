@@ -62,15 +62,15 @@ const pulled = {
 };
 
 const html = (script: string) => `<!doctype html>
-<form data-stephook-key="form" onsubmit="event.preventDefault();
-  this.insertAdjacentHTML('afterend', '<p data-stephook-key=price>$40</p>')">
-  <label>ZIP <input data-stephook-key="zip"></label>
-  <button data-stephook-key="go">Go</button>
+<form data-stephook="form" onsubmit="event.preventDefault();
+  this.insertAdjacentHTML('afterend', '<p data-stephook=price>$40</p>')">
+  <label>ZIP <input data-stephook="zip"></label>
+  <button data-stephook="go">Go</button>
 </form>
-<form data-stephook-key="visit-form" onsubmit="event.preventDefault()">
-  <label>Day <input data-stephook-key="day"></label>
-  <label>Name <input data-stephook-key="name"></label>
-  <button data-stephook-key="book">Book</button>
+<form data-stephook="visit-form" onsubmit="event.preventDefault()">
+  <label>Day <input data-stephook="day"></label>
+  <label>Name <input data-stephook="name"></label>
+  <button data-stephook="book">Book</button>
 </form>
 <script>window.heard = [];</script>
 <script>${script}</script>`;

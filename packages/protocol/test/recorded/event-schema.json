@@ -467,13 +467,13 @@
           "marker": {
             "type": "string",
             "pattern": "^[a-z0-9-]{1,64}$",
-            "description": "The data-stephook-key the step looks for."
+            "description": "The data-stephook the step looks for."
           },
           "value": {
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "The data-stephook-value that narrows the marker: a public id."
+            "description": "The data-stephook-id that narrows the marker: a public id."
           },
           "problem": {
             "type": "string",
@@ -826,7 +826,7 @@
           "marker": {
             "type": "string",
             "pattern": "^[a-z0-9-]{1,64}$",
-            "description": "The data-stephook-key the step looks for."
+            "description": "The data-stephook the step looks for."
           },
           "ms": {
             "type": "integer",

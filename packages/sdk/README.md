@@ -1,7 +1,7 @@
 # @stephook/sdk
 
 The StepHook SDK. It runs the journeys your product team builds in StepHook on your real page, so
-AI agents can do tasks there through the same controls people use. You mark your elements with `data-stephook-key` and start the
+AI agents can do tasks there through the same controls people use. You mark your elements with `data-stephook` and start the
 SDK with your site key. It also has a helper that serves your briefs from your server, and one that
 tests journeys with Playwright.
 

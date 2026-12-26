@@ -116,7 +116,7 @@
                   "marker": {
                     "type": "string",
                     "pattern": "^[a-z0-9-]{1,64}$",
-                    "description": "The value of a data-stephook-key attribute."
+                    "description": "The value of a data-stephook attribute."
                   }
                 },
                 "required": [
@@ -132,7 +132,7 @@
                       "marker": {
                         "type": "string",
                         "pattern": "^[a-z0-9-]{1,64}$",
-                        "description": "The value of a data-stephook-key attribute."
+                        "description": "The value of a data-stephook attribute."
                       }
                     },
                     "required": [
@@ -273,7 +273,7 @@
           "key": {
             "type": "string",
             "pattern": "^[a-z0-9-]{1,64}$",
-            "description": "The data-stephook-key of each row."
+            "description": "The data-stephook of each row."
           }
         },
         "required": [
@@ -659,7 +659,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The data-stephook-value that narrows the marker: a public id."
+                      "description": "The data-stephook-id that narrows the marker: a public id."
                     }
                   },
                   "required": [
@@ -738,7 +738,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The data-stephook-value that narrows the marker: a public id."
+                      "description": "The data-stephook-id that narrows the marker: a public id."
                     }
                   },
                   "required": [
@@ -753,7 +753,7 @@
               "type": "string",
               "maxLength": 63,
               "pattern": "^[a-z][a-z0-9-]*$",
-              "description": "The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-value is that id."
+              "description": "The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-id is that id."
             },
             "schema": {
               "type": "object",
@@ -823,7 +823,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The data-stephook-value that narrows the marker: a public id."
+                      "description": "The data-stephook-id that narrows the marker: a public id."
                     }
                   },
                   "required": [
@@ -878,7 +878,7 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 256,
-                          "description": "The data-stephook-value that narrows the marker: a public id."
+                          "description": "The data-stephook-id that narrows the marker: a public id."
                         }
                       },
                       "required": [
@@ -948,7 +948,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The data-stephook-value that narrows the marker: a public id."
+                      "description": "The data-stephook-id that narrows the marker: a public id."
                     }
                   },
                   "required": [
@@ -1013,7 +1013,7 @@
                       "marker": {
                         "type": "string",
                         "pattern": "^[a-z0-9-]{1,64}$",
-                        "description": "The value of a data-stephook-key attribute."
+                        "description": "The value of a data-stephook attribute."
                       }
                     },
                     "required": [
@@ -1078,7 +1078,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The data-stephook-value that narrows the marker: a public id."
+                      "description": "The data-stephook-id that narrows the marker: a public id."
                     }
                   },
                   "required": [

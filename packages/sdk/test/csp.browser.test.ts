@@ -34,9 +34,9 @@ const quote = {
 
 const html = (scripts: string) => `<!doctype html>
 <script src="/watch.js"></script>
-<form data-stephook-key="form">
-  <label>ZIP <input data-stephook-key="zip"></label>
-  <button data-stephook-key="go">Go</button>
+<form data-stephook="form">
+  <label>ZIP <input data-stephook="zip"></label>
+  <button data-stephook="go">Go</button>
 </form>
 ${scripts}`;
 
@@ -48,7 +48,7 @@ const watch = `
   document.addEventListener('submit', (event) => {
     event.preventDefault();
     const price = document.createElement('p');
-    price.dataset.stephookKey = 'price';
+    price.dataset.stephook = 'price';
     price.textContent = '$40';
     document.body.append(price);
   });`;

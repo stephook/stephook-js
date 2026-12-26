@@ -1,7 +1,10 @@
 /**
- * How the runtime finds elements: by the `data-stephook-key` a developer put on them, and by
- * `data-stephook-value` where a key repeats. There is no other way, and no fallback: an element
+ * How the runtime finds elements: by the `data-stephook` a developer put on them, and by
+ * `data-stephook-id` where a key repeats. There is no other way, and no fallback: an element
  * that is missing, of the wrong kind or marked twice is never replaced by another.
+ *
+ * Up to 0.8 the attributes were `data-stephook-key` and `data-stephook-value`. Those still work,
+ * for now. On an element that has both, the new one counts.
  */
 import type { StepKind } from '@stephook/protocol';
 
@@ -11,14 +14,32 @@ export interface Mark {
   value?: string | undefined;
 }
 
-const KEY = 'data-stephook-key';
-export const VALUE = 'data-stephook-value';
+const KEY = 'data-stephook';
+const VALUE = 'data-stephook-id';
+const OLD_KEY = 'data-stephook-key';
+const OLD_VALUE = 'data-stephook-value';
+
+/** Any marked element. */
+export const MARKED = `[${KEY}],[${OLD_KEY}]`;
 
 /** Keys are lowercase letters, digits and hyphens, so they need no escaping. */
-export const withKey = (key: string) => `[${KEY}="${key}"]`;
+export const withKey = (key: string) => `[${KEY}="${key}"],[${OLD_KEY}="${key}"]:not([${KEY}])`;
 
-const fits = (element: Element, { value }: Mark) =>
-  value === undefined || element.getAttribute(VALUE) === value;
+/** The key an element is marked with. */
+export const keyOf = (element: Element) =>
+  element.getAttribute(KEY) ?? element.getAttribute(OLD_KEY);
+
+/** The public id on an element, which tells it from others with its key. */
+export const idOf = (element: Element) =>
+  element.getAttribute(VALUE) ?? element.getAttribute(OLD_VALUE);
+
+/** The same for an id, which may hold any text. */
+export const withId = (id: string) => {
+  const text = JSON.stringify(id);
+  return `[${VALUE}=${text}],[${OLD_VALUE}=${text}]:not([${VALUE}])`;
+};
+
+const fits = (element: Element, { value }: Mark) => value === undefined || idOf(element) === value;
 
 /** Every element with the mark, in document order. */
 export const allMarked = (mark: Mark): HTMLElement[] =>
@@ -63,7 +84,7 @@ export function fitsKind(kind: StepKind, element: Element): boolean {
       // The site's own control, or its dialog, which holds an approve button with its own key.
       return (
         element.matches(`${PRESSABLE}, [role=switch]`) ||
-        element.querySelector(withKey(`${element.getAttribute(KEY)}-approve`)) !== null
+        element.querySelector(withKey(`${keyOf(element)}-approve`)) !== null
       );
     default:
       return true;

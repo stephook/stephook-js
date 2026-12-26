@@ -39,12 +39,12 @@ const all = journey(steps.name, steps.phone, steps.day, steps.book);
 const open = journey(steps.name, orOther, steps.day, steps.book);
 
 const field = (key: string, attributes = '') =>
-  `<label>${key} <input data-stephook-key="${key}" ${attributes}></label>`;
-const book = `<div data-stephook-key="book"><button type="button" data-stephook-key="book-approve"
-  onclick="document.querySelector('form').outerHTML = '<p data-stephook-key=booked>Booked</p>'">Book repair</button></div>`;
-const form = (fields: string) => `<form data-stephook-key="form" novalidate>${fields}</form>`;
-const garages = `<select data-stephook-key="garage"><option value="">Pick one
-  <option value="1" data-stephook-value="north">North<option value="2" data-stephook-value="harbour">Harbour</select>`;
+  `<label>${key} <input data-stephook="${key}" ${attributes}></label>`;
+const book = `<div data-stephook="book"><button type="button" data-stephook="book-approve"
+  onclick="document.querySelector('form').outerHTML = '<p data-stephook=booked>Booked</p>'">Book repair</button></div>`;
+const form = (fields: string) => `<form data-stephook="form" novalidate>${fields}</form>`;
+const garages = `<select data-stephook="garage"><option value="">Pick one
+  <option value="1" data-stephook-id="north">North<option value="2" data-stephook-id="harbour">Harbour</select>`;
 
 const pages: Record<string, string> = {
   '/repairs': form(field('name') + field('phone') + field('day') + book),
@@ -53,7 +53,7 @@ const pages: Record<string, string> = {
   '/secret': form(
     field('name', 'autocomplete="cc-name"') + field('phone', 'type="checkbox"') + field('day'),
   ),
-  '/first': `<div data-stephook-key="form">${field('day')}<a href="/second" data-stephook-key="next">Next</a></div>`,
+  '/first': `<div data-stephook="form">${field('day')}<a href="/second" data-stephook="next">Next</a></div>`,
   '/second': form(field('phone') + book),
   // The site has rules of its own, and its message quotes what it refuses.
   '/strict': form(
@@ -61,11 +61,11 @@ const pages: Record<string, string> = {
       field('phone', 'aria-describedby="why"') +
       '<p id="why"></p>' +
       field('day') +
-      '<button data-stephook-key="next">Next</button>' +
+      '<button data-stephook="next">Next</button>' +
       `<script>
         document.querySelector('form').onsubmit = (event) => {
           event.preventDefault();
-          const phone = document.querySelector('[data-stephook-key=phone]');
+          const phone = document.querySelector('[data-stephook=phone]');
           const ok = phone.value.startsWith('+44');
           phone.setAttribute('aria-invalid', String(!ok));
           document.getElementById('why').textContent = ok ? '' : phone.value + ' is not a UK number.';
@@ -136,7 +136,7 @@ async function visit(address: string, the: object, known: Record<string, unknown
   );
   await page.goto(`${ORIGIN}${address}`);
   const value = (key: string) =>
-    page.locator(`[data-stephook-key=${key}]`).evaluate((each) => (each as HTMLInputElement).value);
+    page.locator(`[data-stephook=${key}]`).evaluate((each) => (each as HTMLInputElement).value);
   const events = async (type?: string) => {
     const heard = await page.evaluate(() => (window as unknown as Shop).events);
     expectValid(heard);
@@ -154,8 +154,8 @@ async function visit(address: string, the: object, known: Record<string, unknown
     );
   /** Types into a field and leaves it, as the user does. */
   const type = async (key: string, typed: string) => {
-    await page.locator(`[data-stephook-key=${key}]`).fill(typed);
-    await page.locator(`[data-stephook-key=${key}]`).blur();
+    await page.locator(`[data-stephook=${key}]`).fill(typed);
+    await page.locator(`[data-stephook=${key}]`).blur();
   };
   const tool = async () => {
     const read = () =>
@@ -269,7 +269,7 @@ describe('a link', { timeout: 30_000 }, () => {
   it('lets a user who is typing finish, also when the value arrives meanwhile', async () => {
     const { page, value, set } = await visit(link(), all, { customerName: NAME });
     await expect.poll(() => value('name')).toBe(NAME);
-    const phone = page.locator('[data-stephook-key=phone]');
+    const phone = page.locator('[data-stephook=phone]');
     await phone.pressSequentially('+155');
     await set('phone', PHONE);
     await page.waitForTimeout(300);
@@ -304,7 +304,7 @@ describe('a link', { timeout: 30_000 }, () => {
     const consent = { ...journey({ ...steps.phone, schema: text }), intent: 'check.price', start };
     const two = await visit(link().replace('/repairs', start), consent, { phone: 'true' });
     await two.page.waitForTimeout(500);
-    expect(await two.page.locator('[data-stephook-key=phone]').isChecked()).toBe(false);
+    expect(await two.page.locator('[data-stephook=phone]').isChecked()).toBe(false);
   });
 
   it('picks from a catalog by id, and leaves an id the page does not list to the user', async () => {
@@ -318,7 +318,7 @@ describe('a link', { timeout: 30_000 }, () => {
     const gone = await visit(at, the, { usualGarage: 'closed-garage' });
     await expect.poll(() => gone.told()).toEqual(['garage: refused']);
     expect(await gone.value('garage')).toBe('');
-    await gone.page.locator('[data-stephook-key=garage]').selectOption('1');
+    await gone.page.locator('[data-stephook=garage]').selectOption('1');
     await expect.poll(() => gone.value('day')).toBe('Tuesday');
     await gone.expectKept('closed-garage');
   });

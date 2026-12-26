@@ -3,7 +3,7 @@
 What `@stephook/protocol` defines, in full. For the package itself, see the [README](README.md).
 
 The StepHook journey format. A journey describes one task on a site as plain typed data: the
-steps, the `data-stephook-key` markers they use, and what "done" means. A journey has one user,
+steps, the `data-stephook` markers they use, and what "done" means. A journey has one user,
 and never says whether that user is a person or an agent.
 
 Pre-release: the format is `v0` and will change.
@@ -51,15 +51,18 @@ tool built from a journey can do only what the user can do on the page itself.
 
 ## Markers
 
-A step finds its element by the `data-stephook-key` on it, and by nothing else: there is no lookup
+A step finds its element by the `data-stephook` on it, and by nothing else: there is no lookup
 by role, by visible text or by selector. A key is 1 to 64 lowercase letters, digits and hyphens, and
 names a kind of thing. It may repeat, as on the rows of a list. Each such element then has a
-`data-stephook-value`, the public id of that one item, and a step names both:
+`data-stephook-id`, the public id of that one item, and a step names both, the id as `value`:
 
 ```ts
 { click: 'continue' }
 { click: { key: 'service-row', value: 'haircut' } }
 ```
+
+Up to version 0.8 of the SDK the two attributes were `data-stephook-key` and `data-stephook-value`.
+The SDK still reads those.
 
 A value is never an internal id or personal data, and never the value to type into a field. The
 goal's markers and a branch's `when` markers are keys. Validation rejects any other way of naming an
@@ -294,10 +297,10 @@ The journey here is cut short: each one is a whole journey, as above.
   same content has the same hash after it is put back.
 - **`journeys`** are the journeys the page runs. Ids are unique.
 - **`catalogs`** each name a page of the site that lists things to choose from, and the marker its
-  rows carry. Each row's public id is in `data-stephook-value`. A `choose` step takes its ids from
+  rows carry. Each row's public id is in `data-stephook-id`. A `choose` step takes its ids from
   one with `from`: `{ "choose": "service", "from": "services", "schema": { "type": "string" } }`.
   The argument is then an item's public id, and the option picked is the one whose
-  `data-stephook-value` is that id. What an option shows is never matched. A `from` that names no
+  `data-stephook-id` is that id. What an option shows is never matched. A `from` that names no
   catalog of the bundle is an error.
 - **`briefs`** each name the journeys a page for agents describes, in order. See [Briefs](#briefs).
 - **`settings`** change a journey without changing its steps. `tool.name` and `tool.description`
@@ -353,7 +356,8 @@ them and presses the button on the page. Opening a link changes nothing.
 ## Book a new appointment
 
 The service id comes from the catalog at https://salon.example/services.
-Each item there has data-stephook-key="service-row", and its id is in data-stephook-value.
+Each item there has data-stephook="service-row", and its id is in data-stephook-id.
+Some pages name these data-stephook-key and data-stephook-value.
 
 | Field   | Meaning                | Needed | Rules                  |
 |---------|------------------------|--------|------------------------|

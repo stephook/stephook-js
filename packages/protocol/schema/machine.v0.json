@@ -130,7 +130,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256,
-              "description": "The data-stephook-value that narrows the marker: a public id."
+              "description": "The data-stephook-id that narrows the marker: a public id."
             },
             "optional": {
               "type": "boolean",
@@ -212,7 +212,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256,
-              "description": "The data-stephook-value that narrows the marker: a public id."
+              "description": "The data-stephook-id that narrows the marker: a public id."
             },
             "optional": {
               "type": "boolean",
@@ -297,7 +297,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256,
-              "description": "The data-stephook-value that narrows the marker: a public id."
+              "description": "The data-stephook-id that narrows the marker: a public id."
             },
             "on": {
               "type": "object",
@@ -357,7 +357,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256,
-              "description": "The data-stephook-value that narrows the marker: a public id."
+              "description": "The data-stephook-id that narrows the marker: a public id."
             },
             "on": {
               "type": "object",
@@ -413,7 +413,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256,
-              "description": "The data-stephook-value that narrows the marker: a public id."
+              "description": "The data-stephook-id that narrows the marker: a public id."
             },
             "required": {
               "type": "boolean",
@@ -546,7 +546,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256,
-              "description": "The data-stephook-value that narrows the marker: a public id."
+              "description": "The data-stephook-id that narrows the marker: a public id."
             },
             "optional": {
               "type": "boolean",

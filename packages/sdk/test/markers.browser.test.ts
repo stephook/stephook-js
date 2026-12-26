@@ -19,8 +19,8 @@ const journey = (steps: unknown[]): Journey =>
   }) as Journey;
 
 const body = (html: string) => `
-  <form data-stephook-key="form" onsubmit="return false">
-    <button type="button" data-stephook-key="begin" onclick="this.remove()">Begin</button>
+  <form data-stephook="form" onsubmit="return false">
+    <button type="button" data-stephook="begin" onclick="this.remove()">Begin</button>
     ${html}
   </form>`;
 
@@ -54,10 +54,10 @@ const failed = (errorKind: string) => ({
 
 describe('a step whose element is of the wrong kind', () => {
   it.each([
-    ['fill', { fill: 'k', schema: text }, '<div data-stephook-key="k"><input></div>', '<div>'],
-    ['choose', { choose: 'k', schema: text }, '<input data-stephook-key="k">', '<input>'],
-    ['click', { click: 'k' }, '<div data-stephook-key="k">Go</div>', '<div>'],
-    ['confirm', { confirm: 'k' }, '<p data-stephook-key="k">Sure?</p>', '<p>'],
+    ['fill', { fill: 'k', schema: text }, '<div data-stephook="k"><input></div>', '<div>'],
+    ['choose', { choose: 'k', schema: text }, '<input data-stephook="k">', '<input>'],
+    ['click', { click: 'k' }, '<div data-stephook="k">Go</div>', '<div>'],
+    ['confirm', { confirm: 'k' }, '<p data-stephook="k">Sure?</p>', '<p>'],
   ])('fails a %s, and says what was found', async (stepKind, step, html, found) => {
     expect(await left(html, step)).toEqual([
       {
@@ -77,15 +77,11 @@ describe('a step whose element is of the wrong kind', () => {
 
 describe('a step whose element is of the right kind', () => {
   it.each([
-    ['fill', { fill: 'k', schema: text }, '<input data-stephook-key="k">'],
-    [
-      'fill',
-      { fill: 'k', schema: text },
-      '<div contenteditable="true" data-stephook-key="k">x</div>',
-    ],
-    ['choose', { choose: 'k', schema: text }, '<select data-stephook-key="k"><option>a</select>'],
-    ['click', { click: 'k' }, '<button type="button" data-stephook-key="k">Go</button>'],
-    ['confirm', { confirm: 'k' }, '<input type="checkbox" data-stephook-key="k">'],
+    ['fill', { fill: 'k', schema: text }, '<input data-stephook="k">'],
+    ['fill', { fill: 'k', schema: text }, '<div contenteditable="true" data-stephook="k">x</div>'],
+    ['choose', { choose: 'k', schema: text }, '<select data-stephook="k"><option>a</select>'],
+    ['click', { click: 'k' }, '<button type="button" data-stephook="k">Go</button>'],
+    ['confirm', { confirm: 'k' }, '<input type="checkbox" data-stephook="k">'],
   ])('lets a %s wait for the person', async (_, step, html) => {
     const { page, events, run } = await begin(html, step);
     await page.clock.runFor(12_000);
@@ -97,7 +93,7 @@ describe('a step whose element is of the right kind', () => {
     ['read', { read: 'k' }],
     ['waitFor', { waitFor: 'k' }],
   ])('lets a %s use any element', async (_, step) => {
-    const { story } = await begin('<p data-stephook-key="k">$82</p>', step);
+    const { story } = await begin('<p data-stephook="k">$82</p>', step);
     expect(await story()).toEqual(['begin done', 'k done']);
   });
 });
@@ -120,7 +116,7 @@ describe('a key that is not on the page', () => {
   });
 
   it('names the value too, when the key is there with other values', async () => {
-    const rows = '<button type="button" data-stephook-key="row" data-stephook-value="a">A</button>';
+    const rows = '<button type="button" data-stephook="row" data-stephook-id="a">A</button>';
     const [error, end] = await left(rows, { id: 'k', click: { key: 'row', value: 'b' } });
     expect(error).toMatchObject({ marker: 'row', value: 'b', problem: 'missing' });
     expect(end).toMatchObject({ path: 'failed', errorKind: 'not_found', marker: 'row' });
@@ -131,7 +127,7 @@ describe('a key that repeats', () => {
   const rows = ['haircut', 'shave', 'colour']
     .map(
       (value) =>
-        `<button type="button" data-stephook-key="row" data-stephook-value="${value}" onclick="this.remove()">${value}</button>`,
+        `<button type="button" data-stephook="row" data-stephook-id="${value}" onclick="this.remove()">${value}</button>`,
     )
     .join('');
 
@@ -165,7 +161,7 @@ describe('a key that repeats', () => {
     const radios = ['basic', 'full']
       .map(
         (value) =>
-          `<label><input type="radio" name="plan" value="${value}" data-stephook-key="k">${value}</label>`,
+          `<label><input type="radio" name="plan" value="${value}" data-stephook="k">${value}</label>`,
       )
       .join('');
     const { page, story, events } = await begin(radios, { choose: 'k', schema: text });
@@ -173,5 +169,20 @@ describe('a key that repeats', () => {
     await page.clock.runFor(2500);
     expect(await story()).toEqual(['begin done', 'k done']);
     expect((await events()).map(({ type }) => type)).not.toContain('step_error');
+  });
+});
+
+describe('a page with the old attribute names', () => {
+  it('runs a step as before, and beside the new ones', async () => {
+    const show = `this.insertAdjacentHTML('afterend', '<p data-stephook-key=result>Done</p>')`;
+    const rows = `<button type="button" data-stephook-key="row" data-stephook-value="a" onclick="${show}">A</button>
+      <button type="button" data-stephook="row" data-stephook-id="b">B</button>`;
+    const { page, story } = await begin(rows, { id: 'k', click: { key: 'row', value: 'a' } });
+    await page.getByText('B', { exact: true }).click();
+    await page.clock.runFor(100);
+    expect(await story()).not.toContain('k done');
+    await page.getByText('A', { exact: true }).click();
+    await page.clock.runFor(100);
+    expect(await story()).toContain('k done');
   });
 });

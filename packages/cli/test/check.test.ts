@@ -62,6 +62,26 @@ describe('stephook check', () => {
     expect(result.code).toBe(0);
   });
 
+  it('finds the new attribute names, alone or beside the old ones', async () => {
+    const renamed = PAGE.replaceAll('data-stephook-key=', 'data-stephook=').replaceAll(
+      'dataset.stephookKey',
+      'dataset.stephook',
+    );
+    const both = PAGE.replace('data-stephook-key="day"', 'data-stephook="day" $&');
+    for (const page of [renamed, both]) {
+      const result = await (await project(page)).run('check');
+      expect(result.code).toBe(0);
+      expect(result.out).not.toMatch(/marker-missing|marker-unused/);
+    }
+  });
+
+  it('finds a marker that only a script sets, in a file of its own', async () => {
+    const h = await project(PAGE.replace("done.dataset.stephookKey = 'booked';", ''));
+    expect((await h.run('check')).code).toBe(1);
+    await writeFile(join(h.cwd, 'done.js'), "done.dataset.stephook = 'booked';");
+    expect((await h.run('check')).code).toBe(0);
+  });
+
   it('fails with the journey, step and key when a live journey loses a marker', async () => {
     const h = await project(PAGE.replace(' data-stephook-key="day"', ''));
     const result = await h.run('check');

@@ -3,9 +3,12 @@ import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 
 /**
- * Finds `data-stephook-key` values by plain text search, the same in any framework or template
+ * Finds `data-stephook` values by plain text search, the same in any framework or template
  * language. A key built at run time (from a variable or a template string) can't be found, by
  * design: only literal keys are reported.
+ *
+ * Up to SDK 0.8 the attributes were `data-stephook-key` and `data-stephook-value`. The SDK still
+ * reads those, so they are found too.
  */
 
 /** Folders that hold dependencies or build output, never a site's own source. */
@@ -36,23 +39,25 @@ const MAX_BYTES = 2 * 1024 * 1024;
 
 /**
  * The attribute, an `=` or `:` (an attribute, or a key in an object of props), an optional `{` for
- * JSX, an optional outer quote for a bound attribute (`:data-stephook-key="'x'"`), then the value in
+ * JSX, an optional outer quote for a bound attribute (`:data-stephook="'x'"`), then the value in
  * quotes. An unquoted value counts only where HTML allows it, so a JSX variable never matches.
  */
 const KEY =
-  /data-stephook-key["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(?:(["'`])([a-z0-9-]{1,64})\1|([a-z0-9-]{1,64})(?=[\s>/]))/g;
+  /data-stephook(?:-key)?["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(?:(["'`])([a-z0-9-]{1,64})\1|([a-z0-9-]{1,64})(?=[\s>/]))/g;
 /** The DOM's own ways to set the attribute from a script: `dataset` and `setAttribute`. */
 const SCRIPTED = [
-  /dataset\.stephookKey\s*=\s*(["'`])([a-z0-9-]{1,64})\1/g,
-  /setAttribute\(\s*["']data-stephook-key["']\s*,\s*(["'`])([a-z0-9-]{1,64})\1/g,
+  /dataset\.stephook(?:Key)?\s*=\s*(["'`])([a-z0-9-]{1,64})\1/g,
+  /setAttribute\(\s*["']data-stephook(?:-key)?["']\s*,\s*(["'`])([a-z0-9-]{1,64})\1/g,
 ];
-const VALUE = 'data-stephook-value';
+const VALUE = /data-stephook-(?:id|value)\b/;
+/** A file without this holds no marker. */
+const MARKED = /data-stephook|dataset\.stephook/;
 /** `stephook.setVariable('phone', …)`: the page gives a value. Only a name written out is found. */
 const VARIABLE = /\bstephook\w*\s*[?!]?\.\s*setVariable\s*\(\s*(["'`])([^"'`$\n]{1,100})\1/g;
 
 export interface FoundKey {
   key: string;
-  /** Some element with this key also carries `data-stephook-value`: one per row of a list. */
+  /** Some element with this key also carries `data-stephook-id`: one per row of a list. */
   repeats: boolean;
   /** Where it was found, relative to the repository's root, with `/`. */
   sources: string[];
@@ -82,9 +87,9 @@ export interface ScanResult {
   files: number;
   /** The folder paths are relative to: the repository's root, or the folder scanned. */
   base: string;
-  /** Literal `data-stephook-value`s, which must be public ids. */
+  /** Literal `data-stephook-id`s, which must be public ids. */
   values: (Place & { value: string })[];
-  /** `data-stephook-value` on a form field, where a value is what the user types. */
+  /** `data-stephook-id` on a form field, where a value is what the user types. */
   valuesOnFields: Place[];
   /** Signs that the site routes with `#`. */
   hashRouting: Place[];
@@ -93,9 +98,9 @@ export interface ScanResult {
 }
 
 const VALUE_LITERAL =
-  /data-stephook-value["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(["'`])([^"'`$\n]{1,256})\1/g;
-const SCRIPTED_VALUE = /(?:dataset\.stephookValue|stephookValue)\b/;
-const FIELD_WITH_VALUE = /<(input|textarea|select)\b[^>]*data-stephook-value/g;
+  /data-stephook-(?:id|value)["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(["'`])([^"'`$\n]{1,256})\1/g;
+const SCRIPTED_VALUE = /\bstephook(?:Id|Value)\b/;
+const FIELD_WITH_VALUE = /<(input|textarea|select)\b[^>]*data-stephook-(?:id|value)\b/g;
 const SECRET =
   /type\s*=\s*\{?\s*["']password["']|autoComplete\s*=\s*\{?\s*["'][^"']*\b(cc-|(current|new)-password|one-time-code)/i;
 const HASH_ROUTING =
@@ -123,7 +128,7 @@ export function keysInText(
     const element = text.slice(start, end);
     found.push({
       key,
-      repeats: element.includes(VALUE) || SCRIPTED_VALUE.test(element),
+      repeats: VALUE.test(element) || SCRIPTED_VALUE.test(element),
       secret: SECRET.test(element),
       line: lineAt(text, at),
     });
@@ -228,7 +233,7 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
     if (source === 'llms.txt' || source.endsWith('/llms.txt')) {
       result.llmsTxt.push({ file: source, text });
     }
-    if (text.includes('data-stephook-key')) {
+    if (MARKED.test(text)) {
       for (const { key, repeats, secret, line } of keysInText(text)) {
         const entry = keys.get(key) ?? {
           repeats: false,

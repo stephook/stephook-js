@@ -137,7 +137,7 @@ describe('validateJourney', () => {
       'a role and name',
       { steps: [{ click: { role: 'button', name: 'Send' } }] },
       '$.steps[0].click',
-      /found only by its marker.*data-stephook-key/,
+      /found only by its marker.*data-stephook/,
     ],
     [
       'a data-step fallback',
@@ -176,7 +176,7 @@ describe('validateJourney', () => {
       'an empty value',
       { steps: [{ click: { key: 'row', value: '' } }] },
       '$.steps[0].click.value',
-      /data-stephook-value/,
+      /data-stephook-id/,
     ],
     [
       'an unknown locator field',

@@ -38,7 +38,7 @@ const journeyId = described(z.string().regex(journeyIdPattern), "The journey's i
 const state = () => z.string().regex(NAME);
 const stepId = described(state(), 'The id of the step.');
 const stepKind = described(z.enum(stepKinds), 'The kind of the step.');
-const marker = described(z.string().regex(KEY), 'The data-stephook-key the step looks for.');
+const marker = described(z.string().regex(KEY), 'The data-stephook the step looks for.');
 const ms = described(z.int().nonnegative(), 'How long it took, in milliseconds.');
 const isTrusted = described(
   z.boolean(),
@@ -164,7 +164,7 @@ const kinds = [
       marker: marker.optional(),
       value: described(
         markerValue,
-        'The data-stephook-value that narrows the marker: a public id.',
+        'The data-stephook-id that narrows the marker: a public id.',
       ).optional(),
       problem: described(
         z.enum(markerProblems),

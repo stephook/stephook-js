@@ -121,7 +121,7 @@ describe('a brief as Markdown', () => {
     const text = written(one);
     expect(text).toContain(
       'The service id comes from the catalog at https://salon.example/services.\n' +
-        'Each item there has data-stephook-key="service-row", and its id is in data-stephook-value.\n',
+        'Each item there has data-stephook="service-row", and its id is in data-stephook-id.\n',
     );
     expect(text).toContain(
       '| service | The service to book    | yes    | an id from the catalog |',

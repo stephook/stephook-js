@@ -61,13 +61,13 @@ export interface Killed {
 
 /**
  * A page of the site that lists things an agent can choose from, such as its services. Each row
- * carries the marker `key`, and its public id in `data-stephook-value`.
+ * carries the marker `key`, and its public id in `data-stephook-id`.
  */
 export interface Catalog {
   id: string;
   /** A path on the site. `{name}` stands for a value the reader supplies, as in `/search?q={q}`. */
   url: string;
-  /** The `data-stephook-key` of each row. */
+  /** The `data-stephook` of each row. */
   key: string;
 }
 

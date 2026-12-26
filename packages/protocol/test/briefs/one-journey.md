@@ -9,7 +9,8 @@ them and presses the button on the page. Opening a link changes nothing.
 ## Book a new appointment
 
 The service id comes from the catalog at https://salon.example/services.
-Each item there has data-stephook-key="service-row", and its id is in data-stephook-value.
+Each item there has data-stephook="service-row", and its id is in data-stephook-id.
+Some pages name these data-stephook-key and data-stephook-value.
 
 | Field   | Meaning                | Needed | Rules                  |
 |---------|------------------------|--------|------------------------|

@@ -44,8 +44,8 @@ function bundle(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const PAGE = `<input data-stephook-key="day" type="date" />
-<button data-stephook-key="visit-confirm">Book</button>
+const PAGE = `<input data-stephook="day" type="date" />
+<button data-stephook="visit-confirm">Book</button>
 `;
 
 async function project(content: unknown = bundle(), config?: string) {

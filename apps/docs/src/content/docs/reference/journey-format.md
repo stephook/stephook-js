@@ -38,9 +38,9 @@ What the journey is for, and how a run is told to have met it.
 
 `done` is one of two shapes. A marker that appears on the page:
 
-| Field    |          | Holds  | What it says                                |
-| -------- | -------- | ------ | ------------------------------------------- |
-| `marker` | Required | A name | The value of a data-stephook-key attribute. |
+| Field    |          | Holds  | What it says                            |
+| -------- | -------- | ------ | --------------------------------------- |
+| `marker` | Required | A name | The value of a data-stephook attribute. |
 
 Or a response the site's server gives:
 
@@ -78,7 +78,7 @@ Pick from the marked list.
 | Field      |          | Holds                                    | What it says                                                                                                                                        |
 | ---------- | -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `choose`   | Required | A name, or An object with `key`, `value` | Pick from the marked list.                                                                                                                          |
-| `from`     | Optional | A name                                   | The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-value is that id.      |
+| `from`     | Optional | A name                                   | The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-id is that id.         |
 | `schema`   | Required | A JSON Schema                            |                                                                                                                                                     |
 | `optional` | Optional | `true` or `false`                        |                                                                                                                                                     |
 | `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out. |

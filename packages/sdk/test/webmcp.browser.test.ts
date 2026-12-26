@@ -26,17 +26,17 @@ const journey = {
 /** Below the fold, with its radio buttons hidden behind styled labels, as many sites have them. */
 const shop = `<!doctype html><body>
   <div style="height: 2000px">Car insurance</div>
-  <form data-stephook-key="form" novalidate>
-    <label>ZIP <input data-stephook-key="zip" aria-describedby="zip-error"></label>
+  <form data-stephook="form" novalidate>
+    <label>ZIP <input data-stephook="zip" aria-describedby="zip-error"></label>
     <p id="zip-error"></p>
-    <fieldset data-stephook-key="plan"><legend>Plan</legend>
+    <fieldset data-stephook="plan"><legend>Plan</legend>
       <label><input style="display: none" type="radio" name="plan" value="basic">Basic</label>
       <label><input style="display: none" type="radio" name="plan" value="full">Full</label>
     </fieldset>
-    <button data-stephook-key="send">Send</button>
+    <button data-stephook="send">Send</button>
   </form>
   <script>
-    const $ = (marker) => document.querySelector('[data-stephook-key=' + marker + ']');
+    const $ = (marker) => document.querySelector('[data-stephook=' + marker + ']');
     $('form').onsubmit = (event) => {
       event.preventDefault();
       const ok = /^\\d{5}$/.test($('zip').value);
@@ -45,7 +45,7 @@ const shop = `<!doctype html><body>
       if (!ok) return;
       const plan = new FormData($('form')).get('plan');
       $('form').outerHTML =
-        '<b data-stephook-key="price">' + plan + ': $82</b><p data-stephook-key="result">Done</p>';
+        '<b data-stephook="price">' + plan + ': $82</b><p data-stephook="result">Done</p>';
     };
   </script>`;
 
@@ -181,13 +181,13 @@ describe.each(bindings)('an agent calling the tool, answered by the $binding', (
     await page.evaluate(() =>
       document.body.insertAdjacentHTML(
         'afterbegin',
-        '<input data-stephook-key="plan" hidden><input data-stephook-key="zip" id="copy">',
+        '<input data-stephook="plan" hidden><input data-stephook="zip" id="copy">',
       ),
     );
     const answer = call({ zip: '94103', plan: 'basic' });
     await page.waitForTimeout(400);
     const values = await page
-      .locator('[data-stephook-key=zip]')
+      .locator('[data-stephook=zip]')
       .evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value));
     expect(values).toEqual(['', '']);
     await page.evaluate(() => document.getElementById('copy')!.remove());
@@ -204,7 +204,7 @@ describe.each(bindings)('an agent calling the tool, answered by the $binding', (
     });
     const answer = call({ zip: '94103', plan: 'basic' });
     await page.waitForTimeout(400);
-    expect(await page.inputValue('[data-stephook-key=zip]')).toBe('');
+    expect(await page.inputValue('[data-stephook=zip]')).toBe('');
     await page.evaluate(() => document.getElementById('banner')!.remove());
     expect(await answer).toMatchObject({ status: 'completed', goal: 'met' });
   });
@@ -215,8 +215,8 @@ describe.each(bindings)('an agent calling the tool, answered by the $binding', (
     expect(waiting).toMatchObject({ status: 'waiting_for_confirmation' });
     expect(waiting.message).toContain('waiting for confirmation on the page');
     // The form is filled, and nothing has pressed the site's button.
-    expect(await page.inputValue('[data-stephook-key=zip]')).toBe('94103');
-    expect(await page.locator('[data-stephook-key=price]').count()).toBe(0);
+    expect(await page.inputValue('[data-stephook=zip]')).toBe('94103');
+    expect(await page.locator('[data-stephook=price]').count()).toBe(0);
 
     await page.getByText('Send').click();
     // The run went on to its end while the agent was away. The next call says how it went.

@@ -8,8 +8,8 @@ import {
   allMarked,
   describeMark,
   explainProblem,
+  idOf,
   markerProblem,
-  VALUE,
   type Mark,
   type MarkerProblem,
 } from '../markers';
@@ -231,7 +231,7 @@ export function fill(element: HTMLElement, value: unknown): void {
 }
 
 interface Choice {
-  /** The option's public id: its `data-stephook-value`. */
+  /** The option's public id: its `data-stephook-id`. */
   id: string | null;
   value: string | undefined;
   label: string;
@@ -243,7 +243,7 @@ interface Choice {
 function choices(element: HTMLElement, group: HTMLElement[] = [element]): Choice[] {
   if (element instanceof HTMLSelectElement) {
     return [...element.options].map((option) => ({
-      id: option.getAttribute(VALUE),
+      id: idOf(option),
       value: option.value,
       label: squash(option.label),
       disabled: option.disabled || option.closest('optgroup')?.disabled === true,
@@ -265,7 +265,7 @@ function choices(element: HTMLElement, group: HTMLElement[] = [element]): Choice
     const label = labelsOf(option)[0] as HTMLElement | undefined;
     const isInput = option instanceof HTMLInputElement;
     return {
-      id: option.getAttribute(VALUE),
+      id: idOf(option),
       value: isInput ? option.value : option.dataset.value,
       label: squash(option.getAttribute('aria-label') ?? (label ?? option).textContent),
       disabled: isDisabled(option) || !(isVisible(option) || (label && isVisible(label))),
@@ -280,7 +280,7 @@ function choices(element: HTMLElement, group: HTMLElement[] = [element]): Choice
 /**
  * Picks from a select, a radio group or a list of options, by value or by the words it shows.
  * `group` is every element that shares the mark. With `byId`, the option is the one whose
- * `data-stephook-value` is the value, and nothing an option shows is matched.
+ * `data-stephook-id` is the value, and nothing an option shows is matched.
  */
 export function choose(
   element: HTMLElement,

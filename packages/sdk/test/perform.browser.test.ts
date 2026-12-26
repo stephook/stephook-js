@@ -26,12 +26,12 @@ const journey = {
 };
 
 const shop = `<!doctype html><body>
-  <form data-stephook-key="form" novalidate>
-    <label>Day <input data-stephook-key="day" aria-describedby="day-error"></label>
+  <form data-stephook="form" novalidate>
+    <label>Day <input data-stephook="day" aria-describedby="day-error"></label>
     <p id="day-error"></p>
-    <label>Service <select data-stephook-key="service">
+    <label>Service <select data-stephook="service">
       <option value=""><option value="cut">Cut<option value="colour">Colour</select></label>
-    <button data-stephook-key="next">Next</button>
+    <button data-stephook="next">Next</button>
   </form>
   <script>
     window.shopOf = () => window;
@@ -39,7 +39,7 @@ const shop = `<!doctype html><body>
     for (const type of ['input', 'change', 'click', 'focusin']) {
       document.addEventListener(type, (event) => window.heard.push(type), true);
     }
-    const $ = (marker) => document.querySelector('[data-stephook-key=' + marker + ']');
+    const $ = (marker) => document.querySelector('[data-stephook=' + marker + ']');
     $('form').onsubmit = (event) => {
       event.preventDefault();
       const ok = $('day').value >= '2027';
@@ -47,11 +47,11 @@ const shop = `<!doctype html><body>
       document.getElementById('day-error').textContent = ok ? '' : 'Pick a day that is still to come.';
       if (!ok) return;
       $('form').outerHTML =
-        '<div data-stephook-key="book"><button data-stephook-key="book-approve">Book it</button>' +
-        '<button data-stephook-key="book-decline">Not now</button></div>';
+        '<div data-stephook="book"><button data-stephook="book-approve">Book it</button>' +
+        '<button data-stephook="book-decline">Not now</button></div>';
       $('book-approve').onclick = () => {
         $('book').outerHTML =
-          '<p>Reference <b data-stephook-key="reference">R-204</b></p><p data-stephook-key="booked">Booked</p>';
+          '<p>Reference <b data-stephook="reference">R-204</b></p><p data-stephook="booked">Booked</p>';
       };
       $('book-decline').onclick = () => $('book').remove();
     };
@@ -189,7 +189,7 @@ describe('perform, on a page with no WebMCP', { timeout: 20_000 }, () => {
     await start({ service: 'cut' });
     expect(await finished()).toMatchObject({ error: { argument: 'day' } });
     expect(await page.evaluate(() => shopOf().heard)).toEqual([]);
-    expect(await page.inputValue('[data-stephook-key=day]')).toBe('');
+    expect(await page.inputValue('[data-stephook=day]')).toBe('');
     expect(await events('run_started')).toEqual([]);
   });
 

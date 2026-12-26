@@ -16,17 +16,17 @@ import type { Intent } from './intent';
 export interface Markers {}
 
 /**
- * The value of a `data-stephook-key` attribute on the page: 1 to 64 lowercase letters, digits and
+ * The value of a `data-stephook` attribute on the page: 1 to 64 lowercase letters, digits and
  * hyphens. It names a kind of thing, and may repeat, as on the rows of a list. Never a CSS
  * selector.
  */
 export type Marker = [keyof Markers] extends [never] ? string : keyof Markers & string;
 
-/** One element among those that share a key: the one whose `data-stephook-value` is `value`. */
+/** One element among those that share a key: the one whose `data-stephook-id` is `value`. */
 export interface MarkerRef {
   key: Marker;
   /**
-   * The value of the element's `data-stephook-value` attribute: the public id of one item, such
+   * The value of the element's `data-stephook-id` attribute: the public id of one item, such
    * as a URL slug. Never an internal id or personal data, and never the value to type into a
    * field.
    */
@@ -182,7 +182,7 @@ export type ChooseStep<S = SchemaInput> = StepBase &
     optional?: boolean;
     /**
      * The id of a catalog of the site. The argument is then the public id of one of its items, and
-     * the option picked is the one whose `data-stephook-value` is that id. The words an option
+     * the option picked is the one whose `data-stephook-id` is that id. The words an option
      * shows are never matched.
      */
     from?: string;
