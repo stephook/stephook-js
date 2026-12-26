@@ -1,5 +1,21 @@
 # @stephook/sdk
 
+## 0.8.0
+
+### Minor Changes
+
+- [#171](https://github.com/stephook/stephook-js/pull/171) [`7f8267e`](https://github.com/stephook/stephook-js/commit/7f8267ed00e603a5456a0d0d49f3675ca56ebb74) Thanks [@spandrelsys](https://github.com/spandrelsys)! - A page on your own machine runs local drafts with no site key: the SDK asks `stephook dev` for them. A page anywhere else is unchanged.
+
+  - A journey from StepHook, or from `stephook dev`, now wins over one with the same id passed to `init`.
+  - The dev overlay says each step in a plain sentence, and copies what went wrong for your coding agent.
+  - `serveLocalBundle` finds your drafts or what you pulled by itself, and `runJourney` reads the confirmations from the same file, so neither needs a path.
+  - `runJourney` takes `confirm: 'stop'`, which ends the run at the first confirmation.
+
+### Patch Changes
+
+- Updated dependencies [[`7f8267e`](https://github.com/stephook/stephook-js/commit/7f8267ed00e603a5456a0d0d49f3675ca56ebb74)]:
+  - @stephook/protocol@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes
