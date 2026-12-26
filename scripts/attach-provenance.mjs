@@ -21,7 +21,7 @@ export function packageOf(tag) {
 }
 
 export const fileName = ({ name, version }) =>
-  `${name.replace(/^@/, '').replace('/', '-')}-${version}${EXTENSION}`;
+  `${name.replace(/^@/, '').replaceAll('/', '-')}-${version}${EXTENSION}`;
 
 /**
  * The provenance as one line of JSON. Throws unless it is about the very file npm serves, and says
@@ -32,7 +32,7 @@ export function provenanceOf({ name, version }, attestations, integrity) {
   if (!bundle) throw new Error('npm has no provenance for it.');
   const statement = JSON.parse(Buffer.from(bundle.dsseEnvelope.payload, 'base64').toString('utf8'));
 
-  const purl = `pkg:npm/${name.replace('@', '%40')}@${version}`;
+  const purl = `pkg:npm/${name.replaceAll('@', '%40')}@${version}`;
   const served = Buffer.from(integrity.replace(/^sha512-/, ''), 'base64').toString('hex');
   const isSubject = (each) => each.name === purl && each.digest.sha512 === served;
   if (!statement.subject.some(isSubject)) {
@@ -64,7 +64,7 @@ export async function attachProvenance({ releases, fetch, attach }) {
     if (!released || assets.some(({ name }) => name.endsWith(EXTENSION))) continue;
     const { name, version } = released;
     try {
-      const path = name.replace('/', '%2f');
+      const path = encodeURIComponent(name);
       const [found, manifest] = [
         await read(fetch, `${REGISTRY}/-/npm/v1/attestations/${path}@${version}`),
         await read(fetch, `${REGISTRY}/${path}/${version}`),
