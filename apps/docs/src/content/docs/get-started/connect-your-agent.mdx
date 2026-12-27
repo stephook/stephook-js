@@ -1,0 +1,120 @@
+---
+title: Connect your agent
+description: Give the tools your product team builds in StepHook to your chatbot, with the Vercel AI SDK or the Google Gen AI SDK, or to agents from outside with WebMCP.
+sidebar:
+  order: 5
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import vercelChat from '../../../samples/connect/vercel-chat.tsx?raw';
+import vercelRoute from '../../../samples/connect/vercel-route.ts?raw';
+import googleChat from '../../../samples/connect/google-chat.ts?raw';
+import googleRoute from '../../../samples/connect/google-route.ts?raw';
+
+Your product team builds the tools in StepHook, from the elements you marked. You connect them to an
+agent once. After that your team adds, rewords and turns off tools, and your code stays the same.
+
+So skip the part of your AI SDK's guide where you define a tool. `stephook.tools()` returns each one with
+its name, its description and its arguments, and the code below passes them on.
+
+You need [StepHook on your page](/get-started/install/) and one published journey.
+
+## Pick your agent
+
+<Tabs syncKey="agent">
+<TabItem label="Vercel AI SDK">
+
+For your own chatbot, in React, with any model the AI SDK supports.
+
+```sh
+npm i ai @ai-sdk/react
+```
+
+**In the page**, give the tools to each request, and run the calls that come back:
+
+<Code code={vercelChat} lang="tsx" title="Chat.tsx" />
+
+**On your server**, hand the tools to the model without an `execute`, so that each call goes to the page:
+
+<Code code={vercelRoute} lang="ts" title="app/api/chat/route.ts" />
+
+A model given as text, as here, goes through Vercel's AI Gateway and needs its key. With a Claude model, also
+set the Anthropic option `sendReasoning: false`: Claude ties its reasoning to the list of tools, and yours
+changes from page to page.
+
+Written for `ai` 7.1 and `@ai-sdk/react` 4.0.
+
+</TabItem>
+<TabItem label="Google Gen AI SDK">
+
+For your own chatbot, with a Gemini model and any framework.
+
+```sh
+npm i @google/genai
+```
+
+**In the page**, send what the user says, and run the calls that come back. Your chat window calls
+`chat()` and shows its answer:
+
+<Code code={googleChat} lang="ts" title="google-chat.ts" />
+
+**On your server**, pass it on to Gemini. Your key stays there, in `GEMINI_API_KEY`:
+
+<Code code={googleRoute} lang="ts" title="app/api/chat/route.ts" />
+
+The file is a Next.js route. In another framework, call `POST` from your own route: it takes a
+standard `Request` and returns a `Response`.
+
+This uses Google's Interactions API, which keeps the conversation on Google's side.
+
+Written for `@google/genai` 3.12.
+
+</TabItem>
+<TabItem label="WebMCP">
+
+For agents from outside: the ones your customers bring, such as an assistant with a browser of its own.
+You write no code for this.
+
+1. **Your product team turns it on.** In StepHook, each journey has a
+   [WebMCP setting](/product-teams/journey-settings/). StepHook then registers its tool with the browser.
+2. **You check that the browser has WebMCP.** With npm there is nothing to do: the SDK loads the official
+   polyfill where it's missing. With the script tag, [add the polyfill's tag](/get-started/install/#with-a-script-tag).
+3. **You look at the result.** The [dev overlay](/cli/dev-overlay/) shows which journeys are offered over
+   WebMCP, with the name and the description that agents read.
+
+WebMCP is a proposed standard and still changing. Your code doesn't name it, so when it changes, you
+update the SDK.
+
+**Which agents can use it** is up to their makers. As of December 2026:
+
+- **ChatGPT** can, in the built-in browser of its desktop app. OpenAI calls them
+  [site tools](https://learn.chatgpt.com/docs/webmcp).
+- **Claude** has no documented support yet.
+
+We haven't tested a named agent with StepHook ourselves. [Browsers and agents](/reference/browsers-and-agents/)
+lists what we have tested.
+
+</TabItem>
+</Tabs>
+
+Using something else? [Give your own chatbot the page's tools](/sdk/chatbot/) has the same steps for any
+model.
+
+## When the user has to say yes
+
+A tool stops where your page asks the user to confirm. It answers `waiting_for_confirmation` with a
+message, and the model tells the user what to do. When the user has pressed your button and writes
+again, the model calls the tool once more and gets the result.
+
+To go on without the user writing anything, listen for `run_ended`, as
+[this sample](/sdk/chatbot/#when-the-user-has-to-say-yes) does. Its `tellModel` is `sendMessage({ text })`
+with the Vercel AI SDK, and `chat(text)` in the Google code above.
+
+## Before your chatbot goes live
+
+- **Protect the route.** Each request to `/api/chat` costs you money. Limit it as you do any other public
+  address of your site.
+- **Keep the conversation over page loads.** These samples hold it in memory, so a full page load starts
+  a new one. A journey's own run does go on.
+- **Keep the chat off the page's controls.** A tool uses a control only when a person could, so a chat
+  window that covers the form stops it.

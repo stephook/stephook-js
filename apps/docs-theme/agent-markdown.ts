@@ -29,6 +29,10 @@ export function agentMarkdown({ title, description, body, file }: Page): string 
       return `- [${label}](${attr(tag, 'href')})${about ? `: ${about}` : ''}`;
     })
     .replace(/^[ \t]*<\/?CardGrid>[ \t]*$/gm, '')
+    // Tabs: one section after another, each under its label.
+    .replace(/^[ \t]*<\/?Tabs\b[^>]*>[ \t]*$/gm, '')
+    .replace(/^[ \t]*<\/TabItem>[ \t]*$/gm, '')
+    .replace(/^[ \t]*<TabItem\b[^>]*>[ \t]*$/gm, (tag) => `### ${attr(tag, 'label')}`)
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   return `# ${title}\n\n${description ? `> ${description}\n\n` : ''}${text}\n`;

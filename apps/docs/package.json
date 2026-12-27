@@ -32,12 +32,17 @@
     "starlight-llms-txt": "^0.12.0"
   },
   "devDependencies": {
+    "@ai-sdk/react": "4.0.216",
     "@astrojs/check": "^0.9.12",
+    "@google/genai": "3.12.0",
     "@playwright/test": "~1.65.2",
     "@types/node": "^26.0.0",
     "@types/react": "19.3.4",
+    "ai": "7.1.20",
     "hono": "^5.0.3",
     "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rolldown": "1.5.0",
     "starlight-links-validator": "^0.27.2",
     "starlight-typedoc": "^0.23.3",
     "typedoc": "^0.28.20",

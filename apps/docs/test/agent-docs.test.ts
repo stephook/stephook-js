@@ -54,3 +54,11 @@ test('every page offers the Markdown copy to coding agents', () => {
   expect(html).toContain('Copy for your agent');
   expect(html).toContain('data-markdown="/get-started.md"');
 });
+
+test('tabs become one section each', () => {
+  const text = agentMarkdown({
+    title: 'Pick one',
+    body: '<Tabs syncKey="agent">\n<TabItem label="First" icon="star">\n\nOne.\n\n</TabItem>\n<TabItem label="Second">\n\nTwo.\n\n</TabItem>\n</Tabs>\n\nAfter.',
+  });
+  expect(text).toBe('# Pick one\n\n### First\n\nOne.\n\n### Second\n\nTwo.\n\nAfter.\n');
+});
