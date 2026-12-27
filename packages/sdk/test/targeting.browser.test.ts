@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Performs } from '../src/dev-hook';
+import type { DevView, Performs } from '../src/dev-hook';
 import type { Stephook } from '../src/shell';
 import { serveLocalBundle } from '../src/testing';
 import { browserType } from './engine.browser';
@@ -109,6 +109,11 @@ async function visit(automated: boolean) {
   await serveLocalBundle(page, { file });
   await page.route('https://cdn.stephook.com/**', (route) => route.abort());
   await page.goto(`${ORIGIN}/`);
+  // The page has no journey to call or to observe before its bundle has loaded.
+  await page.waitForFunction((dev) => {
+    const { stephook } = window as unknown as { stephook: Record<symbol, () => DevView> };
+    return stephook[Symbol.for(dev)]!().journeys.some(({ attached }) => attached);
+  }, 'stephook.dev');
   const heard = () => page.evaluate(() => (window as never as { heard: Heard[] }).heard);
   return { page, heard };
 }
