@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { toJourneyData } from '../src';
 import {
   validateBundle,
-  validateCatalog,
   validateEvent,
   validateJourney,
   validationCodes,
@@ -15,7 +14,7 @@ type Found = [ValidationCode, ...(string | number)[]];
 const first = { fill: 'zip', schema: { type: 'string' } };
 const journey = (over: object) => validateJourney({ ...getQuote, ...over });
 const steps = (...list: unknown[]) => journey({ steps: [first, ...list] });
-const linked = { expose: ['url'], start: '/quote', tool: { name: 'a', description: 'b' } };
+const offered = { expose: ['webmcp'], tool: { name: 'a', description: 'b' } };
 
 const bundle = (over: object) =>
   validateBundle({
@@ -25,8 +24,6 @@ const bundle = (over: object) =>
     configHash: '0'.repeat(64),
     publishedAt: '2026-12-14T12:00:00Z',
     journeys: [toJourneyData(getQuote)],
-    catalogs: [],
-    briefs: [],
     settings: { journeys: {} },
     killed: { site: false, journeys: [] },
     ...over,
@@ -55,22 +52,15 @@ const cases: [ReturnType<typeof validateJourney>, Found][] = [
     ['duplicate', 'steps', 1, 'branch', 0, 'steps', 0],
   ],
   [steps({ click: 'completed' }), ['reserved_id', 'steps', 1]],
-  [journey({ expose: ['url'], start: '/quote', tool: undefined }), ['needs_tool', 'tool']],
-  [journey({ ...linked, start: undefined }), ['needs_start', 'start']],
-  [
-    journey({ ...linked, intent: 'create.appointment', steps: [first, { click: 'go' }] }),
-    ['needs_confirm', 'steps'],
-  ],
+  [journey({ expose: ['webmcp'], tool: undefined }), ['needs_tool', 'tool']],
+  [journey({ ...offered, expose: ['url'] }), ['invalid_value', 'expose', 0]],
+  [steps({ choose: 'plan', from: 'plans', schema: {} }), ['unknown_field', 'steps', 1]],
   [journey({ steps: [{ confirm: 'send' }] }), ['needs_action', 'steps']],
   [
     steps({ confirm: 'pay', level: 'passkey', required: false }),
     ['confirm_level', 'steps', 1, 'required'],
   ],
   [steps({ confirm: 'pay', level: 'out-of-band' }), ['no_approved_marker', 'steps', 1]],
-  [
-    journey({ ...linked, intent: 'pay.order', steps: [first, { confirm: 'pay' }] }),
-    ['sensitive_link', 'steps'],
-  ],
   [steps({ ...first, id: 'b', override: true }), ['invalid_variable', 'steps', 1, 'override']],
   [
     journey({ intent: 'pay.order', steps: [{ ...first, variable: 'zip', override: true }] }),
@@ -91,14 +81,6 @@ describe('the code and place of a problem', () => {
   it("puts a journey's problems at its place in the bundle", () => {
     const bad = { ...toJourneyData(getQuote), steps: [first, { press: 'go' }] };
     expect(found(bundle({ journeys: [bad] }))).toEqual([['step_kind', 'journeys', 0, 'steps', 1]]);
-  });
-
-  it('gives a brief its own rules as codes', () => {
-    const brief = { slug: 'a', title: 'A', summary: 'You must buy.', journeys: ['nope'] };
-    expect(found(bundle({ briefs: [brief] }))).toEqual([
-      ['command', 'briefs', 0, 'summary'],
-      ['unknown_journey', 'briefs', 0, 'journeys', 0],
-    ]);
   });
 
   it('keeps an id that is awkward as text whole', () => {
@@ -127,11 +109,7 @@ describe('the code and place of a problem', () => {
     );
   });
 
-  it('is there for a catalog and an event', () => {
-    expect(found(validateCatalog({ id: 'a', url: 'x' }))).toEqual([
-      ['invalid_value', 'url'],
-      ['missing_field', 'key'],
-    ]);
+  it('is there for an event', () => {
     expect(found(validateEvent({ type: 'run_started' }))).toContainEqual([
       'missing_field',
       'journeyId',

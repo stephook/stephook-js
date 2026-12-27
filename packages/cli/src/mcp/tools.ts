@@ -30,12 +30,9 @@ export const TOOLS = {
   link: { command: ['link'], args: { siteKey: 'argument', confirmed: '--yes' } },
   context: { command: ['context'] },
   register: { command: ['register'], args: { dryRun: '--dry-run' } },
-  save_draft: {
-    command: ['drafts', 'save', '-'],
-    args: { kind: '--kind', document: 'stdin' },
-  },
+  save_draft: { command: ['drafts', 'save', '-'], args: { document: 'stdin' } },
   drafts: { command: ['drafts'] },
-  read_draft: { command: ['drafts', 'show'], args: { id: 'argument', kind: '--kind' } },
+  read_draft: { command: ['drafts', 'show'], args: { id: 'argument' } },
   pull_drafts: { command: ['pull', '--drafts'] },
   check: { command: ['check'], args: { file: '--file' } },
   look: { command: ['look'], args: { address: 'argument' } },
@@ -49,7 +46,6 @@ export const TOOLS = {
       confirm: '--confirm',
     },
   },
-  llms_txt: { command: ['brief', '--llms'], args: { file: '--file', host: '--host' } },
   setup_guide: { command: ['guide'] },
 } as const satisfies Record<string, ToolCommand>;
 

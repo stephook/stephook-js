@@ -17,6 +17,10 @@ const forAll = (kinds) => {
   );
 };
 
+/** What the format keeps so that stored events stay valid, and the SDK no longer sends. */
+export const retiredTypes = ['partial_fill', 'unknown_journey', 'link_ignored', 'link_performed'];
+const retiredChannel = 'url';
+
 const code = (value) => `\`${String(value)}\``;
 const list = (values) => values.map(code).join(', ');
 
@@ -25,7 +29,7 @@ function values(field) {
   if (field.$ref) return field.$ref.endsWith('/intent') ? 'An intent' : 'A tool name';
   if (field.anyOf) return field.anyOf.map(values).join(', or ');
   if (field.const !== undefined) return code(field.const);
-  if (field.enum) return list(field.enum);
+  if (field.enum) return list(field.enum.filter((value) => value !== retiredChannel));
   if (field.type === 'boolean') return '`true` or `false`';
   if (field.type === 'integer') return 'A whole number';
   if (field.type === 'array') return 'A list of names';
@@ -60,7 +64,7 @@ export async function eventsPage(schema, file) {
 }
 
 function page(schema) {
-  const kinds = schema.oneOf;
+  const kinds = schema.oneOf.filter((kind) => !retiredTypes.includes(kind.properties.type.const));
   const shared = forAll(kinds);
   const version = kinds[0].properties.schemaVersion.const;
 
@@ -89,7 +93,7 @@ This page lists version ${version} of the event format. It is generated from the
 \`@stephook/protocol\` publishes as \`event.v${version}.json\`, which is also what StepHook checks each
 event against. An event with a field that is not listed here is refused.
 
-No event holds what a person typed, what the page showed, or a link. The one exception is
+No event holds what a person typed or what the page showed. The one exception is
 \`report\` on \`run_ended\`: the fields of a response that the journey's goal names.
 
 ## Every event
@@ -107,7 +111,7 @@ ${sections.join('\n\n')}
 ## Names that stay
 
 Event types, field names and the values a field may hold are stored with every event. A released
-one is never renamed or removed. The version goes up when a field's meaning changes or a field
+one is never renamed or removed, so the JSON Schema also lists a few that the SDK no longer sends. The version goes up when a field's meaning changes or a field
 goes. A new type or a new optional field needs no new version.
 `;
 }

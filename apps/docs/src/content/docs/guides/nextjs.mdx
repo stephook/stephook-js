@@ -36,12 +36,10 @@ adds no elements to your page, so there is nothing to mismatch when React hydrat
 Write each key as a plain string, not one built at run time, so a text search can find it. See
 [Markers](/sdk/markers/).
 
-## Links work without a route
+## Runs go on across routes
 
-A link such as `/book#sh.journey=book-visit&sh.day=2027-03-01` needs no route of its own and no
-router code. The SDK reads the part after the `#` as it loads, before a router can drop it, and fills
-your real page. A page load ends the promise a call returned, but not the run. The run carries on
-when the visitor reaches the next page, in a full navigation or a client one.
+A page load ends the promise a call returned, but not the run. The run carries on when the visitor
+reaches the next page, in a full navigation or a client one.
 
 ## Response goals run in the browser only
 

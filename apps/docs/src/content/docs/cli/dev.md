@@ -9,7 +9,7 @@ sidebar:
 npx stephook dev
 ```
 
-Lets a page on your own machine run your journeys and briefs. Keep it running beside your app. It
+Lets a page on your own machine run your journeys. Keep it running beside your app. It
 serves one of two things, at `http://localhost:4319/bundle.json`:
 
 - With no site linked, the [drafts you saved on this machine](/cli/drafts/).
@@ -41,33 +41,3 @@ a local file, so nothing else may use it:
   sends them there; any other address in a local file is ignored.
 
 It writes no file and makes no request to StepHook. Press Ctrl+C to stop it.
-
-## Briefs
-
-The same server serves each brief in the file as plain text, at the path your site serves briefs
-on: `http://localhost:4319/steps/<slug>`. Paste that address into an agent on your machine, with a
-request, to see the link it writes. The brief is written again for each request, as StepHook writes
-it when it publishes: journeys that are stopped or switched off are left out, and a brief with none
-left answers 404. While the whole site is stopped, every brief answers 404.
-
-Briefs are written in StepHook, so there are none before you link a site and pull.
-
-Each brief is also served at `http://localhost:4319/<site key>/briefs/<slug>`, where `brief()` from
-`@stephook/sdk/server` fetches it. Pass `http://localhost:4319` as its `endpoint` to try your own
-brief route against the pulled file.
-
-A brief's links go to your site's first allowed host. To try them against your development server,
-pass its host: `npx stephook dev --host localhost:5173`. Links to a host on your machine use `http`.
-
-Briefs are served under `/steps` unless your site uses another prefix. Set the same one in
-`stephook.config.ts` as `briefPrefix`, such as `'/help/agents'`.
-
-## Print a brief
-
-```sh
-npx stephook brief visit
-```
-
-Prints the brief with the slug `visit`, as your site serves it, from what you pulled. With no slug,
-it lists the briefs. It takes `--file` and `--host` as `dev` does. A brief that breaks one of the
-rules that keep it documentation is not written: the command lists what to change and fails.

@@ -2,7 +2,7 @@
 import type { RunGoal, RunPath, StepErrorKind } from '@stephook/protocol';
 
 /**
- * How a call of `perform` ended.
+ * How a call ended.
  *
  * - A path (`completed`, `declined`, `abandoned` or `failed`): the run is over, and `goal` says
  *   whether its goal was met.
@@ -37,11 +37,15 @@ export interface PerformError {
   message: string;
 }
 
-/** What `perform` resolves with, for every call. It never rejects. */
-export interface PerformResult {
-  status: PerformStatus;
-  /** The run this call was part of, as in the run's events. None when no run had started. */
-  runId?: string;
+/**
+ * How a call ended where it returns at a confirmation instead of waiting there:
+ * `waiting_for_confirmation` says the run is at the site's own control. Call again to go on.
+ */
+export type CallStatus = PerformStatus | 'waiting_for_confirmation';
+
+/** What a call of a page tool answers with: plain data, to hand to the model as it is. */
+export interface ToolResult {
+  status: CallStatus;
   /** Whether the journey's goal was met, once the run is over. */
   goal?: RunGoal;
   /** What to do next, or what the user has to do. */
@@ -55,15 +59,15 @@ export interface PerformResult {
   fields?: { argument: string; message: string }[];
 }
 
-/**
- * How a call ended for an adapter that returns at a confirmation instead of waiting there:
- * `waiting_for_confirmation` says the run is at the site's own control. Call again to go on.
- */
-export type CallStatus = PerformStatus | 'waiting_for_confirmation';
-
 /** What an adapter gets back. */
-export interface CallResult extends Omit<PerformResult, 'status'> {
-  status: CallStatus;
+export interface CallResult extends ToolResult {
+  /** The run this call was part of, as in the run's events. None when no run had started. */
+  runId?: string;
+}
+
+/** What performing resolves with for a call that waits at a confirmation. It never rejects. */
+export interface PerformResult extends CallResult {
+  status: PerformStatus;
 }
 
 export type CallErrorKind = PerformErrorKind;

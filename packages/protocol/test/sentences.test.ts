@@ -15,7 +15,6 @@ it('says every kind of step in a sentence', () => {
       { fill: 'people', schema: { type: 'integer', minimum: 1, maximum: 8 }, optional: true },
       { fill: 'phone', schema: { type: 'string' }, variable: 'phone' },
       { choose: 'service', schema: { type: 'string', enum: ['tyres', 'full-service'] } },
-      { choose: 'plan', schema: { type: 'string' }, from: 'plans' },
       { click: { key: 'plan-row', value: 'basic' } },
       { id: 'details', waitFor: { url: '/book/details' } },
       {
@@ -34,18 +33,17 @@ it('says every kind of step in a sentence', () => {
     2. Fills in people, if a value is given: a whole number from 1 to 8.
     3. Fills in phone with what the site knows as {{phone}}.
     4. Chooses service: tyres or full-service.
-    5. Chooses plan: an item of the catalog plans.
-    6. Presses plan-row "basic".
-    7. Waits for the page /book/details.
-    8. Depends on what the page shows:
+    5. Presses plan-row "basic".
+    6. Waits for the page /book/details.
+    7. Depends on what the page shows:
        If plan-list shows:
          1. Waits until plan-list shows.
          2. Presses next.
        If no-cover shows:
          1. Reads no-cover.
-    9. Stops at buy. The visitor confirms there, with a passkey.
-    10. Stops at pay. The visitor approves somewhere else, and then paid shows.
-    11. Stops at accept. The visitor confirms there.
+    8. Stops at buy. The visitor confirms there, with a passkey.
+    9. Stops at pay. The visitor approves somewhere else, and then paid shows.
+    10. Stops at accept. The visitor confirms there.
     Done when the server answers POST /api/orders with 201."
   `);
 });

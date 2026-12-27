@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Stephook } from '../src/shell';
 import { browserType } from './engine.browser';
 
 const code = readFileSync(new URL('../dist/browser.global.js', import.meta.url));
@@ -28,7 +29,6 @@ const page = (tagIntegrity: string, attributes = '') => `<!doctype html>
       id: 'find',
       intent: 'search.product',
       tool: { name: 'find', description: 'Find a product.' },
-      expose: ['url'],
       start: '/',
       goal: { start: { marker: 'finder' }, done: { marker: 'found' } },
       steps: [{ fill: 'q', schema: { type: 'string' } }],
@@ -42,7 +42,7 @@ let browser: Browser;
 beforeAll(async () => void (browser = await browserType.launch()));
 afterAll(() => browser?.close());
 
-async function open(tagIntegrity = integrity, link = '', attributes = '') {
+async function open(tagIntegrity = integrity, attributes = '') {
   const tab = await browser.newPage();
   const requests: { url: string; type: string }[] = [];
   const warnings: string[] = [];
@@ -67,7 +67,7 @@ async function open(tagIntegrity = integrity, link = '', attributes = '') {
     // The site's bundle: data, from StepHook. None exists yet for this key.
     return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } });
   });
-  await tab.goto(`https://shop.example/${link}`);
+  await tab.goto('https://shop.example/');
   return { tab, requests, warnings };
 }
 
@@ -94,10 +94,16 @@ describe('the script tag', () => {
     expect(stephook.every(({ type }) => type === 'fetch')).toBe(true);
   });
 
-  it('fills the page from a link, with the one file', async () => {
-    const { tab, requests } = await open(integrity, '#sh.journey=find&sh.q=red%20shoes');
+  it('gives the page its tools, with the one file', async () => {
+    const { tab, requests } = await open();
+    const name = await tab.evaluate(async () => {
+      const { stephook } = window as unknown as { stephook: Stephook };
+      const [tool] = await stephook.tools();
+      void tool?.call({ q: 'red shoes' });
+      return tool?.name;
+    });
+    expect(name).toBe('find');
     await expect.poll(() => tab.getByLabel('Find').inputValue()).toBe('red shoes');
-    expect(await tab.evaluate(() => location.href)).toBe('https://shop.example/');
     expect(requests.filter(({ type }) => type === 'script').map(({ url }) => url)).toEqual([CDN]);
     expect(requests.filter(({ url }) => url.includes('shoes'))).toEqual([]);
   });
@@ -105,7 +111,6 @@ describe('the script tag', () => {
   it('takes debug and a local bundle address from its tag, the address only on this machine', async () => {
     const { warnings } = await open(
       integrity,
-      '',
       ' data-debug data-bundle-url="http://localhost:4747/bundle.json"',
     );
     await expect

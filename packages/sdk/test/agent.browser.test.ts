@@ -148,7 +148,7 @@ describe('an agent', () => {
     const stamps = await tab.evaluate(() => {
       const { recognizer } = window as never as { recognizer: Recognizer };
       return [
-        recognizer.stamp({ type: 'tool_call', channel: 'url' }),
+        recognizer.stamp({ type: 'tool_call', channel: 'bot' }),
         recognizer.stamp({ type: 'tool_call', channel: 'webmcp' }),
         recognizer.stamp({ type: 'run_ended' }),
       ];

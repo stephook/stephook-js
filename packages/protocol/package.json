@@ -30,7 +30,6 @@
     "./journey.v0.json": "./schema/journey.v0.json",
     "./machine.v0.json": "./schema/machine.v0.json",
     "./bundle.v0.json": "./schema/bundle.v0.json",
-    "./brief.v0.json": "./schema/brief.v0.json",
     "./event.v1.json": "./schema/event.v1.json",
     "./package.json": "./package.json"
   },

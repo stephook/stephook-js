@@ -24,8 +24,7 @@ npx stephook drafts save book-a-visit.json
 
 Checks the document first. If something is wrong, nothing is saved, and each problem is printed with
 its place in the document. A document that passes is saved under its `id`, over an earlier draft with
-that id. Pass `-` instead of a file to read it from standard input, so no file is needed at all. A
-catalog is saved the same way: the CLI tells the two apart. The format is in
+that id. Pass `-` instead of a file to read it from standard input, so no file is needed at all. The format is in
 [Journeys](/sdk/journeys/).
 
 After it saves, the CLI also says when your source lacks a marker the journey needs.
@@ -101,8 +100,8 @@ with a `*` in its address is left out: try it alone, with the whole address in `
 It uses Playwright, from your project. If you don't have it, run `npm i -D @playwright/test` and
 `npx playwright install chromium`.
 
-To watch a journey yourself, run [`stephook dev`](/cli/dev/) beside your app and open the link that
-`try` prints. [The dev overlay](/cli/dev-overlay/) shows each step as it happens.
+To watch a journey yourself, run [`stephook dev`](/cli/dev/) beside your app, open the page, and
+press **Run** in [the dev overlay](/cli/dev-overlay/). It shows each step as it happens.
 
 ## Where drafts are kept
 
@@ -141,7 +140,7 @@ use the same commands as tools, through [the MCP server](/cli/mcp/).
 
 A draft on your machine is for trying things out. A site in StepHook is what puts a journey in front
 of visitors, and lets your product team change it without a release, choose who gets it, stop it at
-once and see where it fails. Briefs are written there too.
+once and see where it fails.
 
 ```sh
 npx stephook login

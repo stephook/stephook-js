@@ -5,6 +5,7 @@
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Performs } from '../src/dev-hook';
 import type { SentEvent } from '../src/events';
 import type { PerformResult } from '../src/perform/result';
 import type { Stephook } from '../src/shell';
@@ -115,10 +116,11 @@ async function open(init: Record<string, unknown> = {}) {
       ([given, tag]) => {
         const shop = window as unknown as Shop;
         delete shop.result;
-        void shop.stephook
-          .journey('book-visit')
-          .perform(given as never, tag ? { channel: tag } : undefined)
-          .then((result) => (shop.result = result));
+        void (shop.stephook as never as Performs)[Symbol.for('stephook.perform')]!(
+          'book-visit',
+          given as never,
+          tag ? { channel: tag } : undefined,
+        ).then((result) => (shop.result = result));
       },
       [input, channel] as const,
     );
@@ -210,10 +212,11 @@ describe('perform, on a page with no WebMCP', { timeout: 20_000 }, () => {
     await page.evaluate((given) => {
       const shop = window as unknown as Shop;
       const stop = new AbortController();
-      void shop.stephook
-        .journey('book-visit')
-        .perform(given, { signal: stop.signal })
-        .then((result) => (shop.result = result));
+      void (shop.stephook as never as Performs)[Symbol.for('stephook.perform')]!(
+        'book-visit',
+        given,
+        { signal: stop.signal },
+      ).then((result) => (shop.result = result));
       (shop as unknown as { stop: AbortController }).stop = stop;
     }, args);
     await page.getByText('Book it').waitFor();
@@ -241,7 +244,11 @@ describe('perform, on a page with no WebMCP', { timeout: 20_000 }, () => {
   it('says why a journey that is not registered is not performed', async () => {
     const { page } = await open();
     const perform = (id: string) =>
-      page.evaluate((each) => shopOf().stephook.journey(each).perform({}), id);
+      page.evaluate(
+        (each) =>
+          (shopOf().stephook as never as Performs)[Symbol.for('stephook.perform')]!(each, {}),
+        id,
+      );
     expect(await perform('no-such')).toMatchObject({
       status: 'not_run',
       error: { kind: 'not_registered' },

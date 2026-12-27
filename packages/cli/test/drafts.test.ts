@@ -9,15 +9,16 @@ const JOURNEY = {
   intent: 'create.appointment',
   title: 'Book a visit',
   tool: { name: 'book_visit', description: 'Book a visit to the shop.' },
-  expose: ['url'],
   start: '/',
   goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
-  steps: [
-    { choose: 'plan', from: 'plans', schema: { type: 'string' } },
-    { confirm: 'visit-confirm' },
-  ],
+  steps: [{ choose: 'plan', schema: { type: 'string' } }, { confirm: 'visit-confirm' }],
 };
-const CATALOG = { id: 'plans', url: '/plans', key: 'plan' };
+const OTHER = {
+  ...JOURNEY,
+  id: 'ask-price',
+  title: 'Ask for a price',
+  tool: { name: 'ask_price', description: 'Ask the shop for a price.' },
+};
 const PAGE = ['visit-form', 'plan', 'visit-confirm', 'booked']
   .map((key) => `<div data-stephook="${key}"></div>`)
   .join('\n');
@@ -45,7 +46,7 @@ describe('stephook drafts, with no account', () => {
   it('keeps drafts outside the repository, and lists and reads them', async () => {
     const { api, h, save } = await project();
     const before = await readdir(h.cwd);
-    expect((await save(CATALOG)).out).toContain('Saved the catalog "plans" on this machine.');
+    expect((await save(OTHER)).out).toContain('Saved the journey "ask-price" on this machine.');
     const saved = await save(JOURNEY);
     expect(saved.code).toBe(0);
     expect(saved.out).toContain('stephook try book-visit');
@@ -53,10 +54,10 @@ describe('stephook drafts, with no account', () => {
     expect(api.requests).toEqual([]);
 
     const list = await h.run('drafts');
-    expect(list.out).toContain('book-visit  journey, Book a visit');
+    expect(list.out).toContain('book-visit  Book a visit');
     expect(list.out).toContain(h.place().dir);
     const shown = await h.run('drafts', 'show', 'book-visit');
-    expect(shown.out).toContain('1. Chooses plan: an item of the catalog plans.');
+    expect(shown.out).toContain('1. Chooses plan');
     expect(shown.out).toContain('2. Stops at visit-confirm. The visitor confirms there.');
     // What `show --json` prints can be changed and saved again as it is.
     const { out } = await h.run('drafts', 'show', 'book-visit', '--json');
@@ -69,7 +70,7 @@ describe('stephook drafts, with no account', () => {
 
   it('is private to the user', async () => {
     const { h, save } = await project();
-    await save(CATALOG);
+    await save(OTHER);
     const { stat } = await import('node:fs/promises');
     const { bundle, dir } = h.place();
     expect((await stat(bundle)).mode & 0o077).toBe(0);
@@ -86,25 +87,24 @@ describe('stephook drafts, with no account', () => {
     const asJson = await h.run('drafts', 'save', '-', '--json');
     expect(asJson.code).toBe(1);
     expect(JSON.parse(asJson.out)).toMatchObject({ saved: false, reason: 'invalid' });
-    expect((await save({ hello: 1 })).err).toContain('neither a journey');
+    expect((await save({ hello: 1 })).err).toContain('Not saved');
     expect((await h.run('drafts', 'save', 'none.json')).err).toContain('No file at none.json');
     expect(existsSync(h.place().dir)).toBe(false);
   });
 
-  it('warns about keys the source lacks and a catalog that is not saved yet', async () => {
+  it('warns about keys the source lacks', async () => {
     const { h } = await project();
     await writeFile(join(h.cwd, 'index.html'), PAGE.replace('"booked"', '"other"'));
     h.type(JSON.stringify(JOURNEY));
     const { warnings } = JSON.parse((await h.run('drafts', 'save', '-', '--json')).out);
     expect(warnings).toEqual([
-      { code: 'bundle-invalid', message: expect.stringContaining('plans') },
       { code: 'draft-marker-missing', key: 'booked', message: expect.stringContaining('booked') },
     ]);
   });
 
   it('removes one, or all after asking', async () => {
     const { h, save } = await project({ interactive: true });
-    await save(CATALOG);
+    await save(OTHER);
     await save(JOURNEY);
     expect((await h.run('drafts', 'remove', 'nothing')).code).toBe(1);
     expect((await h.run('drafts', 'remove', 'book-visit')).code).toBe(0);
@@ -123,20 +123,22 @@ describe('stephook drafts, with no account', () => {
     const { cwd } = h.ctx;
     await mkdir(app);
     h.ctx.cwd = app;
-    await save(CATALOG);
+    await save(OTHER);
     await rename(app, moved);
     h.ctx.cwd = moved;
     const { out } = await h.run('drafts');
     const name = /drafts adopt (\S+)/.exec(out)![1]!;
-    expect((await h.run('drafts', 'adopt', name)).out).toContain('Took over the catalog "plans"');
-    expect((await h.run('drafts')).out).toContain('plans');
+    expect((await h.run('drafts', 'adopt', name)).out).toContain(
+      'Took over the journey "ask-price"',
+    );
+    expect((await h.run('drafts')).out).toContain('ask-price');
     // Again, with a draft of the same id here.
     h.ctx.cwd = cwd;
-    await save(CATALOG);
+    await save(OTHER);
     await rm(moved, { recursive: true });
     const left = /drafts adopt (\S+)/.exec((await h.run('drafts')).out)![1]!;
     const refused = await h.run('drafts', 'adopt', left);
-    expect(refused.err).toContain('already has the catalog "plans"');
+    expect(refused.err).toContain('already has the journey "ask-price"');
   });
 
   it.skipIf(process.getuid?.() === 0)(
@@ -144,7 +146,7 @@ describe('stephook drafts, with no account', () => {
     async () => {
       const { h, save } = await project();
       await chmod(h.env.STEPHOOK_DATA_DIR!, 0o500);
-      const refused = await save(CATALOG);
+      const refused = await save(OTHER);
       expect(refused.err).toContain('STEPHOOK_DATA_DIR');
     },
   );
@@ -161,7 +163,7 @@ describe('stephook drafts, with no account', () => {
 describe('stephook link, with drafts on this machine', () => {
   async function ready(options: { interactive?: boolean } = {}) {
     const all = await project(options);
-    await all.save(CATALOG);
+    await all.save(OTHER);
     await all.save(JOURNEY);
     all.h.credentials.tokens.set(ORIGIN, 'shu_user');
     all.api.sites[0]!.draft = {
@@ -171,9 +173,7 @@ describe('stephook link, with drafts on this machine', () => {
       configHash: 'h',
       draft: true,
       killed: { site: false, journeys: [] },
-      journeys: [JOURNEY],
-      catalogs: [CATALOG],
-      briefs: [],
+      journeys: [OTHER, JOURNEY],
       settings: { journeys: {} },
     };
     return all;
@@ -189,14 +189,14 @@ describe('stephook link, with drafts on this machine', () => {
     const result = await h.run('link');
     expect(result.code).toBe(0);
     expect(result.out).toContain(
-      '? Write us1_abc to stephook.config.ts and upload the catalog "plans", the journey "book-visit" to Demo, switched off, with your marker keys? y',
+      '? Write us1_abc to stephook.config.ts and upload the journey "ask-price", the journey "book-visit" to Demo, switched off, with your marker keys? y',
     );
     expect(result.out).toContain(`${ORIGIN}/sites/site_1/journeys/book-visit`);
-    // The catalog goes before the journey that names it, and after the keys both use.
+    // The keys go before the journeys that use them.
     expect(puts(api)).toEqual([
       'elements',
       'variables',
-      'draft/catalog/plans',
+      'draft/journey/ask-price',
       'draft/journey/book-visit',
     ]);
     expect(api.requests.filter(({ path }) => path.includes('/draft/')).at(-1)!.origin).toBe(
@@ -248,7 +248,7 @@ describe('stephook link, with drafts on this machine', () => {
     const again = await h.run('link', '--yes');
     expect(again.code).toBe(0);
     expect(puts(api).filter((path) => path?.startsWith('draft/'))).toEqual([
-      'draft/catalog/plans',
+      'draft/journey/ask-price',
       'draft/journey/book-visit',
     ]);
     expect(await readdir(h.place().drafts)).toEqual([]);

@@ -1,4 +1,8 @@
-/** What agents see of a journey: one tool, its texts resolved, and the shape of its answers. */
+/**
+ * A journey as one tool: what an agent reads of it, whether it can do something here, and the call.
+ * The page's own code gets it from `stephook.tools()`, and an adapter such as WebMCP registers the
+ * same one, so both read the same words and get the same answers.
+ */
 import {
   collectArgs,
   collectResults,
@@ -7,10 +11,12 @@ import {
   walkSteps,
   type JourneyData,
   type JsonSchema,
+  type PerformChannel,
   runGoals,
 } from '@stephook/protocol';
 import { performErrorKinds, type CallStatus } from '../perform/result';
-import type { AdapterContext } from '../seams';
+import { isAt } from '../path';
+import type { AdapterContext, JourneyTool } from '../seams';
 import type { AgentTool } from './connection';
 
 const statuses: readonly CallStatus[] = [
@@ -96,5 +102,41 @@ export function describeTool(journey: JourneyData, context: AdapterContext): Age
       (step) => step.confirm !== undefined && context.confirmRequired(stepId(step)).value,
     ),
     untrustedContent: true,
+  };
+}
+
+export function createTool(
+  journey: JourneyData,
+  context: AdapterContext,
+  channel: PerformChannel,
+): JourneyTool {
+  return {
+    describe: () => describeTool(journey, context),
+    isUseful: () =>
+      journey.start === undefined ||
+      isAt(journey.start) ||
+      context.run()?.snapshot().status === 'active' ||
+      // An agent told to call again once the user has confirmed must find the tool.
+      context.keep().owed === true,
+    async call(input, signal) {
+      const from = Date.now();
+      const { toolName } = context;
+      // The run's id is for the event. The agent has no use for it.
+      const { runId, ...result } = await context.perform(input, signal);
+      // Never the message: it can be the site's own, with what the user typed in it.
+      const { kind, step } = result.error ?? {};
+      context.emit({
+        type: 'tool_call',
+        ...(runId !== undefined && { runId }),
+        toolName,
+        channel,
+        status: result.status,
+        ...(result.goal !== undefined && { goal: result.goal }),
+        ms: Date.now() - from,
+        ...(kind !== undefined && { errorKind: kind }),
+        ...(step !== undefined && { stepId: step }),
+      });
+      return result;
+    },
   };
 }

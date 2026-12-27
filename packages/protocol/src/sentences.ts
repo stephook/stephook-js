@@ -63,11 +63,8 @@ function sentence(step: StepData): Sentence {
       const other = step.override ? ', unless another value is given' : '';
       return say(`${verb} ${what} with what the site knows as {{${variable}}}${other}.`);
     }
-    const from =
-      step.choose !== undefined && step.from !== undefined
-        ? `an item of the catalog ${step.from}`
-        : valueWords(step.schema);
-    return say(`${verb} ${what}${step.optional ? ', if a value is given' : ''}: ${from}.`);
+    const optional = step.optional ? ', if a value is given' : '';
+    return say(`${verb} ${what}${optional}: ${valueWords(step.schema)}.`);
   }
   if (step.click !== undefined) return say(`Presses ${what}.`);
   if (step.waitFor !== undefined) {

@@ -1,10 +1,8 @@
 import {
-  exposeOf,
   isSecret,
   isStopped,
   locatorOf,
   markersOf,
-  originOf,
   stepId,
   variableNamePattern,
   variablesOf,
@@ -14,8 +12,6 @@ import {
   type SiteBundle,
 } from '@stephook/protocol';
 import { validateBundle } from '@stephook/protocol/validate';
-import { briefSite, DEFAULT_BRIEF_PREFIX } from '../briefs';
-import { compareLlms, llmsEntries, llmsLine, secretTest } from '../llms';
 import type { Place, ScanResult } from '../markers/scan';
 
 export type Level = 'off' | 'warn' | 'error';
@@ -24,12 +20,12 @@ export type Level = 'off' | 'warn' | 'error';
 export const CHECKS = {
   'bundle-invalid': {
     level: 'error',
-    summary: 'A journey, catalog, brief or setting in the file is not valid.',
+    summary: 'A journey or setting in the file is not valid.',
   },
   'bundle-advice': { level: 'warn', summary: 'Something in the file is valid but worth fixing.' },
   'marker-missing': {
     level: 'error',
-    summary: 'A live journey or catalog uses a data-stephook that is not in the source.',
+    summary: 'A live journey uses a data-stephook that is not in the source.',
   },
   'draft-marker-missing': {
     level: 'warn',
@@ -37,7 +33,7 @@ export const CHECKS = {
   },
   'marker-unused': {
     level: 'warn',
-    summary: 'A data-stephook in the source that no journey or catalog uses.',
+    summary: 'A data-stephook in the source that no journey uses.',
   },
   'variable-missing': {
     level: 'error',
@@ -59,34 +55,9 @@ export const CHECKS = {
     level: 'warn',
     summary: 'A data-stephook-id that looks like an email address or a long number.',
   },
-  'link-secret-field': {
+  'secret-field': {
     level: 'error',
-    summary: 'A journey offered by link takes a password, payment detail or one-time code.',
-  },
-  'link-click-before-confirm': {
-    level: 'warn',
-    summary: 'A journey offered by link clicks something before its first confirm.',
-  },
-  'link-hash-routing': {
-    level: 'warn',
-    summary: 'The site routes with #, but settings say links are written as fragments.',
-  },
-  'llms-missing': {
-    level: 'warn',
-    summary: 'The site serves a brief that its llms.txt does not link to.',
-  },
-  'llms-outdated': {
-    level: 'warn',
-    summary: "A line of llms.txt links to a brief but doesn't match its title or summary.",
-  },
-  'llms-gone': {
-    level: 'warn',
-    summary: 'A line of llms.txt links to a brief the site does not serve.',
-  },
-  'llms-secret-argument': {
-    level: 'error',
-    summary:
-      'llms.txt has a journey link that carries a password, payment detail or one-time code.',
+    summary: 'A journey takes a password, payment detail or one-time code.',
   },
 } as const satisfies Record<string, { level: Level; summary: string }>;
 
@@ -109,8 +80,7 @@ export interface Finding {
 
 interface Use {
   key: string;
-  journey?: string;
-  catalog?: string;
+  journey: string;
   step?: string;
   live: boolean;
 }
@@ -138,12 +108,7 @@ export function forValidation(raw: Record<string, unknown>) {
   };
 }
 
-export interface CheckSettings {
-  /** Where the site serves briefs, as `briefPrefix` in the config has it. */
-  briefPrefix?: string | undefined;
-}
-
-export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings = {}): Finding[] {
+export function runChecks(raw: unknown, scan: ScanResult): Finding[] {
   const findings: Omit<Finding, 'level'>[] = [];
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return [{ check: 'bundle-invalid', level: 'error', message: 'The file is not a site bundle.' }];
@@ -178,7 +143,7 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
   const bundle = validation.bundle as SiteBundle & { draft?: boolean };
   bundle.draft = file.draft === true;
 
-  // Which keys the journeys and catalogs use, and whether any use is live.
+  // Which keys the journeys use, and whether any use is live.
   const uses: Use[] = [];
   for (const journey of bundle.journeys) {
     const live = isLive(bundle, journey);
@@ -186,30 +151,21 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
       uses.push({ key, journey: journey.id, live, ...(step ? { step } : {}) });
     }
   }
-  for (const catalog of bundle.catalogs) {
-    uses.push({
-      key: catalog.key,
-      catalog: catalog.id,
-      live: !bundle.draft && !bundle.killed.site,
-    });
-  }
   const inSource = new Map(scan.keys.map((found) => [found.key, found]));
   const reported = new Set<string>();
   const sortedUses = [...uses].sort((a, b) => Number(b.live) - Number(a.live));
   for (const use of sortedUses) {
     if (inSource.has(use.key)) continue;
     const anyLive = uses.some((u) => u.key === use.key && u.live);
-    const id = `${use.key}|${use.journey ?? use.catalog}|${use.step ?? ''}`;
+    const id = `${use.key}|${use.journey}|${use.step ?? ''}`;
     if (reported.has(id) || (anyLive && !use.live)) continue;
     reported.add(id);
-    const who = use.journey
-      ? `The journey "${use.journey}"${use.step ? `, step "${use.step}",` : ''}`
-      : `The catalog "${use.catalog}"`;
+    const who = `The journey "${use.journey}"${use.step ? `, step "${use.step}",` : ''}`;
     findings.push({
       check: use.live ? 'marker-missing' : 'draft-marker-missing',
       message: `${who} uses data-stephook="${use.key}", which is not in the source.`,
       key: use.key,
-      ...(use.journey ? { journey: use.journey } : {}),
+      journey: use.journey,
       ...(use.step ? { step: use.step } : {}),
       fix: `Add data-stephook="${use.key}" to the element it names, written out in full so a text search finds it.`,
     });
@@ -219,7 +175,7 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
     if (used.has(found.key)) continue;
     findings.push({
       check: 'marker-unused',
-      message: `data-stephook="${found.key}" is in the source, but no journey or catalog uses it.`,
+      message: `data-stephook="${found.key}" is in the source, but no journey uses it.`,
       key: found.key,
       ...(found.at[0] ? { place: found.at[0] } : {}),
     });
@@ -268,111 +224,26 @@ export function runChecks(raw: unknown, scan: ScanResult, options: CheckSettings
     });
   }
 
-  const byLink = bundle.journeys.filter((journey) =>
-    exposeOf(journey, bundle.settings).includes('url'),
-  );
-  for (const journey of byLink) {
-    let confirmed = false;
+  for (const journey of bundle.journeys) {
     for (const step of walkSteps(journey.steps)) {
-      if (step.confirm !== undefined) confirmed = true;
-      if (step.click !== undefined && !confirmed) {
-        findings.push({
-          check: 'link-click-before-confirm',
-          journey: journey.id,
-          step: stepId(step),
-          message: `The journey "${journey.id}" is offered by link and clicks "${stepId(step)}" before its first confirm. Check the click can't submit anything.`,
-        });
-      }
       if (step.fill === undefined && step.choose === undefined) continue;
       const key = locatorOf(step)?.key;
       const secretSchema = step.schema !== undefined && isSecret(step.schema);
       const secretField = key !== undefined && inSource.get(key)?.secret === true;
       if (!secretSchema && !secretField) continue;
       findings.push({
-        check: 'link-secret-field',
+        check: 'secret-field',
         journey: journey.id,
         step: stepId(step),
         ...(key ? { key } : {}),
         ...(secretField && key ? { place: inSource.get(key)!.at[0]! } : {}),
-        message: `The journey "${journey.id}" is offered by link and fills "${stepId(step)}", which takes a password, payment detail or one-time code. A link never carries one.`,
-        fix: 'Take the step out of the journey, or stop offering the journey by link; the user types this themselves.',
+        message: `The journey "${journey.id}" fills "${stepId(step)}", which takes a password, payment detail or one-time code. An agent never handles one.`,
+        fix: 'Take the step out of the journey: the user types this themselves.',
       });
     }
   }
-  if (byLink.length > 0 && (bundle.settings.links ?? 'fragment') === 'fragment') {
-    const place = scan.hashRouting[0];
-    if (place) {
-      findings.push({
-        check: 'link-hash-routing',
-        place,
-        message:
-          'The site seems to route with #, but settings write links to journeys as fragments.',
-        fix: "Set the site's links to hash-route in the dashboard's settings, so links keep your routes.",
-      });
-    }
-  }
-
-  findings.push(...llmsFindings(bundle, scan, options.briefPrefix ?? DEFAULT_BRIEF_PREFIX));
 
   return findings as Finding[];
-}
-
-/** Each llms.txt in the source, against the briefs the site serves. */
-function llmsFindings(
-  bundle: SiteBundle,
-  scan: ScanResult,
-  prefix: string,
-): Omit<Finding, 'level'>[] {
-  if (scan.llmsTxt.length === 0) return [];
-  const hosts = bundle.allowedHosts ?? [];
-  const { entries } = llmsEntries(bundle, briefSite(bundle, hosts[0] ?? 'localhost'), prefix);
-  const isSecret = secretTest(
-    new Set(scan.keys.filter(({ secret }) => secret).map(({ key }) => key)),
-  );
-  const out: Omit<Finding, 'level'>[] = [];
-  for (const { file, text } of scan.llmsTxt) {
-    const found = compareLlms(text, entries, {
-      prefix,
-      hosts,
-      journeys: bundle.journeys,
-      isSecret,
-    });
-    for (const entry of found.missing) {
-      const line = llmsLine(entry, hosts[0] ? originOf(hosts[0]) : 'https://<your host>');
-      out.push({
-        check: 'llms-missing',
-        place: { file, line: 1 },
-        message: `${file} has no line for the brief "${entry.slug}".`,
-        fix: `Add this line, keeping the rest of the file as it is: ${line}`,
-      });
-    }
-    for (const each of found.outdated) {
-      out.push({
-        check: 'llms-outdated',
-        place: { file, line: each.line },
-        message: `This line of ${file} links to the brief "${each.slug}" but doesn't match its title or summary.`,
-        fix: `Replace the line with: ${each.expected}`,
-      });
-    }
-    for (const each of found.gone) {
-      out.push({
-        check: 'llms-gone',
-        place: { file, line: each.line },
-        message: `This line of ${file} links to the brief "${each.slug}", which the site doesn't serve.`,
-        fix: 'Remove the line, or publish the brief again in the dashboard.',
-      });
-    }
-    for (const each of found.secretArguments) {
-      out.push({
-        check: 'llms-secret-argument',
-        journey: each.journey,
-        place: { file, line: each.line },
-        message: `This line of ${file} has a link to "${each.journey}" that carries sh.${each.argument}, a password, payment detail or one-time code. A link never carries one.`,
-        fix: `Take sh.${each.argument} out of the link: the user types it on the page.`,
-      });
-    }
-  }
-  return out;
 }
 
 /** Applies the config's levels: drops what is `off`, and sets each finding's level. */

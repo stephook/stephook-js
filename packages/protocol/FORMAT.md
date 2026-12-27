@@ -31,8 +31,7 @@ repository defines one. This is one as the site bundle holds it:
 
 `validateJourney` (see [Entry points](#entry-points)) checks a journey like this one. `defineJourney`
 gives the same shape types, for this package's own tests and for tooling. A site's own code does not
-call it, and does not call `perform`: the SDK opens a journey from its registered link, or the WebMCP
-adapter calls it.
+call it, and does not call `perform`: the SDK does, from its tool.
 
 ## Steps
 
@@ -86,11 +85,9 @@ The observer always runs: it follows every journey from the page, whoever acts. 
 adapters that also offer the journey as a typed tool. It defaults to nothing, so a journey is
 observed only until it is exposed, here or in settings.
 
-There are two adapters. `url` offers the journey by link: a page opened with the journey's values
-after the `#` is filled in, as far as the first `confirm`. `webmcp` offers it as a WebMCP tool. A
-journey offered by link also needs `start`, the path of the page it starts on, such as `/book`. If
-its intent changes something, every way through it needs a `confirm`, because a link never submits.
-It can have no argument named `journey` or `via`, which a link uses for itself.
+There is one adapter, `webmcp`, which offers the journey as a WebMCP tool. A site's own chatbot gets
+the tool from the SDK whatever `expose` says. `start` is the path of the page the journey starts on,
+such as `/book`: the tool is offered there.
 
 A journey that lists an adapter in `expose` needs `tool: { name, description }`: the name agents call
 it by (up to 64 letters, digits and underscores, a letter first) and what it does, in the user's
@@ -128,10 +125,10 @@ A page, a server and the CLI go by the same rules, so each is written here once.
 
 - `isStopped(bundle, journeyId)`: whether the site or the journey is stopped, or settings switch it off.
 - `exposeOf(journey, settings)`: the adapters it is offered through, after settings.
-- `isSecret(schema)`: whether an argument is a secret, which a link and a brief never carry.
+- `isSecret(schema)`: whether an argument is a secret, which `stephook check` keeps out of a journey.
 - `markersOf(journey)`: every marker key it uses, with the step that names it. The goal's have none.
-- `isLoopback(host)` and `originOf(host)`: whether a host is the reader's own machine, and the origin
-  its links use.
+- `isLoopback(host)` and `originOf(host)`: whether a host is the reader's own machine, and its
+  origin.
 - `kindsOf(step)` and `locatorOf(step)`: a step's kind, and the key and value it names its element by.
 - `locateSteps(steps)`: every step in document order, those inside branches included. Each comes with
   its place, as a list of keys such as `['steps', 1, 'branch', 0, 'steps', 2]`, and `inBranch`.
@@ -153,9 +150,9 @@ JSON Schema 2020-12; both `validateJourney` and the published schema check it.
 A `fill` or `choose` step with `variable: 'phone'` takes its value from what the page sets with
 `stephook.setVariable('phone', …)`. It is a name, not a template.
 
-- **It is not an argument**, so agents aren't offered it and a link can't set it. Where the page has
+- **It is not an argument**, so agents aren't offered it. Where the page has
   no value, the user fills the field in.
-- **With `override: true`** it is an optional argument, and the value a link or an agent gives is
+- **With `override: true`** it is an optional argument, and the value an agent gives is
   used. Its description then says so.
 - A variable is text or a number. Validation refuses one for a boolean or a secret, and `override`
   without a `variable`. It warns about `override` where money moves or an account changes.
@@ -209,7 +206,7 @@ the goal was met by another route, or every step was done and the goal still was
 | `goal` | `met`, `not_met`, `unknown`                    | Whether its goal was met (`runGoals`). |
 
 A run's events also carry its channel, which says what drove it: `page` when nobody performed the
-journey, `webmcp`, `url`, `bot` or `test` (`runChannels`). The channel is never part of a journey.
+journey, `webmcp`, `bot` or `test` (`runChannels`). The channel is never part of a journey.
 
 - `completed` means every required step on the branch taken was finished, each `confirm` included.
   `declined` is a no at a `confirm`, `abandoned` a visit that ended first, `failed` a step error.
@@ -248,7 +245,7 @@ its value.
 ## Site bundle
 
 The site bundle is everything StepHook publishes for one site and environment, in one file: its
-journeys, catalogs and briefs, their settings, and what is stopped. It is data only. A page loads it
+journeys, their settings, and what is stopped. It is data only. A page loads it
 by its site key. `SiteBundle` is its type and `bundle.v0.json` its JSON Schema.
 
 ```json
@@ -262,21 +259,11 @@ by its site key. `SiteBundle` is its type and `bundle.v0.json` its JSON Schema.
   "allowedHosts": ["shop.example"],
   "ingest": "https://e.stephook.com/v1/events",
   "journeys": [{ "id": "get-quote", "intent": "check.quote", "goal": {}, "steps": [] }],
-  "catalogs": [{ "id": "covers", "url": "/covers", "key": "cover-row" }],
-  "briefs": [
-    {
-      "slug": "quote",
-      "title": "Get a quote",
-      "summary": "Price a policy.",
-      "journeys": ["get-quote"]
-    }
-  ],
   "settings": {
-    "links": "fragment",
     "journeys": {
       "get-quote": {
         "enabled": true,
-        "expose": ["webmcp", "url"],
+        "expose": ["webmcp"],
         "tool": { "description": "Get a car insurance quote in about two minutes" },
         "confirm": { "share-details": { "required": true } }
       }
@@ -293,13 +280,6 @@ The journey here is cut short: each one is a whole journey, as above.
 - **`configHash`** names the content, whatever the release: the SHA-256 of it, in hexadecimal. The
   same content has the same hash after it is put back.
 - **`journeys`** are the journeys the page runs. Ids are unique.
-- **`catalogs`** each name a page of the site that lists things to choose from, and the marker its
-  rows carry. Each row's public id is in `data-stephook-id`. A `choose` step takes its ids from
-  one with `from`: `{ "choose": "service", "from": "services", "schema": { "type": "string" } }`.
-  The argument is then an item's public id, and the option picked is the one whose
-  `data-stephook-id` is that id. What an option shows is never matched. A `from` that names no
-  catalog of the bundle is an error.
-- **`briefs`** each name the journeys a page for agents describes, in order. See [Briefs](#briefs).
 - **`settings`** change a journey without changing its steps. `tool.name` and `tool.description`
   each replace the journey's own, and `expose` replaces its list. `enabled: false` switches a
   journey off. If neither the journey nor settings give an exposed journey a tool name and
@@ -312,96 +292,10 @@ The journey here is cut short: each one is a whole journey, as above.
 `validateBundle(value)` returns `{ ok: true, bundle, warnings }` or `{ ok: false, errors }`. It
 checks the shape, each journey as `validateJourney` does, and that ids are unique. Settings or a
 kill for a journey the bundle doesn't have, a setting for a confirm step a journey doesn't have,
-and an exposed journey with no tool name or description are warnings. Each brief is checked with
-`checkBrief`. A brief that names a journey which is switched off or not offered by link is a
-warning, since that can change after the brief was written. Any other broken rule is an error.
+and an exposed journey with no tool name or description are warnings. Any other broken rule is an error.
 
 A bundle is served as `SignedBundle`: its exact bytes in base64url, and their signatures. Each
 names its algorithm in `alg`: ES256 and ML-DSA-65 today.
-
-## Briefs
-
-A brief is a page of plain Markdown, on the site's own domain, that describes tasks a visitor's
-agent can prepare by link. A product team writes it on purpose: a `slug`, a `title`, a `summary`,
-and the ids of the journeys it covers, in the order to consider them. `Brief` is its type and
-`brief.v0.json` its JSON Schema.
-
-```json
-{
-  "slug": "appointments",
-  "title": "Book or change an appointment at the salon",
-  "summary": "Book a new appointment, or move one you already have.",
-  "journeys": ["book", "reschedule"]
-}
-```
-
-`renderBrief(brief, journeys, site)` writes the text. `site` gives the `host`, and optionally
-`allowedHosts`, `links` (`fragment` or `hash-route`), and the site's `settings` and `catalogs`. It returns
-`{ ok: true, markdown }` or `{ ok: false, errors }`. The same input gives the same text, and no
-model writes any of it: the text is a fixed template, the brief's title and summary, and each
-journey's `title`, argument descriptions and schema rules.
-
-```text
-# Book or change an appointment at the salon
-
-Book a new appointment, or move one you already have.
-
-This page describes tasks on salon.example. Each one is a prefilled link
-that opens the right page with the details filled in. The person reviews
-them and presses the button on the page. Opening a link changes nothing.
-
-## Book a new appointment
-
-The service id comes from the catalog at https://salon.example/services.
-Each item there has data-stephook="service-row", and its id is in data-stephook-id.
-
-| Field   | Meaning                | Needed | Rules                  |
-|---------|------------------------|--------|------------------------|
-| service | The service to book    | yes    | an id from the catalog |
-| date    | Day of the appointment | yes    | YYYY-MM-DD             |
-| time    | Preferred start time   | no     | HH:MM, 24-hour         |
-
-Link: https://salon.example/book#sh.journey=book&sh.service=<service>&sh.date=<date>
-Optional: sh.time
-
-## Change an existing appointment
-
-| Field | Meaning                         | Needed | Rules        |
-|-------|---------------------------------|--------|--------------|
-| ref   | Booking reference \| from email | yes    | 6 characters |
-| date  | New day                         | yes    | YYYY-MM-DD   |
-
-Link: https://salon.example/manage#sh.journey=reschedule&sh.ref=<ref>&sh.date=<date>
-
-## Links in general
-
-Values use standard URL encoding; ( ) and ' are encoded as %28 %29 %27.
-Add sh.via=<agent name> to say which assistant made the link.
-Passwords, card numbers and one-time codes are never part of a link.
-```
-
-`checkBrief(brief, journeys, site)` returns what keeps a brief from being written. Each error has a
-`rule`, a `path`, the same place as a list of keys in `at`, and a `message`.
-
-| `rule`             | What is wrong                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `command`          | Text has a phrase of `briefBannedPhrases`, such as "you must" or "ignore".            |
-| `length`           | The title is empty or over 80 characters, or the summary is empty or over 280.        |
-| `unknown_journey`  | The brief names a journey that isn't there.                                           |
-| `repeated_journey` | The brief names a journey twice.                                                      |
-| `not_by_link`      | A journey is switched off, or `url` is not in its `expose`.                           |
-| `no_title`         | A journey has no `title` to head its section.                                         |
-| `no_start`         | A journey has no `start` page, or one with a `*`, so its link can't be shown.         |
-| `unknown_catalog`  | An argument takes its ids from a catalog that `site.catalogs` doesn't have.           |
-| `foreign_host`     | Text has an address on a host that isn't the site's, or `host` isn't an allowed host. |
-
-- The phrase check covers every word a person wrote that the brief shows: the title, the summary,
-  each journey's title, and each argument's description and schema rules. It matches whole words,
-  whatever the case.
-- An argument whose schema has `format: "password"` or `writeOnly: true` is never listed and never
-  part of the link. The SDK also leaves any password, payment or one-time-code field alone when a
-  link is opened, whatever the schema says.
-- Only the journeys the brief names are shown, and only arguments that are needed are in the link.
 
 ## Events
 
@@ -440,10 +334,9 @@ them, and `event.v1.json` is the JSON Schema of one event.
   `bundleVersion` and `source`), the SDK (`sdkVersion` and `install`), and the site's own analytics
   ids when its code gives them. When and where an event was received is for whoever stores it.
 - **The types.** `run_started`, `transition`, `step_error`, `confirm` and `run_ended` tell a run.
-  `partial_fill`, `link_performed`, `link_ignored` and `unknown_journey` tell a link.
   `variable` says what came of a step that takes its value from the page. `connection`
   and `tool_call` tell an agent interface. `settings_rejected` and `sdk_error` tell what went wrong.
-- **No values.** No field holds what a person typed, what the page showed, or a link. The one
+- **No values.** No field holds what a person typed, or what the page showed. The one
   exception is `report` on `run_ended`: the fields of a response that the journey's goal names.
   What was thrown is told by its name only, as `thrown`.
 - **Nothing rides along.** `validateEvent(value)` and `validateEventBatch(value)` refuse an event
@@ -495,6 +388,5 @@ Each error and warning has four fields:
 - `path` and `message` are for people. The wording can change in any release.
 - `at` is the same place as `path`, as a list of keys. Read this one in a tool: an id such as
   `1st-visit` stays whole in it, where the text has to quote it.
-- `code` says what is wrong, such as `missing_field` or `needs_confirm`. `validationCodes` lists them,
-  and a brief's problems have the `rule` of `checkBrief` as their code. A code never changes its
+- `code` says what is wrong, such as `missing_field` or `needs_confirm`. `validationCodes` lists them. A code never changes its
   meaning, and new ones can come.

@@ -67,4 +67,7 @@ transcript, the change to the app and the journeys.
   to a folder with the builds of both Playwrights: this repository's, for the checks, and the newest
   one, which the agent installs in the app. `CHROMIUM_PATH` is for the checks only: `stephook try`
   doesn't read it.
+- **Runs share `/tmp`.** What an agent makes there is removed after its run, and what was there before
+  stays. If an agent used such a file, the results name it in `foundInTmp`: it may have changed how
+  the run went.
 - **Read a transcript before you share it.** Keys in the environment are taken out. Nothing else is.

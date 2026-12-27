@@ -1,6 +1,5 @@
 /**
- * What each router fixture starts with: the SDK, and one journey offered by link and as a tool. The SDK is
- * imported before the router, so the link is read before the router touches the hash.
+ * What each router fixture starts with: the SDK, and one journey offered as a tool.
  */
 import { stephook } from '../../../src/browser';
 
@@ -14,7 +13,7 @@ export function startSdk() {
         id: 'book-table',
         intent: 'create.reservation',
         tool: { name: 'book_table', description: 'Book a table.' },
-        expose: ['url', 'webmcp'],
+        expose: ['webmcp'],
         start: '/book',
         goal: { start: { marker: 'form' }, done: { marker: 'booked' } },
         steps: [{ fill: 'date', schema: { type: 'string' } }, { confirm: 'book' }],

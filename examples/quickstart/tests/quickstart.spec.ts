@@ -6,20 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 // What the quickstart in the docs tells a reader to do, and what it says they will see.
-// `fixtures/bundle.json` is what `stephook pull` wrote for the journey and brief it describes.
+// `fixtures/bundle.json` is what `stephook pull` wrote for the journey it describes.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-test('the brief gives an agent the link, on the app’s own address', async ({ request }) => {
-  const answer = await request.get('/steps/book');
-  expect(answer.status()).toBe(200);
-  expect(answer.headers()['content-type']).toBe('text/plain; charset=utf-8');
-  expect(await answer.text()).toContain(
-    'http://localhost:5303/#sh.journey=book-a-visit&sh.day=<day>&sh.service=<service>',
-  );
-});
-
-test('the link fills the page and stops at the button, which the person presses', async ({
+test('the overlay runs the journey, which stops at the button the person presses', async ({
   page,
 }) => {
   const outside: string[] = [];
@@ -28,11 +19,15 @@ test('the link fills the page and stops at the button, which the person presses'
     if (hostname !== 'localhost' && hostname !== '127.0.0.1') outside.push(request.url());
   });
 
-  await page.goto('/#sh.journey=book-a-visit&sh.day=2027-03-01&sh.service=tyres');
-  await expect(page.getByLabel('Day')).toHaveValue('2027-03-01');
-  await expect(page.getByLabel('Service')).toHaveValue('tyres');
+  await page.goto('/');
   await page.getByRole('button', { name: 'StepHook' }).click();
-  await expect(page.getByText('Running (url): at book')).toBeVisible();
+  await page
+    .getByLabel('Arguments for book-a-visit')
+    .fill('{ "day": "2027-03-01", "service": "tyres" }');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.getByLabel('Day', { exact: true })).toHaveValue('2027-03-01');
+  await expect(page.getByRole('combobox')).toHaveValue('tyres');
+  await expect(page.getByText('Running (test): at book')).toBeVisible();
   await expect(page.getByText('Booked:')).toBeHidden();
 
   await page.getByRole('button', { name: 'Book', exact: true }).click();

@@ -47,8 +47,6 @@ const bundle = (version: number, rest: Partial<SiteBundle> = {}): SiteBundle => 
   expiresAt: '2999-01-01T00:00:00Z',
   allowedHosts: ['shop.example'],
   journeys: [],
-  catalogs: [],
-  briefs: [],
   settings: { journeys: {} },
   killed: { site: false, journeys: [] },
   ...rest,

@@ -28,7 +28,6 @@ export const apiReference = [
     sidebar: { label: 'SDK entry points', collapsed: true },
     entryPoints: [
       types('sdk/dist/browser.d.ts'),
-      types('sdk/dist/server.d.ts'),
       types('sdk/dist/testing.d.ts'),
       types('sdk/dist/sign.d.ts'),
     ],

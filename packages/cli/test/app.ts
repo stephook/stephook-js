@@ -11,7 +11,6 @@ export const JOURNEY = {
   intent: 'create.appointment',
   title: 'Book a visit',
   tool: { name: 'book_visit', description: 'Book a visit to the shop.' },
-  expose: ['url'],
   start: '/visit',
   goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
   steps: [
@@ -35,7 +34,7 @@ export const PAGE = `<!doctype html>
   };
 </script>`;
 
-/** The app under test: where it runs, and what it serves at `/visit`. */
+/** The app under test: where it runs, and what it serves at `/visit` and, for a site that routes with `#`, at `/`. */
 export const app = { origin: '', page: PAGE };
 
 let server: Server;
@@ -44,7 +43,7 @@ beforeAll(async () => {
   const sdk = await readFile(join(import.meta.dirname, '../../sdk/dist/browser.global.js'));
   server = createServer((req, res) => {
     if (req.url === '/sdk.js') res.setHeader('content-type', 'text/javascript').end(sdk);
-    else if (req.url!.split('?')[0] === '/visit')
+    else if (['/', '/visit'].includes(req.url!.split('?')[0]!))
       res.setHeader('content-type', 'text/html').end(app.page);
     else res.writeHead(404).end();
   });

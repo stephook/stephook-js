@@ -8,7 +8,7 @@ sidebar:
 <!-- Generated from the intent list by scripts/build-intents.mjs. Do not edit this page by hand. -->
 
 Every journey has one intent: what the task is, whatever the site calls it. Your product team picks it
-in the dashboard, under **What it does**. Results are grouped by it, and it decides what a link may do.
+in the dashboard, under **What it does**. Results are grouped by it.
 
 An intent is a verb and an object, such as `create.appointment`. Some objects have narrower kinds, which
 come third, as in `cancel.subscription.software`.
@@ -31,8 +31,7 @@ The list only grows. An intent is never renamed or removed, so results keep thei
 | `pay`     | Move money                                                      | Yes               |
 | `sign_in` | Authenticate                                                    | Yes               |
 
-A journey whose verb changes something needs a `confirm` step before it can be offered by
-[link](/sdk/links/#what-a-link-can-and-cannot-do).
+A journey whose verb changes something should stop at a [confirmation](/sdk/confirmation/) before it does.
 
 ## Objects
 

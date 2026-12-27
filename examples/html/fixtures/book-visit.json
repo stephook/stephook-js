@@ -2,7 +2,7 @@
   "id": "book-visit",
   "intent": "create.appointment",
   "tool": { "name": "book_visit", "description": "Book a visit to the shop." },
-  "expose": ["url"],
+  "expose": ["webmcp"],
   "start": "/",
   "goal": { "start": { "marker": "visit-form" }, "done": { "marker": "booked" } },
   "steps": [

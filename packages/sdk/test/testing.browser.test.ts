@@ -1,6 +1,6 @@
 /**
  * The Playwright helper, in a real browser, against a small quote site with three journeys: one
- * that asks for a quote and has to be confirmed, one that only reads, and one opened by link.
+ * that asks for a quote and has to be confirmed, one that only reads, and one that books a visit.
  */
 import type { JourneyData } from '@stephook/protocol';
 import type { Browser, Page } from 'playwright';
@@ -9,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   expectJourney,
   JourneyExpectationError,
-  openJourneyLink,
   provideJourneys,
   runJourney,
 } from '../src/testing';
@@ -50,7 +49,7 @@ const journeys: JourneyData[] = [
     id: 'book-visit',
     intent: 'create.appointment',
     tool: { name: 'book_visit', description: 'Book a visit to the shop.' },
-    expose: ['url'],
+    expose: ['webmcp'],
     start: '/book',
     goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
     steps: [
@@ -417,85 +416,13 @@ describe('confirmation levels', { timeout: 30_000 }, () => {
   });
 });
 
-describe('openJourneyLink', { timeout: 30_000 }, () => {
-  const link = `${ORIGIN}/book#sh.journey=book-visit&sh.day=2027-03-01`;
-
-  it('fills the form and stops at the first button, which it never presses', async () => {
-    const page = await open('/other');
-    const opened = await openJourneyLink(page, link, { fields: { day: '2027-03-01' } });
-    expect(opened).toMatchObject({
-      journey: 'book-visit',
-      stoppedAt: 'review',
-      left: { missing: [], invalid: [], ignored: [], unknown: 0 },
-    });
-    expect(await page.locator('[data-stephook=visit-confirm]').count()).toBe(0);
-    expect(await page.locator('[data-stephook=booked]').count()).toBe(0);
-  });
-
-  it("looks only at the linked journey's events, not at another journey's run that ended", async () => {
-    const page = await open('/other');
-    // A person's own run of another journey ends as the link's page loads.
-    await page.addInitScript(() => {
-      if (location.pathname !== '/book') return;
-      const w = window as unknown as { __stephookTest?: { events: unknown[] } };
-      (w.__stephookTest ??= { events: [] }).events.push(
-        { type: 'run_ended', journeyId: 'find-plan', outcome: { path: 'completed' } },
-        { type: 'transition', journeyId: 'find-plan', to: 'plan' },
-      );
-    });
-    const opened = await openJourneyLink(page, link, { fields: { day: '2027-03-01' } });
-    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
-  });
-
-  it('hears all of a page that loads, however much the page before had said', async () => {
-    const page = await open('/other');
-    await page.evaluate(() => {
-      const w = window as unknown as { __stephookTest?: { events: unknown[] } };
-      (w.__stephookTest ??= { events: [] }).events.push(...Array(20).fill({ type: 'sdk_error' }));
-    });
-    const opened = await openJourneyLink(page, link, { timeout: 5000 });
-    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
-  });
-
-  it('fails with the field when the form was not filled as expected', async () => {
-    const page = await open('/other');
-    await expect(openJourneyLink(page, link, { fields: { day: '2027-04-01' } })).rejects.toThrow(
-      'Journey "book-visit", opened by link, did not fill data-stephook="day" as expected: it holds "2027-03-01", not "2027-04-01".',
-    );
-  });
-
-  it('fails when the link was not acted on', async () => {
-    const page = await open('/other');
-    await expect(
-      openJourneyLink(page, `${ORIGIN}/other#sh.journey=book-visit&sh.day=2027-03-01`, {
-        timeout: 4000,
-      }),
-    ).rejects.toThrow(/was ignored: wrong_page/);
-  });
-
-  it('fails with the key when the link could not fill a field', async () => {
-    const page = await open('/other', {
-      edit: (html, path) =>
-        path === '/book' ? html.replace('data-stephook="day"', 'data-agent="day"') : html,
-    });
-    await expect(openJourneyLink(page, link)).rejects.toThrow(
-      /did not stop at a confirmation \(step "day" looks for data-stephook="day": missing\)/,
-    );
-  });
-});
-
 describe('provideJourneys', { timeout: 30_000 }, () => {
   it('registers fixture journeys on a page that holds none, open now or loaded later', async () => {
     const page = await open('/other', { bare: true });
     await provideJourneys(page, journeys);
-    const opened = await openJourneyLink(
-      page,
-      `${ORIGIN}/book#sh.journey=book-visit&sh.day=2027-03-01`,
-      {
-        fields: { day: '2027-03-01' },
-      },
-    );
-    expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
+    await page.goto(`${ORIGIN}/book`);
+    const opened = await runJourney(page, 'book-visit', { day: '2027-03-01' }, { journeys });
+    expect(opened).toMatchObject({ path: 'completed', goal: 'met' });
     // A page opened after the call is given them too.
     const fresh = await browser.newPage();
     await provideJourneys(fresh, journeys);

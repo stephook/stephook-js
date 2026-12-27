@@ -24,5 +24,4 @@ sidebar:
 
 ## Look after it
 
-- [**List your briefs in llms.txt**](/guides/llms-txt/): help agents find them.
 - [**Remove StepHook**](/guides/remove/): in the order that breaks nothing.

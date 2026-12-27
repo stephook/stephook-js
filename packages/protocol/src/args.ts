@@ -19,8 +19,7 @@ const KNOWN_BY_SITE =
   'Filled in by the site when it knows the value. Needed only to use a different one.';
 
 /**
- * Whether the page alone gives the step its value: it takes a variable that no link and no agent
- * may replace. Such a step is not an argument.
+ * Whether the page alone gives the step its value: it takes a variable that no agent may replace. Such a step is not an argument.
  */
 export const isFromSite = (step: StepData): boolean =>
   step.variable !== undefined && step.override !== true;

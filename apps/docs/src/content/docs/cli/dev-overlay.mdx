@@ -10,7 +10,7 @@ import devOverlay from '../../../samples/dev-overlay.ts?raw';
 import viteOptimizeDeps from '../../../samples/vite-optimize-deps.ts?raw';
 
 The dev overlay is a panel on your own page, in development only. It shows the journeys registered
-on the page, the briefs that name them, and which of their markers the page has. It follows each
+on the page, and which of their markers the page has. It follows each
 run as you or an agent use the page, and it runs a journey for you up to the site's own
 confirmation.
 
@@ -33,7 +33,7 @@ doesn't stop on an outdated dependency and leave the page unobserved until Vite 
 
 For each journey registered on the page:
 
-- Its id and title, and how it's offered: by link, to WebMCP, or both, with the name and
+- Its id and title, and whether it's offered over WebMCP, with the name and
   description agents read.
 - Its goal, from its start marker to its done marker.
 - Its steps in order, each in a plain sentence with the marker key it uses. A key the page doesn't have yet
@@ -41,7 +41,6 @@ For each journey registered on the page:
 - The [variable](/sdk/variables/) a step takes its value from, and whether the page has set it. Never
   the value.
 - Where its run is: the step it waits at, then how the last run ended.
-- The brief that names it, and where your site serves that brief.
 
 **Show markers** outlines every marked element, with its key and value. The
 outlines are drawn in the overlay's own layer: the overlay never changes your page's elements.
@@ -61,22 +60,16 @@ the step and the marker, for your coding agent to fix.
 ## Copy a prompt
 
 **Copy prompt** copies a prompt for a coding agent on your machine, to try the journey the way an
-agent would. It points the agent at the journey's brief when one names it, else at the journey's
-link, else at the WebMCP tool, with the arguments above. It always asks the agent to stop at the
+agent would. It names the journey's tool, with the arguments above. It always asks the agent to stop at the
 confirmation. The prompt is written from fixed text and the journey's own fields, never from text
 on your page.
-
-**Copy link** copies the journey's link with those arguments, in the shape your settings name. A
-link never carries a password, a payment detail or a one-time code. **Copy brief** copies the brief
-as your site serves it, written for the host the page is on.
 
 ## Options
 
 The overlay function takes the SDK and these options:
 
-| Option        | What it does                                                                        |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `briefPrefix` | Where your site serves briefs, as you set it in `brief()`. The default is `/steps`. |
-| `open`        | Opens the panel at once.                                                            |
+| Option | What it does             |
+| ------ | ------------------------ |
+| `open` | Opens the panel at once. |
 
 It returns a function that removes the overlay.

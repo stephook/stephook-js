@@ -23,7 +23,7 @@ file in your repository.
 | Command                                             | What it does                                                             |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`init`](/cli/init/)                                | Installs the SDK and writes `stephook.config.ts`.                        |
-| [`drafts`](/cli/drafts/)                            | Saves, reads and removes draft journeys and catalogs.                    |
+| [`drafts`](/cli/drafts/)                            | Saves, reads and removes draft journeys.                                 |
 | [`look`](/cli/drafts/#see-what-is-on-the-page)      | Lists what is marked on your running page, and what can start there.     |
 | [`try`](/cli/drafts/#try-it)                        | Runs a journey on your page and says which step stopped it.              |
 | [`dev`](/cli/dev/)                                  | Lets your page on localhost run the drafts, or what you pulled.          |
@@ -33,7 +33,6 @@ file in your repository.
 | [`sites`](/cli/sign-in/#link-a-site)                | Lists your sites, or adds one.                                           |
 | [`register`](/cli/register/)                        | Reports the marker keys in your code to your site.                       |
 | [`pull`](/cli/sign-in/#pull-journeys)               | Copies the site's published journeys to your machine.                    |
-| [`brief`](/cli/dev/#print-a-brief)                  | Prints a brief as your site serves it.                                   |
 | [`doctor`](/cli/init/#check-what-is-set-up)         | Shows what is set up, safe to paste into an issue.                       |
 | [`guide`](/guides/set-up-with-your-agent/)          | Prints the steps for your coding agent to set StepHook up with you.      |
 | [`context`](/cli/drafts/#what-an-agent-reads-first) | Prints the journey format, the marker rules and what there is.           |

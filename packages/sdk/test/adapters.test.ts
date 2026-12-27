@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { defineJourney, type JourneyData } from '@stephook/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PERFORM, type Performs } from '../src/dev-hook';
 import { createAdapter } from '../src/adapters/adapter';
 import { createMachine, type JourneyEngine, type Run } from '../src/engine';
 import type { SentEvent } from '../src/events';
@@ -381,7 +382,7 @@ describe('perform, by id', () => {
   it('does the same steps for a journey that no adapter offers, and tags its actions bot', async () => {
     const { stephook, tools, log } = await setup(defineJourney({ ...journey, expose: [] }));
     expect(tools.size).toBe(0);
-    expect(await stephook.journey('get-quote').perform(args)).toEqual({
+    expect(await (stephook as never as Performs)[PERFORM]!('get-quote', args)).toEqual({
       status: 'completed',
       goal: 'met',
       results: { price: 89 },
@@ -392,11 +393,13 @@ describe('perform, by id', () => {
 
   it('tags a test as a test, and anything else as bot', async () => {
     const { stephook, log } = await setup();
-    await stephook.journey('get-quote').perform(args, { channel: 'test' });
+    await (stephook as never as Performs)[PERFORM]!('get-quote', args, { channel: 'test' });
     expect(log[0]).toBe('test change zip');
     openSite(() => {});
     log.length = 0;
-    void stephook.journey('get-quote').perform(args, { channel: 'webmcp' as never });
+    void (stephook as never as Performs)[PERFORM]!('get-quote', args, {
+      channel: 'webmcp' as never,
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(log[0]).toBe('bot change zip');
   });
@@ -404,12 +407,12 @@ describe('perform, by id', () => {
   it('says why when the journey is turned off, was removed, or init was never called', async () => {
     const { stephook, publish, remove } = await setup();
     publish(file({}, killed));
-    expect(await stephook.journey('get-quote').perform(args)).toMatchObject({
+    expect(await (stephook as never as Performs)[PERFORM]!('get-quote', args)).toMatchObject({
       status: 'not_run',
       error: { kind: 'turned_off' },
     });
     remove();
-    expect(await stephook.journey('get-quote').perform(args)).toMatchObject({
+    expect(await (stephook as never as Performs)[PERFORM]!('get-quote', args)).toMatchObject({
       status: 'not_run',
       error: { kind: 'not_registered' },
     });
@@ -421,7 +424,7 @@ describe('perform, by id', () => {
       createBundle: () => fakeBundle().client,
     });
     idle.register(journey);
-    expect(await idle.journey('get-quote').perform(args)).toMatchObject({
+    expect(await (idle as never as Performs)[PERFORM]!('get-quote', args)).toMatchObject({
       error: { kind: 'not_registered', message: expect.stringContaining('init') },
     });
   });
@@ -435,7 +438,7 @@ describe('perform, by id', () => {
     });
     bare.on('sdk_error', (event) => events.push(event as never));
     bare.init({ journeys: [journey] });
-    expect(await bare.journey('get-quote').perform(args)).toMatchObject({
+    expect(await (bare as never as Performs)[PERFORM]!('get-quote', args)).toMatchObject({
       status: 'failed',
       error: { kind: 'unexpected' },
     });

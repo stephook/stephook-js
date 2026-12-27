@@ -59,9 +59,3 @@ A page on your own machine asks `http://127.0.0.1:4319` for its bundle first, wh
 [`stephook dev`](/cli/dev/) serves it. If your development server sends a policy, add that address to
 `connect-src` there. The [dev overlay](/cli/dev-overlay/) adds a style element, so it needs
 `style-src 'unsafe-inline'`, in development only.
-
-## Briefs
-
-Your [brief route](/sdk/serve-briefs/) fetches your site's bundle from `cdn.stephook.com` on your
-server, not in the browser, so it needs nothing in your Content Security Policy. If your server
-limits outgoing requests, allow `https://cdn.stephook.com`.

@@ -6,8 +6,9 @@
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Performs } from '../src/dev-hook';
 import type { PerformResult } from '../src/perform/result';
-import type { Stephook } from '../src/shell';
+
 import { browserType } from './engine.browser';
 import { bundleUrl, createSigner, emptyBundle, flagsUrl, served } from './signed';
 
@@ -168,9 +169,11 @@ describe('a site with only a site key', { timeout: 20_000 }, () => {
       .toContainEqual(expect.objectContaining({ type: 'run_ended', journeyId: 'file-claim' }));
     expect((await events()).map(({ journeyId }) => journeyId)).not.toContain('get-quote');
     const result = await page.evaluate(() =>
-      (window as never as { stephook: Stephook }).stephook
-        .journey('get-quote')
-        .perform({ zip: '94110' }, { channel: 'test' }),
+      (window as never as { stephook: Performs }).stephook[Symbol.for('stephook.perform')]!(
+        'get-quote',
+        { zip: '94110' },
+        { channel: 'test' },
+      ),
     );
     expect(result).toMatchObject({ status: 'not_run', error: { kind: 'turned_off' } } satisfies {
       status: PerformResult['status'];
@@ -198,9 +201,11 @@ describe('a site with only a site key', { timeout: 20_000 }, () => {
 describe('what stops everything', { timeout: 20_000 }, () => {
   const perform = (page: Page) =>
     page.evaluate(() =>
-      (window as never as { stephook: Stephook }).stephook
-        .journey('get-quote')
-        .perform({ zip: '94110' }, { channel: 'test' }),
+      (window as never as { stephook: Performs }).stephook[Symbol.for('stephook.perform')]!(
+        'get-quote',
+        { zip: '94110' },
+        { channel: 'test' },
+      ),
     );
 
   it('runs nothing on a host the bundle does not list', async () => {

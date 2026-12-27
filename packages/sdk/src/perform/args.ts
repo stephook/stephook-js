@@ -1,5 +1,5 @@
 /** Checks a call's arguments before anything on the page is touched. The site checks them again. */
-import { fitsPattern, isSecret, type ArgsSchema, type JsonSchema } from '@stephook/protocol';
+import { fitsPattern, type ArgsSchema, type JsonSchema } from '@stephook/protocol';
 import type { CallError } from './result';
 
 const wrong = (argument: string, message: string): CallError => ({
@@ -25,7 +25,7 @@ export function problem(value: unknown, schema: JsonSchema): string | undefined 
     if (number < minimum) return `must be at least ${minimum}`;
     if (number > maximum) return `must be at most ${maximum}`;
   }
-  // A pattern typed in the dashboard runs on what a link or an agent sends: never on a long text,
+  // A pattern typed in the dashboard runs on what an agent sends: never on a long text,
   // so a pattern that backtracks badly can't hang the page.
   if (pattern !== undefined && text.length > PATTERN_INPUT_MAX) {
     return `must have at most ${PATTERN_INPUT_MAX} characters`;
@@ -79,44 +79,4 @@ export function checkArgs(
     }
   }
   return { args };
-}
-
-/** What a link's values could not be used for. Names only: never a value. */
-export interface LinkLeft {
-  /** Required arguments the link did not give. */
-  missing: string[];
-  /** Arguments whose value the journey does not take. */
-  invalid: string[];
-  /**
-   * What a link never fills: a password, payment or one-time-code field, or one that only the page
-   * fills in from a variable.
-   */
-  sensitive: string[];
-  /** How many names the journey has no argument for. */
-  unknown: number;
-}
-
-/**
- * A link's arguments: every value that is right is used, and the rest is left for the user. Unlike
- * `checkArgs`, nothing here stops the call.
- */
-export function sortArgs(
-  input: Record<string, unknown>,
-  schema: ArgsSchema,
-  isPast: (step: string) => boolean,
-  isFromSite: (step: string) => boolean = () => false,
-): { args: Args; left: LinkLeft } {
-  const args: Args = {};
-  const left: LinkLeft = { missing: [], invalid: [], sensitive: [], unknown: 0 };
-  for (const [name, value] of Object.entries(input)) {
-    const property = Object.hasOwn(schema.properties, name) ? schema.properties[name]! : undefined;
-    if (isFromSite(name)) left.sensitive.push(name);
-    else if (property === undefined) left.unknown++;
-    // A schema can say so itself. The page says so too, once the field is there.
-    else if (isSecret(property)) left.sensitive.push(name);
-    else if (problem(value, property) !== undefined) left.invalid.push(name);
-    else args[name] = value;
-  }
-  left.missing = schema.required.filter((name) => !Object.hasOwn(input, name) && !isPast(name));
-  return { args, left };
 }

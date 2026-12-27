@@ -116,27 +116,6 @@ export function journeysFrom(source: JourneysSource): JourneyData[];
 export type JourneysSource = readonly JourneyData[] | SiteBundle | SignedBundle | string;
 
 // @public (undocumented)
-export interface LinkOptions {
-    fields?: Record<string, string>;
-    timeout?: number;
-}
-
-// @public
-export interface LinkRun {
-    // (undocumented)
-    events: HeardEvent[];
-    // (undocumented)
-    journey: string;
-    left: {
-        ignored: string[];
-        invalid: string[];
-        missing: string[];
-        unknown: number;
-    };
-    stoppedAt?: string;
-}
-
-// @public (undocumented)
 export interface LocalBundleOptions {
     file?: string;
 }
@@ -150,9 +129,6 @@ export interface MarkerFault {
     // (undocumented)
     value?: string;
 }
-
-// @public
-export function openJourneyLink(page: Page, url: string, options?: LinkOptions): Promise<LinkRun>;
 
 // @public (undocumented)
 export interface PageJourney {

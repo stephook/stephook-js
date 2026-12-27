@@ -1,6 +1,6 @@
 /**
  * The code that performs a journey: its own chunk, loaded the first time one is performed. It
- * names no protocol: an adapter such as WebMCP, a link or the site's own code all call this.
+ * names no protocol: an adapter such as WebMCP and the site's own code both call this.
  */
 import { collectArgs, compileJourney, type JourneyData } from '@stephook/protocol';
 import type { Performer } from '../seams';

@@ -215,7 +215,7 @@ const kinds = [
   ),
   kind(
     'partial_fill',
-    'A link was opened. The names of the arguments it left for the user. Never a value, never the link.',
+    'No longer sent. A link was opened. The names of the arguments it left for the user. Never a value, never the link.',
     {
       journeyId,
       runId: run.runId.optional(),
@@ -228,7 +228,7 @@ const kinds = [
   ),
   kind(
     'variable',
-    'A call or a link came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands.',
+    'A call came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands.',
     {
       journeyId,
       runId: run.runId.optional(),
@@ -239,17 +239,21 @@ const kinds = [
       ),
     },
   ),
-  kind('unknown_journey', 'A link named a journey the site does not have.', {
+  kind('unknown_journey', 'No longer sent. A link named a journey the site does not have.', {
     name: described(
       z.union([journeyId, z.literal('invalid')]),
       "The id the link named if it could be a journey's, or invalid.",
     ),
   }),
-  kind('link_ignored', 'A link was read and not acted on.', {
+  kind('link_ignored', 'No longer sent. A link was read and not acted on.', {
     journeyId: journeyId.optional(),
     reason: described(z.enum(linkIgnoredReasons), 'Why the link was left alone.'),
   }),
-  kind('link_performed', 'A link did what it could, up to the first confirmation.', call),
+  kind(
+    'link_performed',
+    'No longer sent. A link did what it could, up to the first confirmation.',
+    call,
+  ),
   kind('tool_call', "An agent called a journey's tool, and the call answered.", {
     ...call,
     toolName,

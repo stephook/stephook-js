@@ -1,0 +1,159 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { SentEvent } from '../src/events';
+import { createTool } from '../src/adapters/tool';
+import type { CallResult } from '../src/perform/result';
+import type { PerformRequest } from '../src/seams';
+import { createStephook } from '../src/shell';
+import { fakes, file, killed, omit, quote } from './fakes';
+
+const claim = {
+  ...omit(quote, 'expose'),
+  id: 'file-claim',
+  title: 'File a claim',
+  tool: { name: 'file_claim', description: 'File a claim' },
+};
+
+/** A shell whose journeys answer with `answer`, and the events and calls it made. */
+function setup(answer: CallResult = { status: 'completed' }, ...saved: Parameters<typeof fakes>) {
+  const all = fakes(...saved);
+  const calls: { request: PerformRequest; input: unknown }[] = [];
+  const stephook = createStephook({
+    ...all.parts,
+    createTool: async () => createTool,
+    performer: async () => ({
+      async perform(request, input) {
+        calls.push({ request, input });
+        return answer;
+      },
+    }),
+  });
+  const events: SentEvent[] = [];
+  stephook.on('event', (event) => events.push(event as never));
+  return { ...all, stephook, events, calls };
+}
+const names = async (stephook: ReturnType<typeof setup>['stephook']) =>
+  (await stephook.tools()).map(({ name }) => name);
+
+describe('tools', () => {
+  it('lists each tool with what a model needs, whether or not WebMCP offers it', async () => {
+    const { stephook } = setup();
+    stephook.init({ journeys: [quote, claim] });
+    const tools = await stephook.tools();
+    expect(tools).toMatchObject([
+      {
+        name: 'get_quote',
+        description: 'Get a quote',
+        inputSchema: {
+          type: 'object',
+          properties: { zip: { type: 'string', description: 'ZIP code' } },
+          required: ['zip'],
+          additionalProperties: false,
+        },
+      },
+      { name: 'file_claim', title: 'File a claim' },
+    ]);
+  });
+
+  it('is an empty list before init, and on a site with no tools', async () => {
+    const { stephook } = setup();
+    expect(await stephook.tools()).toEqual([]);
+    stephook.init();
+    expect(await stephook.tools()).toEqual([]);
+  });
+
+  it('waits for the bundle, so the first message has its tools', async () => {
+    const all = fakes();
+    let arrive!: () => void;
+    const client = all.parts.createBundle({});
+    const stephook = createStephook({
+      ...all.parts,
+      createTool: async () => createTool,
+      createBundle: () => ({
+        ...client,
+        get: () => client.get(),
+        refresh: () => new Promise((resolve) => (arrive = resolve)),
+      }),
+    });
+    stephook.init({ siteKey: 'sk_test' });
+    const listed = names(stephook);
+    all.publish(file({}, { journeys: [claim] }));
+    arrive();
+    expect(await listed).toEqual(['file_claim']);
+  });
+
+  it("uses the product team's words, and leaves out what they turned off", async () => {
+    const { stephook, publish } = setup(undefined, file());
+    stephook.init({ siteKey: 'sk_test', journeys: [quote, claim] });
+    publish(
+      file({
+        'get-quote': { tool: { name: 'price_cover', description: 'Price the cover' } },
+        'file-claim': { enabled: false },
+      }),
+    );
+    expect(await stephook.tools()).toMatchObject([
+      { name: 'price_cover', description: 'Price the cover' },
+    ]);
+    publish(file({}, killed));
+    expect(await stephook.tools()).toEqual([]);
+  });
+
+  it('leaves out a journey with no name or description, and says nothing of it', async () => {
+    const { stephook, events } = setup();
+    stephook.init({ journeys: [omit(claim, 'tool')] });
+    expect(await stephook.tools()).toEqual([]);
+    expect(events.filter(({ type }) => type === 'sdk_error')).toEqual([]);
+  });
+
+  it('never lets a tool of the page take the name of one that WebMCP offers', async () => {
+    const { stephook, driven } = setup();
+    stephook.init({ journeys: [{ ...claim, tool: quote.tool! }, quote] });
+    expect(await names(stephook)).toEqual(['get_quote']);
+    expect([...driven.keys()]).toEqual(['get-quote']);
+  });
+
+  it('answers a call as a bot, returns at a confirmation, and keeps the run id to itself', async () => {
+    const { stephook, calls, events } = setup({
+      status: 'waiting_for_confirmation',
+      message: 'Tell the user.',
+      runId: 'r1',
+    });
+    stephook.init({ journeys: [quote] });
+    const [tool] = await stephook.tools();
+    expect(await tool!.call({ zip: '94103' })).toEqual({
+      status: 'waiting_for_confirmation',
+      message: 'Tell the user.',
+    });
+    expect(calls[0]!.input).toEqual({ zip: '94103' });
+    expect(calls[0]!.request).toMatchObject({ atConfirm: 'return', name: 'get_quote' });
+    expect(events.find(({ type }) => type === 'tool_call')).toMatchObject({
+      channel: 'bot',
+      toolName: 'get_quote',
+      runId: 'r1',
+      status: 'waiting_for_confirmation',
+    });
+  });
+
+  it('answers "turned off" on a tool the bot still holds', async () => {
+    const { stephook, publish } = setup(undefined, file());
+    stephook.init({ siteKey: 'sk_test', journeys: [quote] });
+    const [tool] = await stephook.tools();
+    publish(file({}, killed));
+    expect(await tool!.call({ zip: '94103' })).toMatchObject({
+      status: 'not_run',
+      error: { kind: 'turned_off' },
+    });
+  });
+
+  it('gives an empty list and reports it when its code does not load', async () => {
+    const all = fakes();
+    const stephook = createStephook({
+      ...all.parts,
+      createTool: () => Promise.reject(new Error('offline')),
+    });
+    const heard = vi.fn();
+    stephook.on('sdk_error', heard);
+    stephook.init({ journeys: [quote] });
+    expect(await stephook.tools()).toEqual([]);
+    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ during: 'tools' }));
+  });
+});

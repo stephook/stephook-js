@@ -6,7 +6,7 @@
     "description": "Get a car insurance quote"
   },
   "start": "/quote",
-  "expose": ["url", "webmcp"],
+  "expose": ["webmcp"],
   "goal": {
     "start": {
       "marker": "quote-form"

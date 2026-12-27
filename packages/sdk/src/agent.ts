@@ -60,8 +60,8 @@ const MACHINE_GAP = 20;
  * Tells agents from people with cooperative signals only: what the browser says about itself, and
  * how input arrives. It reads and counts, never traps, blocks or changes the page, and never keeps
  * what was typed. Behaviour only counts in pairs, because keyboard and screen-reader users, and
- * autofill, each trip one of them. What the SDK does itself while `isActing`, such as filling in a
- * link's values, says nothing about the visitor.
+ * autofill, each trip one of them. What the SDK does itself while `isActing` says
+ * nothing about the visitor.
  */
 export function createRecognizer(isActing: () => boolean = () => false): Recognizer {
   const fired = new Set<AgentSignal>();
@@ -142,7 +142,7 @@ export function createRecognizer(isActing: () => boolean = () => false): Recogni
     read,
     stamp(event) {
       try {
-        // Only an agent calls a tool. A link can be opened by anyone.
+        // The site's own code can call a tool too, on another channel.
         if (event.type === 'tool_call' && event.channel === 'webmcp') note('webmcp_call');
         const seen = read();
         return {

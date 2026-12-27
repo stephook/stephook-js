@@ -3,11 +3,4 @@
  * `import.meta.env.DEV`. It opens only on this machine, and nothing else in the SDK imports it, so
  * a production bundle holds none of it.
  */
-export {
-  exampleArgs,
-  exampleLink,
-  overlay,
-  OVERLAY_TAG,
-  promptFor,
-  type OverlayOptions,
-} from './dev/overlay';
+export { exampleArgs, overlay, OVERLAY_TAG, promptFor, type OverlayOptions } from './dev/overlay';

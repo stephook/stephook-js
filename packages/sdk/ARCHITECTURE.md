@@ -3,21 +3,18 @@
 How the SDK works and why, for people who work on it or want the detail. To add it to a site, start
 with the [README](README.md).
 
-The SDK is the browser runtime that follows journeys on the page, whoever acts, and
-helpers for your server. Pre-release: names may change before 1.0.
+The SDK is the browser runtime that follows journeys on the page, whoever acts. Pre-release: names may change before 1.0.
 
 ```sh
 npm i @stephook/sdk
 ```
 
-| Import                  | Holds                                                    | Runs in            |
-| ----------------------- | -------------------------------------------------------- | ------------------ |
-| `@stephook/sdk/browser` | The runtime: observer, statechart, adapters, site bundle | The page           |
-| `@stephook/sdk/server`  | Server helpers: `brief()` serves your briefs             | Server routes only |
-| `@stephook/sdk`         | Shared types only, no code                               | Anywhere           |
+| Import                  | Holds                                                    | Runs in  |
+| ----------------------- | -------------------------------------------------------- | -------- |
+| `@stephook/sdk/browser` | The runtime: observer, statechart, adapters, site bundle | The page |
+| `@stephook/sdk`         | Shared types only, no code                               | Anywhere |
 
-Each entry point is its own set of files, so a page bundle never holds server code. The server
-entry throws if it is loaded in a page.
+Each entry point is its own set of files.
 
 ## How you use it
 
@@ -40,12 +37,8 @@ stephook.init({ siteKey: 'us1_abc123' });
 Your product team builds each journey from your markers in the StepHook dashboard and publishes it.
 No journey is written in your repository: there is no `defineJourney` to import and no
 `stephook push`. Before there is a site, a developer or a coding agent can try drafts on their own page:
-the CLI keeps them in the home folder, and `stephook link` uploads them once. Your code never calls `perform` either. A journey is reached by its registered
-page with the arguments after the `#` (a [link](#links)), or, where you allow it, by an agent
-through WebMCP. The SDK does the rest.
-
-In MCP terms, a journey is a tool, a catalog is a resource, and a brief works like a prompt that
-agents read by address.
+the CLI keeps them in the home folder, and `stephook link` uploads them once. A journey is reached by your own chatbot through
+[`stephook.tools()`](#tools-for-the-pages-own-code), or, where you allow it, by an agent through WebMCP. The SDK does the rest.
 
 The observer follows each journey, whoever acts. The WebMCP adapter offers it to agents as a tool when the journey allows it.
 
@@ -55,8 +48,8 @@ The observer follows each journey, whoever acts. The WebMCP adapter offers it to
   (a bundle served on your own machine in development) and `debug`.
 - **`register(journey)`** adds a journey, before or after `init`, and returns a function that
   removes it. Ids are unique: the first journey with an id stays.
-- **`journey(id).perform(args, options)`** does a journey's steps on the page. It is what the WebMCP
-  adapter calls, and what a test can call. See [Performing a journey](#performing-a-journey).
+- **`tools()`** lists the page's tools for your own chatbot, each with a `call`. See
+  [Tools for the page's own code](#tools-for-the-pages-own-code). It is the one way for a page's own code to run a journey.
 - **`on(type, handler)`** subscribes to one type of event, or to all of them with `event`, and
   returns a function that unsubscribes. Subscribe before `init` to hear what goes wrong in it.
 - **Events** so far: `run_started`, `step` and `run_ended` (below), `sdk_error` when something goes wrong inside the SDK, and `settings_rejected`,
@@ -64,58 +57,6 @@ The observer follows each journey, whoever acts. The WebMCP adapter offers it to
 - **`debug`** checks each journey before it runs, skips one that is not valid, and logs errors and warnings.
 
 On a server, `init` does nothing.
-
-## Serving briefs
-
-A brief is served on your own domain, at a path you choose. `brief(request, options)` from
-`@stephook/sdk/server` does it from one route. It uses only `fetch`, `Request`, `Response` and
-`Headers`, so the same function runs in every framework that has them.
-
-```ts
-// Next.js App Router: app/steps/[slug]/route.ts
-import { brief } from '@stephook/sdk/server';
-export const GET = (request: Request) => brief(request, { siteKey: 'us1_abc123' });
-
-// Astro: src/pages/steps/[slug].ts, and SvelteKit: src/routes/steps/[slug]/+server.ts
-export const GET = ({ request }) => brief(request, { siteKey: 'us1_abc123' });
-
-// Remix or React Router: app/routes/steps.$slug.ts
-export const loader = ({ request }) => brief(request, { siteKey: 'us1_abc123' });
-
-// Hono
-app.get('/steps/:slug', (c) => brief(c.req.raw, { siteKey: 'us1_abc123' }));
-```
-
-Node's built-in `http` server has no `Request` and `Response`, so make one and write the other out:
-
-```ts
-createServer(async (incoming, outgoing) => {
-  const request = new Request(`https://${incoming.headers.host}${incoming.url}`, {
-    method: incoming.method,
-    headers: incoming.headers as Record<string, string>,
-  });
-  const response = await brief(request, { siteKey: 'us1_abc123', prefix: '/steps' });
-  outgoing.writeHead(response.status, Object.fromEntries(response.headers));
-  outgoing.end(await response.text());
-}).listen(3000);
-```
-
-- **The slug** is the last part of the path. With `prefix: '/steps'`, only `/steps/<slug>` is a
-  brief. Without a prefix, any path of two parts is, and the second is the slug.
-- **The text** is written from your site's signed bundle,
-  `https://cdn.stephook.com/v1/<siteKey>/bundle.json`. Its signatures are checked as a page checks
-  them, so nobody between StepHook and your server can change what agents read on your domain. The
-  bundle is kept in memory for `ttlSeconds` (60 by default). After that StepHook is asked again
-  with `If-None-Match`. `endpoint` names another place to fetch from, for tests and local
-  development; only an address on your own machine may serve a brief nobody signed.
-- **If StepHook can't be reached**, answers with an error or serves a bundle that fails a check,
-  the last good bundle is used until the time it was signed for is over. With no bundle to use,
-  the answer is `502`.
-- **Answers:** `200` as `text/plain; charset=utf-8` with `Cache-Control`, the `ETag` and
-  `X-Content-Type-Options: nosniff`; `304` when the reader's `If-None-Match` matches; `404` for a
-  path that is no brief, or a brief that is unknown or switched off; `405` for a method other than
-  `GET` and `HEAD`. It never throws.
-- One bundle is kept for each site key, so made-up addresses can't fill the memory.
 
 ## Privacy
 
@@ -240,7 +181,7 @@ starts another.
 | `confirm`     | `stepId`, `level` and `answer` (`confirmed`, `declined` or `stale`)                                                                                                |
 | `run_ended`   | `path`, `goal` and `ms`, and where they apply `stepId`, `reason`, `errorKind`, `marker` and `report`                                                               |
 
-`channel` says what drove the run: `page` when nobody performed it, `webmcp`, `url` (a link), `bot`
+`channel` says what drove the run: `page` when nobody performed it, `webmcp`, `bot`
 or `test`. A run that a call joins takes that call's channel from there on. No event says who did
 one step: `isTrusted` is the browser's word on whether a person's own input did it, such as the
 user's answer at a `confirm`. A `step_error` with `rejected` is the site refusing an input: the run
@@ -267,6 +208,20 @@ A `waitFor` with `{ url }` is done when the visitor is on that page. A call perf
 rejoined by a call with the same arguments on the next.
 
 Not yet: markers inside a shadow root or an iframe are not found.
+
+## Tools for the page's own code
+
+`src/adapters/tool.ts` turns a journey into one tool: what an agent reads (`describe`), whether a call can
+do something on this page (`isUseful`) and the call. `stephook.tools()` hands it to the page's own code, and
+the WebMCP adapter registers the same one, so WebMCP is a switch (`expose`) on a tool that is there anyway.
+
+- `tools()` lists every running journey with a name and a description that is useful on this page,
+  exposed or not. When two share a name, an exposed one keeps it.
+- It waits for the bundle, for what tells agents from people and for the `debug` checks, so a chat's
+  first message has its tools. It never rejects: what goes wrong is an `sdk_error` with `during: 'tools'`.
+- A call answers at a `confirm` with `waiting_for_confirmation`, as WebMCP's does, runs on the channel
+  `bot` and raises `tool_call`.
+- The code is a chunk of its own, loaded by the first `tools()` or the WebMCP adapter.
 
 ## The WebMCP adapter
 
@@ -317,56 +272,20 @@ To try it in Chrome, turn on `chrome://flags/#enable-webmcp-testing`, or start C
 `src/adapters/connection.ts` is the seam for another protocol: `webmcp/connection.ts` is the only file
 that names WebMCP's API.
 
-## Links
-
-A journey whose `expose` lists `url` can be opened by link: `/book#sh.journey=<id>&sh.<argument>=<value>`,
-or `/#/book?sh.journey=…` on a site that routes with `#`.
-
-- `src/link/read.ts` is on every page and only reads. It runs as the SDK module loads, before a
-  router can drop the hash, takes the `sh.` names out of the address bar with `replaceState`, and
-  keeps the rest of the hash and the history entry's state. It reads nothing in another site's
-  frame.
-- The shell holds a link until its journey is registered, ready and attached, for at most 10
-  seconds, and says why with `link_ignored` when a link is left alone.
-- `src/link` is the adapter: a chunk of its own, loaded only where a journey is offered by link. It
-  checks the journey starts on this page (`start`), then calls the code that performs with the
-  link's values.
-- A call from a link differs from any other in four ways. It fills every value that is right and
-  leaves the rest (`sortArgs`). It waits at a field the user has to fill. It never fills a field
-  for a password, a payment detail or a one-time code (`isSecret`). And it returns at every
-  `confirm`, whatever settings say: a link never submits.
-- The values a later page still has to fill are kept with the run (`RunKeep.link`), so they cross a
-  page load in `sessionStorage` and go when the link is done or the run ends.
-
-| Event             | Fields                                                                       |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `partial_fill`    | `missing`, `invalid`, `ignored` (argument names), `unknown` (a count), `via` |
-| `link_performed`  | `status`, `goal`, `ms`, and on an error `errorKind` and `stepId`             |
-| `link_ignored`    | `reason`                                                                     |
-| `unknown_journey` | `name`: the id the link named if it could be a journey's, or `invalid`       |
-
-No event holds a value or the link.
-
 ## Performing a journey
 
 `src/perform` does a journey's steps on the real page: it fills and clicks the marked elements, and
-the observer follows as it follows anyone. Every way in calls it: the link adapter and the WebMCP
+the observer follows as it follows anyone. Every way in calls it: `stephook.tools()` and the WebMCP
 adapter. It is a chunk of its own, loaded the first time a journey is performed, and it names
 no protocol.
 
-`stephook.journey(id).perform(args, options)` calls it by the journey's id. Use it in tests:
-
-```ts
-const result = await stephook
-  .journey('book-visit')
-  .perform({ day: '2027-03-01', service: 'cut' }, { channel: 'test' });
-// { status: 'completed', goal: 'met', results: { reference: 'R-204' } }
-```
+`@stephook/sdk/testing` and the dev overlay call it by the journey's id, through a symbol that is no
+part of the public API (`PERFORM` in `src/dev-hook.ts`). A page's own code uses `stephook.tools()`.
 
 - `args` are checked against the `fill` and `choose` schemas first. A wrong one answers `not_run`
   and touches nothing.
 - At a `confirm` it waits until the user answers on the site's own control. It never operates that
-  control, and nothing skips it. The WebMCP tool answers `waiting_for_confirmation` there instead.
+  control, and nothing skips it. A tool answers `waiting_for_confirmation` there instead.
 - It resolves with `status` (the run's path, `rejected` or `not_run`), `goal`, `results`, `report`
   and `error`, and never rejects. After `rejected`, a call with a corrected value goes on.
 - `options.signal` stops the call and leaves the run. `options.channel` is `bot` (the default) or
@@ -377,13 +296,12 @@ const result = await stephook
 ### Variables
 
 A `fill` or `choose` step with a `variable` takes the page's value (`#own` in `perform/call.ts`).
-Without `override` it is not an argument: `collectArgs` leaves it out, a call that gives it is
-refused, and a link's value for it is dropped and told as `ignored`.
+Without `override` it is not an argument: `collectArgs` leaves it out, and a call that gives it is
+refused.
 
 - The value is read when the field is filled, checked against the step's schema, and never put into
   a secret field or a checkbox. Text that is already in the field stays.
-- With none, a link waits at the field. An agent's call waits 3 seconds (an optional step does on
-  every way in), then answers `waiting_for_confirmation`: the user fills it in.
+- With none, a call waits 3 seconds, then answers `waiting_for_confirmation`: the user fills it in.
 - A `variable` event says what came of the step. The last one of a run stands.
 - When the site refuses the value, neither its message nor the control's is passed on: both can
   quote it.
@@ -442,7 +360,7 @@ check every event they hear against it too.
 - **`stephook.setVariable(name, value)`** gives what the page knows for the journeys that take it, and
   `clearVariables()` forgets it all. The shell holds the values in a `Map` and hands them to the
   performer alone, one name at a time, through `PerformContext.variable`. They go into a field and
-  nowhere else: not into `memory.values`, a link's kept values, a saved run, a message or an event.
+  nowhere else: not into `memory.values`, a saved run, a message or an event.
 - **`pageVisitId`** is on every event: a random id made once for each load of a page and kept
   nowhere. It says which events came from one visit to a page, and nothing about the person.
 - **What was thrown** is on `sdk_error` and `connection` as `error`, for handlers on the page only.

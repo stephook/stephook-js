@@ -43,7 +43,7 @@ describe('the built package', () => {
     const modules = inCore.flatMap(below).join('\n');
     const size = gzipSync(inCore.map(({ code }) => code).join('')).length;
     console.info(`SDK core: ${size} bytes gzipped`);
-    expect(modules).not.toMatch(/webmcp|perform-|observer-|dist\/link-|validate|verify|zod|ajv/);
+    expect(modules).not.toMatch(/webmcp|perform-|observer-|validate|verify|zod|ajv/);
     const adapter = chunks.find((chunk) =>
       below(chunk).some((id) => /sdk\/dist\/webmcp/.test(id)),
     )!;
@@ -54,10 +54,6 @@ describe('the built package', () => {
     expect(below(adapter).join()).not.toMatch(/perform-/);
     const performer = chunks.find((chunk) => below(chunk).some((id) => /dist\/perform-/.test(id)))!;
     expect(performer.isDynamicEntry).toBe(true);
-    // Nor does a page that offers no journey by link load the code that acts on one.
-    const link = chunks.find((chunk) => below(chunk).some((id) => /dist\/link-/.test(id)))!;
-    expect(link.isDynamicEntry).toBe(true);
-    expect(below(link).join()).not.toMatch(/perform-|webmcp/);
     // Only a browser without WebMCP loads the polyfill.
     expect(below(adapter).join()).not.toMatch(/polyfill/);
     expect(size).toBeLessThanOrEqual(BUDGET);

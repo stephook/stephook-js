@@ -11,7 +11,7 @@ release of your app.
 
 ## What the bundle holds
 
-- The published **journeys**, and the **catalogs** and **briefs** that go with them.
+- The published **journeys**.
 - The **settings**: what your product team changes about journeys without changing their steps.
 - The **allowed hosts**: the addresses your site runs on.
 - What is **stopped**: a single journey, or the whole site.
@@ -22,13 +22,12 @@ bundle, and refuses one that doesn't check out, or one meant for another site, w
 
 ## What settings change
 
-| Setting              | What it does                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| Switched on or off   | A journey that is off is neither offered nor followed.                                     |
-| Ways in              | Replaces the journey's `expose`: offered by link, to WebMCP, both or neither.              |
-| Name and description | Replaces the words agents read about the journey's tool. No other text exists.             |
-| Confirmations        | Marks a single [confirmation](/sdk/confirmation/) as required or not.                      |
-| Link shape           | Whether links to journeys are written as `#` fragments or for a site that routes with `#`. |
+| Setting              | What it does                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| Switched on or off   | A journey that is off is neither offered nor followed.                                   |
+| WebMCP               | Replaces the journey's `expose`: whether agents in the browser get the tool over WebMCP. |
+| Name and description | Replaces the words agents read about the journey's tool. No other text exists.           |
+| Confirmations        | Marks a single [confirmation](/sdk/confirmation/) as required or not.                    |
 
 A run keeps the settings it started on, over every page it crosses. A change applies to runs that
 start after it.

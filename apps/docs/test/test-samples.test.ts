@@ -25,8 +25,6 @@ test('the Playwright samples pass on the journey and the page the docs show', as
         version: 1,
         configHash: '0'.repeat(64),
         journeys: [getQuote],
-        catalogs: [],
-        briefs: [],
         settings: { journeys: {} },
         killed: { site: false, journeys: [] },
       }),
@@ -43,7 +41,7 @@ test('the Playwright samples pass on the journey and the page the docs show', as
       ],
       { cwd: project, env: { ...env, TEST_SITE: 'http://127.0.0.1:5305' } },
     );
-    expect(stdout).toContain('4 passed');
+    expect(stdout).toContain('3 passed');
   } finally {
     rmSync(project, { recursive: true });
   }

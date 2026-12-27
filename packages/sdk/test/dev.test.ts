@@ -1,12 +1,12 @@
 import { defineJourney } from '@stephook/protocol';
 import { describe, expect, it } from 'vitest';
-import { exampleArgs, exampleLink, promptFor } from '../src/dev/overlay';
+import { exampleArgs, promptFor } from '../src/dev/overlay';
 
 const journey = defineJourney({
   id: 'book-visit',
   title: 'Book a visit',
   intent: 'create.appointment',
-  expose: ['url'],
+  expose: ['webmcp'],
   start: '/book',
   goal: { start: { marker: 'form' }, done: { marker: 'booked' } },
   steps: [
@@ -28,37 +28,10 @@ describe('the overlay helpers', () => {
     });
   });
 
-  it('write a link that never carries a password, in either shape', () => {
-    const args = { day: '2027-03-01', service: 'cut', guests: 2, password: 'hunter2' };
-    expect(exampleLink(journey, args, 'http://localhost:5173')).toBe(
-      'http://localhost:5173/book#sh.journey=book-visit&sh.day=2027-03-01&sh.service=cut&sh.guests=2',
-    );
-    expect(exampleLink(journey, args, 'http://localhost:5173', 'hash-route')).toBe(
-      'http://localhost:5173/#/book?sh.journey=book-visit&sh.day=2027-03-01&sh.service=cut&sh.guests=2',
-    );
-  });
-
   it('write a prompt from fixed text and the journey\u2019s fields', () => {
-    const brief = promptFor(
-      journey,
-      { day: '2027-03-01' },
-      { briefUrl: 'http://localhost:5173/steps/visits' },
-    );
-    expect(brief).toContain('Read http://localhost:5173/steps/visits.');
-    expect(brief).toContain('Use it to do this task: Book a visit.');
-    expect(brief).toContain('- day: "2027-03-01"');
-    expect(brief).toContain('I will confirm it myself on the page.');
-
-    const link = promptFor(
-      journey,
-      {},
-      { link: 'http://localhost:5173/book#sh.journey=book-visit' },
-    );
-    expect(link.split('\n')[0]).toBe(
-      'Open http://localhost:5173/book#sh.journey=book-visit to do this task: Book a visit.',
-    );
-
-    const tool = promptFor(journey, { day: 'x' }, { toolName: 'book_visit' });
-    expect(tool).toContain('call the WebMCP tool book_visit');
+    const prompt = promptFor(journey, { day: '2027-03-01' }, { toolName: 'book_visit' });
+    expect(prompt).toContain('call the WebMCP tool book_visit to do this task: Book a visit.');
+    expect(prompt).toContain('- day: "2027-03-01"');
+    expect(prompt).toContain('I will confirm it myself on the page.');
   });
 });

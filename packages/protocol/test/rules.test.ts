@@ -5,7 +5,6 @@ import {
   isSecret,
   isStopped,
   markersOf,
-  originOf,
   type JourneyData,
   type Settings,
 } from '../src';
@@ -13,7 +12,7 @@ import {
 const journey: JourneyData = {
   id: 'book-visit',
   intent: 'create.appointment',
-  expose: ['url'],
+  expose: ['webmcp'],
   goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
   steps: [
     { fill: { key: 'day', value: 'first' }, schema: { type: 'string' } },
@@ -46,11 +45,11 @@ describe('isStopped', () => {
 
 describe('exposeOf', () => {
   it("is the journey's own, unless settings replace it", () => {
-    const settings: Settings = { journeys: { 'book-visit': { expose: ['webmcp'] } } };
-    expect(exposeOf(journey, undefined)).toEqual(['url']);
-    expect(exposeOf(journey, { journeys: { 'book-visit': {} } })).toEqual(['url']);
-    expect(exposeOf(journey, settings)).toEqual(['webmcp']);
-    expect(exposeOf({ ...journey, id: 'constructor' }, settings)).toEqual(['url']);
+    const settings: Settings = { journeys: { 'book-visit': { expose: [] } } };
+    expect(exposeOf(journey, undefined)).toEqual(['webmcp']);
+    expect(exposeOf(journey, { journeys: { 'book-visit': {} } })).toEqual(['webmcp']);
+    expect(exposeOf(journey, settings)).toEqual([]);
+    expect(exposeOf({ ...journey, id: 'constructor' }, settings)).toEqual(['webmcp']);
     expect(exposeOf({ ...journey, expose: undefined } as never, undefined)).toEqual([]);
   });
 });
@@ -66,14 +65,12 @@ describe('isLoopback', () => {
     'counts %s as this machine',
     (host) => {
       expect(isLoopback(host)).toBe(true);
-      if (host !== '::1') expect(originOf(host)).toBe(`http://${host}`);
     },
   );
   it.each(['', 'notlocalhost', '127.0.0.1.nip.io', '127.0.0.999', '127.0.1', '[::2]', '0.0.0.0'])(
     'does not count "%s"',
     (host) => {
       expect(isLoopback(host)).toBe(false);
-      expect(originOf(host)).toBe(`https://${host}`);
     },
   );
 });

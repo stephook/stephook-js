@@ -1,10 +1,11 @@
 /**
- * Variables, in a real browser: the page says what it knows, and a link or a call of the tool fills
- * it in. The value goes into the field and nowhere else.
+ * Variables, in a real browser: the page says what it knows, and a journey performed on the page or a call
+ * of the tool fills it in. The value goes into the field and nowhere else.
  */
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Performs } from '../src/dev-hook';
 import type { SentEvent } from '../src/events';
 import type { CallResult } from '../src/perform/result';
 import type { Stephook } from '../src/shell';
@@ -29,7 +30,7 @@ const journey = (...list: object[]) => ({
   id: 'book-repair',
   intent: 'create.appointment',
   tool: { name: 'book_repair', description: 'Book a repair.' },
-  expose: ['url', 'webmcp'],
+  expose: ['webmcp'],
   start: '/repairs',
   goal: { start: { marker: 'form' }, done: { marker: 'booked' } },
   steps: list,
@@ -188,19 +189,38 @@ async function visit(address: string, the: object, known: Record<string, unknown
     const written = [page.url(), storage, JSON.stringify(await events()), JSON.stringify(said)];
     for (const each of [...written, ...requests]) expect(each).not.toContain(secret);
   };
-  return { page, value, events, told, set, type, tool, call, expectKept };
+  /** The page's own code performs the journey, and waits with it. */
+  const perform = (input: object = { day: 'Tuesday' }) =>
+    page.evaluate((given) => {
+      const { stephook } = window as unknown as Shop;
+      void (stephook as never as Performs)[Symbol.for('stephook.perform')]!(
+        'book-repair',
+        given as Record<string, unknown>,
+      );
+    }, input);
+  return { page, value, events, told, set, type, tool, call, perform, expectKept };
 }
 
-const link = (values = '') => `/repairs#sh.journey=book-repair&sh.day=Tuesday${values}`;
+/** Opens a page and has its own code perform the journey there. */
+async function begin(
+  address: string,
+  the: object,
+  known: Record<string, unknown> = {},
+  input?: object,
+) {
+  const visited = await visit(address, the, known);
+  await visited.perform(input);
+  return visited;
+}
+
 const known = { customerName: NAME, phone: PHONE };
 
-describe('a link', { timeout: 30_000 }, () => {
-  it('fills in what the page knows beside its own values, and keeps it on the page', async () => {
-    const { value, told, events, expectKept } = await visit(link(), all, known);
+describe("a run the page's own code starts", { timeout: 30_000 }, () => {
+  it('fills in what the page knows beside the values it is given, and keeps it on the page', async () => {
+    const { value, told, events, expectKept } = await begin('/repairs', all, known);
     await expect.poll(() => value('day')).toBe('Tuesday');
     expect([await value('name'), await value('phone')]).toEqual([NAME, PHONE]);
     expect(await told()).toEqual(['name: used', 'phone: used']);
-    expect(await events('partial_fill')).toMatchObject([{ missing: [], ignored: [], unknown: 0 }]);
     const [started] = await events('run_started');
     for (const event of await events('variable')) expect(event.runId).toBe(started!.runId);
     await expectKept(NAME);
@@ -208,7 +228,7 @@ describe('a link', { timeout: 30_000 }, () => {
   });
 
   it('waits for a value that is set late', async () => {
-    const { page, value, told, set } = await visit(link(), all);
+    const { page, value, told, set } = await begin('/repairs', all);
     await page.waitForTimeout(300);
     await set('customerName', NAME);
     await expect.poll(() => value('name')).toBe(NAME);
@@ -218,20 +238,12 @@ describe('a link', { timeout: 30_000 }, () => {
     expect(await told()).toEqual(['name: used', 'phone: used']);
   });
 
-  const hostile = link(`&sh.phone=${encodeURIComponent(OTHER)}`);
-
-  it("never sets a field only the site fills in: not over the site's value, and not without one", async () => {
-    const one = await visit(hostile, all, known);
-    await expect.poll(() => one.value('day')).toBe('Tuesday');
-    expect(await one.value('phone')).toBe(PHONE);
-    expect(await one.events('partial_fill')).toMatchObject([{ ignored: ['phone'], unknown: 0 }]);
-    await one.expectKept(OTHER);
-
-    const none = await visit(hostile, all, { customerName: NAME });
+  it('leaves a field only the site fills in to the user, and goes on with the rest', async () => {
+    const none = await begin('/repairs', all, { customerName: NAME });
     await expect.poll(() => none.value('name')).toBe(NAME);
-    await none.page.waitForTimeout(500);
+    // Past the moment it has to be set late.
+    await none.page.waitForTimeout(3500);
     expect(await none.value('phone')).toBe('');
-    // The user fills it in, and the link goes on with the rest.
     await none.type('phone', '555 0100');
     await expect.poll(() => none.value('day')).toBe('Tuesday');
     expect(await none.value('phone')).toBe('555 0100');
@@ -239,19 +251,19 @@ describe('a link', { timeout: 30_000 }, () => {
   });
 
   it("sets it with override, and leaves it to the site's value otherwise", async () => {
-    const given = await visit(hostile, open, known);
+    const given = await begin('/repairs', open, known, { day: 'Tuesday', phone: OTHER });
     await expect.poll(() => given.value('day')).toBe('Tuesday');
     expect(await given.value('phone')).toBe(OTHER);
     expect(await given.told()).toEqual(['name: used', 'phone: not_needed']);
 
-    const left = await visit(link(), open, known);
+    const left = await begin('/repairs', open, known);
     await expect.poll(() => left.value('day')).toBe('Tuesday');
     expect(await left.value('phone')).toBe(PHONE);
   });
 
   it('leaves what a field already holds', async () => {
     const the = { ...all, start: '/prefilled' };
-    const { value, told } = await visit(link().replace('/repairs', '/prefilled'), the, known);
+    const { value, told } = await begin('/prefilled', the, known);
     await expect.poll(() => value('day')).toBe('Tuesday');
     expect(await value('name')).toBe('M. Okonkwo');
     expect(await told()).toEqual(['name: not_needed', 'phone: used']);
@@ -259,15 +271,14 @@ describe('a link', { timeout: 30_000 }, () => {
 
   it('takes what the page or the user put in the field before, with no variable set', async () => {
     const the = { ...all, start: '/prefilled' };
-    const at = link().replace('/repairs', '/prefilled');
-    const { value, told } = await visit(at, the, { phone: PHONE });
+    const { value, told } = await begin('/prefilled', the, { phone: PHONE });
     await expect.poll(() => value('day')).toBe('Tuesday');
     expect(await value('name')).toBe('M. Okonkwo');
     expect(await told()).toEqual(['name: not_needed', 'phone: used']);
   });
 
   it('lets a user who is typing finish, also when the value arrives meanwhile', async () => {
-    const { page, value, set } = await visit(link(), all, { customerName: NAME });
+    const { page, value, set } = await begin('/repairs', all, { customerName: NAME });
     await expect.poll(() => value('name')).toBe(NAME);
     const phone = page.locator('[data-stephook=phone]');
     await phone.pressSequentially('+155');
@@ -285,7 +296,7 @@ describe('a link', { timeout: 30_000 }, () => {
     ['is too long', `+${'1'.repeat(1024)}`],
     ['is no text or number', true],
   ])('leaves the field to the user when the value %s', async (_, phone) => {
-    const { page, value, told, type } = await visit(link(), all, { ...known, phone });
+    const { page, value, told, type } = await begin('/repairs', all, { ...known, phone });
     await expect.poll(() => value('name')).toBe(NAME);
     await page.waitForTimeout(300);
     expect(await value('phone')).toBe('');
@@ -297,25 +308,24 @@ describe('a link', { timeout: 30_000 }, () => {
   it('never fills in a payment field, and never ticks a box', async () => {
     const start = '/secret';
     const card = { ...journey(steps.name, steps.day), intent: 'check.price', start };
-    const one = await visit(link().replace('/repairs', start), card, known);
+    const one = await begin(start, card, known);
     await one.page.waitForTimeout(500);
     expect(await one.value('name')).toBe('');
 
     const consent = { ...journey({ ...steps.phone, schema: text }), intent: 'check.price', start };
-    const two = await visit(link().replace('/repairs', start), consent, { phone: 'true' });
+    const two = await begin(start, consent, { phone: 'true' });
     await two.page.waitForTimeout(500);
     expect(await two.page.locator('[data-stephook=phone]').isChecked()).toBe(false);
   });
 
-  it('picks from a catalog by id, and leaves an id the page does not list to the user', async () => {
-    const garage = { choose: 'garage', from: 'garages', variable: 'usualGarage', schema: text };
+  it('picks an option by its public id, and leaves an id the page does not list to the user', async () => {
+    const garage = { choose: 'garage', variable: 'usualGarage', schema: text };
     const the = { ...journey(garage, steps.day, steps.book), start: '/garages' };
-    const at = link().replace('/repairs', '/garages');
-    const one = await visit(at, the, { usualGarage: 'harbour' });
+    const one = await begin('/garages', the, { usualGarage: 'harbour' });
     await expect.poll(() => one.value('day')).toBe('Tuesday');
     expect(await one.value('garage')).toBe('2');
 
-    const gone = await visit(at, the, { usualGarage: 'closed-garage' });
+    const gone = await begin('/garages', the, { usualGarage: 'closed-garage' });
     await expect.poll(() => gone.told()).toEqual(['garage: refused']);
     expect(await gone.value('garage')).toBe('');
     await gone.page.locator('[data-stephook=garage]').selectOption('1');
@@ -325,13 +335,13 @@ describe('a link', { timeout: 30_000 }, () => {
 
   it('gives an optional field a moment, then goes on without it', async () => {
     const the = journey({ ...steps.phone, optional: true }, steps.day, steps.book);
-    const late = await visit(link(), the);
+    const late = await begin('/repairs', the);
     await late.page.waitForTimeout(300);
     await late.set('phone', PHONE);
     await expect.poll(() => late.value('day')).toBe('Tuesday');
     expect(await late.value('phone')).toBe(PHONE);
 
-    const never = await visit(link(), the);
+    const never = await begin('/repairs', the);
     await expect.poll(() => never.value('day'), { timeout: 6000 }).toBe('Tuesday');
     expect(await never.told()).toEqual(['phone: not_set']);
   });
@@ -341,19 +351,17 @@ describe('a link', { timeout: 30_000 }, () => {
       ...journey(steps.day, { click: 'next' }, steps.phone, steps.book),
       start: '/first',
     };
-    const { page, value, told, expectKept } = await visit(
-      link().replace('/repairs', '/first'),
-      the,
-      known,
-    );
+    const { page, value, told, perform, expectKept } = await begin('/first', the, known);
     await page.waitForURL('**/second');
+    // The page's code went with the page, so it calls again on this one.
+    await perform();
     await expect.poll(() => value('phone')).toBe(PHONE);
     await expect.poll(told).toEqual(['phone: used']);
     await expectKept(PHONE);
   });
 
   it('uses a value as it is when the field is filled, and none once it is cleared', async () => {
-    const { page, value, set } = await visit(link(), all, { phone: PHONE });
+    const { page, value, set } = await begin('/repairs', all, { phone: PHONE });
     await set('phone', OTHER);
     await set('customerName', NAME);
     await expect.poll(() => value('day')).toBe('Tuesday');
@@ -365,7 +373,7 @@ describe('a link', { timeout: 30_000 }, () => {
 
     const out = await visit('/repairs', all, known);
     await out.page.evaluate(() => (window as unknown as Shop).stephook.clearVariables());
-    await out.page.evaluate((to) => (location.hash = to), link().split('#')[1]!);
+    await out.perform();
     await out.page.waitForTimeout(800);
     expect([await out.value('name'), await out.value('phone')]).toEqual(['', '']);
   });

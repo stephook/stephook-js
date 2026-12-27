@@ -1,14 +1,15 @@
 /**
  * `@stephook/sdk`: shared types only, with no runtime code. Import the runtime from
- * `@stephook/sdk/browser` and server helpers from `@stephook/sdk/server`.
+ * `@stephook/sdk/browser`.
  */
 export type * from '@stephook/protocol';
 export type { EventHandler, EventOf, StephookEvent } from './events';
 export type { RejectReason } from './bundle';
 export type {
+  CallStatus,
   PerformError,
   PerformErrorKind,
-  PerformResult,
   PerformStatus,
+  ToolResult,
 } from './perform/result';
-export type { InitOptions, JourneyHandle, PerformOptions, Stephook } from './shell';
+export type { InitOptions, PageTool, Stephook } from './shell';

@@ -1,6 +1,6 @@
 ---
 title: Your first journey
-description: Mark a form, build a journey on it in StepHook, and let an agent open your page filled in and waiting for you. About ten minutes.
+description: Mark a form, build a journey on it in StepHook, and run it on your page up to the button only you press. About ten minutes.
 sidebar:
   order: 3
 ---
@@ -9,11 +9,10 @@ import { Code } from '@astrojs/starlight/components';
 import html from '../../../../../../examples/quickstart/index.html?raw';
 import start from '../../../../../../examples/quickstart/src/stephook.ts?raw';
 import main from '../../../../../../examples/quickstart/src/main.ts?raw';
-import vite from '../../../../../../examples/quickstart/vite.config.ts?raw';
 
-In about ten minutes you mark a booking form, build a journey on it in StepHook, and give an agent an
-address to read. The agent writes a link that opens your page filled in. The booking waits until you
-press your own button.
+In about ten minutes you mark a booking form, build a journey on it in StepHook, and run it on
+your page the way an agent would. The form fills in, and the booking waits until you press your own
+button.
 
 You need [Node](https://nodejs.org) 22.18 or later. This page uses a small [Vite](https://vite.dev)
 project with no framework. In your own project the steps are the same, and
@@ -90,71 +89,41 @@ Journeys are written in StepHook, not in your code, so that they can change with
    element `booked` is on the page.
 5. Under **The action agents see**, name it `book_visit` and describe it: "Book a visit to the garage.
    The person presses Book."
-6. Tick **Link**, and set **Start page** to `/`.
+6. Set **Start page** to `/`.
 7. Choose **Save and check**. It says **This journey passes the check**.
 
-## 5. Write a brief
-
-A brief is the short page an agent reads to learn which link to make. Choose **Briefs**, then
-**New brief**.
-
-1. Give it the title "Book a visit to the garage" and the address `book`.
-2. Write a summary: "Bring your car in for new tyres or a full service."
-3. Under **Add a journey**, pick "Book a visit" and choose **Add**. Then choose **Save**.
-
-## 6. Publish
+## 5. Publish
 
 Choose **Releases**, then **Publish…**. Read what will go live, and choose **Publish**. From then on
 your site's pages get this journey from StepHook, and your product team can change it there.
 
-## 7. See it on your page
+## 6. See it on your page
 
 Pull what you published, and serve it to your own machine:
 
 ```sh
 npx stephook pull
-npx stephook dev --host localhost:5173
+npx stephook dev
 ```
 
-In a second terminal, run `npm run dev`, and open this link:
+In a second terminal, run `npm run dev`, and open `http://localhost:5173`. Choose the **StepHook** button
+in the corner. The overlay lists your journey with its arguments. Change them to these, and press
+**Run**:
 
-```text
-http://localhost:5173/#sh.journey=book-a-visit&sh.day=2027-03-01&sh.service=tyres
+```json
+{ "day": "2027-03-01", "service": "tyres" }
 ```
 
-The day and the service are filled in, and nothing is booked. Choose the **StepHook** button in the
-corner: the overlay says the run is at `book`. Press **Book** yourself. The page says
-`Booked: tyres on 2027-03-01.`, and the overlay says `Last run: completed, goal met`.
+The day and the service are filled in, and nothing is booked. The overlay says the run is at `book`.
+Press **Book** yourself. The page says `Booked: tyres on 2027-03-01.`, and the overlay says
+`Last run: completed, goal met`.
 
-If the page stays empty, [Check that it works](/get-started/verify/) helps you find out why.
+If the page has no journey, [Check that it works](/get-started/verify/) helps you find out why.
 
-## 8. Serve the brief
+A chatbot or an agent does the same with the tool `book_visit`: it gives the arguments, and the page
+stops at your button.
 
-A brief is served from your own address, by one route. In this project, add it to Vite's development
-server:
-
-<Code code={vite} lang="ts" title="vite.config.ts" />
-
-Open `http://localhost:5173/steps/book` to read what an agent reads. This route is for development.
-[Serve your briefs](/sdk/serve-briefs/) has the route for your production server, in each framework,
-and a rewrite for a static host.
-
-## 9. Try it with your own agent
-
-Give an agent on your machine, such as a coding agent, the address and a request:
-
-```text
-http://localhost:5173/steps/book, book me in for new tyres on 1 March 2027
-```
-
-It should answer with a link like the one in step 7. Open the link, check the page, and press
-**Book**. An agent that runs on someone else's computer can't reach `localhost`, so try those once your
-site is live.
-
-Agents differ, and the same agent can answer differently the next time. Whatever link it writes, the
-page stops at your button.
-
-## 10. Keep it working
+## 7. Keep it working
 
 A journey stops working if someone removes a marker it uses. `check` catches that. Try it: in
 `index.html`, change `data-stephook="service"` to `data-stephook="kind"`, and run:
@@ -175,6 +144,7 @@ live journey fails the same way. See [Test journeys in CI](/guides/test-in-ci/).
 
 - [Put StepHook on your own site](/get-started/install/), with your Content Security Policy.
 - [Do the setup with your coding agent](/guides/set-up-with-your-agent/).
+- [Give the tool to your own chatbot](/sdk/chatbot/), with any model.
 - [Test the journey](/sdk/testing/) with Playwright.
-- [Journeys, catalogs and briefs](/get-started/concepts/): the model behind what you built.
+- [Journeys and markers](/get-started/concepts/): the model behind what you built.
 - [For product teams](/product-teams/): what your colleagues can change, and what they see.

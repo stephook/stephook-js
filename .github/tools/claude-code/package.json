@@ -1,8 +1,0 @@
-{
-  "name": "claude-code-for-ci",
-  "private": true,
-  "description": "Claude Code for brief-agent-check.yml, here so that its version and hash are in a lockfile.",
-  "dependencies": {
-    "@anthropic-ai/claude-code": "2.1.352"
-  }
-}

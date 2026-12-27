@@ -22,18 +22,17 @@ Your site bundle can stop a journey in three ways:
 - **Kill one journey.** Its id is listed in `killed.journeys`.
 - **Kill every journey on the site.** `killed.site` is `true`.
 
-A stopped journey is not observed and is not offered to agents. A link to it fills nothing, and
-code that performs it gets the error `turned_off`.
+A stopped journey is not observed and is not offered to agents. Code that performs it gets the error `turned_off`.
 
 A stopped journey stays stopped until a later bundle turns it on again.
 
-You can also take one way in away and keep the other: a journey's settings can set `expose` to only
-`url` or only `webmcp`.
+You can also take only WebMCP away: with an empty `expose` in a journey's settings, agents in the
+browser no longer get its tool, and your own chatbot still does.
 
 ## Only on your own hosts
 
 Your site bundle lists the hosts your site runs on (`allowedHosts`). On any other host, the SDK runs
-no journey: it observes nothing, offers nothing to agents, follows no link and sends no events. A
+no journey: it observes nothing, offers nothing to agents and sends no events. A
 site key copied onto someone else's site does nothing there. The browser console says once that the
 host is not one of the site's allowed hosts.
 

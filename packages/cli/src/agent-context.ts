@@ -55,7 +55,6 @@ export const EXAMPLE_JOURNEY: JourneyData = {
     name: 'book_visit',
     description: 'Books a visit to the shop on a day the visitor picks.',
   },
-  expose: ['url'],
   start: '/visit',
   goal: { start: { marker: 'visit-form' }, done: { marker: 'visit-booked' } },
   steps: [
@@ -89,7 +88,6 @@ export interface AgentContext {
     stepKinds: typeof STEP_KINDS;
     /** A made-up journey, whole, to show the shape. */
     exampleJourney: JourneyData;
-    catalog: string;
     variables: string;
   };
   markerRules: string[];
@@ -101,7 +99,6 @@ export interface AgentContext {
   inSource?: { keys: { key: string; repeats: boolean; files: string[] }[]; variables: string[] };
   elements?: ContextElement[];
   journeys?: ContextJourney[];
-  catalogs?: { id: string; key?: string; url?: string; status: 'draft' | 'live' }[];
 }
 
 interface Inventory {
@@ -117,7 +114,6 @@ interface Inventory {
     steps: { id: string; kind: string; key?: string }[];
     markers: string[];
   }[];
-  catalogs: { id: string; lookup?: string; markers: string[]; inDraft: boolean; live: boolean }[];
 }
 
 interface ElementList {
@@ -174,18 +170,10 @@ async function fromStepHook(api: Client, ctx: Context): Promise<Partial<AgentCon
         actionDescription: journey.actionDescription,
       }),
     })),
-    catalogs: inventory.catalogs.map((catalog) =>
-      compact({
-        id: catalog.id,
-        key: catalog.markers[0],
-        url: catalog.lookup,
-        status: catalog.live ? ('live' as const) : ('draft' as const),
-      }),
-    ),
   };
 }
 
-function fromBundle(bundle: SiteBundle): Pick<AgentContext, 'journeys' | 'catalogs'> {
+function fromBundle(bundle: SiteBundle): Pick<AgentContext, 'journeys'> {
   const draft = (bundle as { draft?: boolean }).draft === true;
   return {
     journeys: bundle.journeys.map((journey) => {
@@ -205,12 +193,6 @@ function fromBundle(bundle: SiteBundle): Pick<AgentContext, 'journeys' | 'catalo
         }),
       };
     }),
-    catalogs: bundle.catalogs.map(({ id, key, url }) => ({
-      id,
-      key,
-      url,
-      status: draft ? 'draft' : 'live',
-    })),
   };
 }
 
@@ -243,10 +225,8 @@ export async function agentContext(ctx: Context): Promise<AgentContext> {
       journeySchema: buildJsonSchema(),
       stepKinds: STEP_KINDS,
       exampleJourney: EXAMPLE_JOURNEY,
-      catalog:
-        'A catalog is { id, url, key }: a page on the site (url, a path where {name} stands for a value the reader supplies) whose rows all carry the marker key, each with its public id in data-stephook-id. A choose step takes its ids from one with `from: <catalog id>`.',
       variables:
-        "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`. The site's own code sets it with stephook.setVariable('phone', value), the name written out. The step is then not an argument. With `override: true` a link or an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
+        "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`. The site's own code sets it with stephook.setVariable('phone', value), the name written out. The step is then not an argument. With `override: true` an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
     },
     markerRules: MARKER_RULES,
     site: { linked: false, reason: '' },

@@ -186,23 +186,21 @@ describe('radio buttons and checkboxes that share a key', () => {
     expect(holds(group[0]!, 'basic', group)).toBe(false);
   });
 
-  it('are picked from by public id only, when the step takes its ids from a catalog', () => {
+  it('are picked from by public id too, after the value and before the words', () => {
     page(`<label><input type="radio" name="s" value="17" data-stephook="service"
         data-stephook-id="haircut">Cut</label>
       <label><input type="radio" name="s" value="23" data-stephook="service"
         data-stephook-id="colour">Haircut colour</label>`);
     const group = allMarked({ marker: 'service' });
     const checked = () => group.map((each) => (each as HTMLInputElement).checked);
-    for (const not of ['17', 'Cut', 'massage']) {
-      expect(() => choose(group[0]!, not, group, true)).toThrow(
-        `The page doesn't offer "${not}". It offers: haircut, colour.`,
-      );
-    }
+    expect(() => choose(group[0]!, 'massage', group)).toThrow(
+      `The page doesn't offer "massage". It offers: 17, 23.`,
+    );
     expect(checked()).toEqual([false, false]);
-    choose(group[0]!, 'colour', group, true);
+    choose(group[0]!, 'colour', group);
     expect(checked()).toEqual([false, true]);
-    expect(holds(group[0]!, 'colour', group, true)).toBe(true);
-    expect(holds(group[0]!, '23', group, true)).toBe(false);
+    expect(holds(group[0]!, 'colour', group)).toBe(true);
+    expect(holds(group[0]!, 'haircut', group)).toBe(false);
   });
 });
 
