@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { approveBrowser } from './agents.mjs';
-import { changedMoments, valuesFor } from './checks.mjs';
+import { changedMoments, valuesFor, withVariable } from './checks.mjs';
 import { JOURNEY } from './reference.mjs';
 import { median, table } from './report.mjs';
 import { environment, tarballs } from './run.mjs';
@@ -135,6 +135,7 @@ test('gives a journey the values of one service, whatever its steps are called',
     'visit-service': 'service',
     'tyre-size': 'size',
     mileage: 'mileage',
+    'visit-phone': 'phone',
   };
   expect(valuesFor(JOURNEY, 'tyres', fields)).toEqual({
     'visit-day': '2027-03-01',
@@ -142,6 +143,15 @@ test('gives a journey the values of one service, whatever its steps are called',
     'tyre-size': '205/55 R16',
   });
   expect(valuesFor(JOURNEY, 'full-service', fields)).toHaveProperty('mileage', '42000');
+  // The page gives the phone number. A journey that asks the agent for it gets one, and shows.
+  expect(withVariable([JOURNEY], fields)).toEqual([JOURNEY]);
+  const asks = {
+    steps: JOURNEY.steps.map((step) =>
+      step.fill === 'visit-phone' ? { fill: 'visit-phone' } : step,
+    ),
+  };
+  expect(valuesFor(asks, 'tyres', fields)).toHaveProperty('visit-phone');
+  expect(withVariable([asks], fields)).toEqual([]);
   // A journey that does one service only does not let the visitor pick.
   const steps = JOURNEY.steps.filter(({ choose }) => !choose);
   expect(valuesFor({ steps }, 'tyres', fields)).toBeUndefined();
