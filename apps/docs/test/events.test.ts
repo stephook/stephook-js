@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { eventTypes } from '@stephook/protocol';
 import { expect, test } from 'vitest';
-import { eventsPage, retiredTypes } from '../scripts/events.mjs';
+import { eventsPage, retiredTypes, retiredWords } from '../scripts/events.mjs';
 import { EVENT_FORMAT, EVENTS_PAGE } from '../scripts/events-paths.mjs';
 
 const format = JSON.parse(readFileSync(EVENT_FORMAT, 'utf8')) as Record<string, unknown>;
@@ -27,7 +27,7 @@ test('the events page names every field of an event, with what it says', () => {
     for (const [name, field] of Object.entries(kind.properties)) {
       if (name === 'type') continue;
       expect(page).toMatch(new RegExp(`\\| \`${name}\` +\\|`));
-      if (field.description) expect(page).toContain(field.description);
+      if (field.description) expect(page).toContain(field.description.replace(retiredWords, ''));
     }
   }
 });

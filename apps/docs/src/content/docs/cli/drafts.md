@@ -139,8 +139,8 @@ use the same commands as tools, through [the MCP server](/cli/mcp/).
 ## What you need an account for
 
 A draft on your machine is for trying things out. A site in StepHook is what puts a journey in front
-of visitors, and lets your product team change it without a release, choose who gets it, stop it at
-once and see where it fails.
+of visitors, and lets your product team change it without a release, stop it at once and see where
+it fails.
 
 ```sh
 npx stephook login
