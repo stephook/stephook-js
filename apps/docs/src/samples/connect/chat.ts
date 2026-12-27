@@ -23,18 +23,10 @@ export async function chat(message: string): Promise<string> {
   for (let turn = 0; turn < 10; turn++) {
     // Ask each time: a call can lead to another page, which has other tools.
     const tools = await stephook.tools();
-    const request: ChatRequest = {
-      ...next,
-      tools: tools.map(({ name, description, inputSchema }) => ({
-        name,
-        description,
-        inputSchema: { ...inputSchema },
-      })),
-    };
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(request),
+      body: JSON.stringify({ ...next, tools } satisfies ChatRequest),
     });
     if (!response.ok) throw new Error(`The chat answered ${response.status}`);
     const reply = (await response.json()) as ChatReply;

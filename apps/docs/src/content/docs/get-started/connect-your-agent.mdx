@@ -32,8 +32,9 @@ You need [StepHook on your page](/get-started/install/) and one published journe
 Skip the part of your AI SDK's guide where you define a tool. `stephook.tools()` returns each one with its
 name, its description and its arguments, and this code passes them on. Pick what your chatbot is built with:
 
+<div class="tiles">
 <Tabs syncKey="ai-sdk">
-<TabItem label="Vercel">
+<TabItem label="Vercel AI SDK">
 
 For your own chatbot, in React, with any model the Vercel AI SDK supports.
 
@@ -56,7 +57,7 @@ changes from page to page.
 Written for `ai` 7.1 and `@ai-sdk/react` 4.0.
 
 </TabItem>
-<TabItem label="TanStack">
+<TabItem label="TanStack AI">
 
 For your own chatbot, in React, with any model TanStack AI supports.
 
@@ -78,7 +79,7 @@ For another provider, change the adapter and its package.
 Written for `@tanstack/ai` 1.16 and `@tanstack/ai-react` 1.5.
 
 </TabItem>
-<TabItem label="OpenAI">
+<TabItem label="OpenAI SDK">
 
 For your own chatbot, with an OpenAI model and any framework.
 
@@ -103,7 +104,7 @@ This uses OpenAI's Responses API, which keeps the conversation on OpenAI's side.
 Written for `openai` 7.82.
 
 </TabItem>
-<TabItem label="Claude">
+<TabItem label="Claude SDK">
 
 For your own chatbot, with a Claude model and any framework.
 
@@ -128,7 +129,7 @@ The two options under `betas` are still in beta at Anthropic, so check them when
 Written for `@anthropic-ai/sdk` 1.25.
 
 </TabItem>
-<TabItem label="Google">
+<TabItem label="Google Gen AI SDK">
 
 For your own chatbot, with a Gemini model and any framework.
 
@@ -178,7 +179,7 @@ For another provider, change the model's name and the last package.
 Written for `langchain` 1.6.
 
 </TabItem>
-<TabItem label="Custom">
+<TabItem label="Custom loop">
 
 For any other SDK, any model, and a server in any language. This is the whole of the page's part, in plain
 JavaScript:
@@ -193,6 +194,7 @@ model's text and the calls it asks for. A tool's `inputSchema` is
 
 </TabItem>
 </Tabs>
+</div>
 
 ### When the user has to say yes
 
@@ -202,7 +204,7 @@ again, the model calls the tool once more and gets the result.
 
 To go on without the user writing anything, listen for `run_ended`, as
 [this sample](/sdk/chatbot/#when-the-user-has-to-say-yes) does. Its `tellModel` is `sendMessage({ text })`
-with the Vercel AI SDK, what `send` does with TanStack AI, and `chat(text)` in the other tabs.
+with the Vercel AI SDK, what `send` does with TanStack AI, and `chat(text)` in the others.
 
 ### Before your chatbot goes live
 
@@ -229,6 +231,7 @@ You write no code for it:
 
 These products say they use a page's tools, as of December 2026:
 
+<div class="tiles">
 <Tabs syncKey="visitor-agent">
 <TabItem label="ChatGPT">
 
@@ -246,6 +249,7 @@ Opera asks the user before a tool acts on the page. Opera's
 
 </TabItem>
 </Tabs>
+</div>
 
 We haven't tested either one with StepHook ourselves. [Browsers and agents](/reference/browsers-and-agents/)
 lists what we have tested. WebMCP is still changing. Your code doesn't name it, so when it changes, you

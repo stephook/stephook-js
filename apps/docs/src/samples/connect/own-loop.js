@@ -13,14 +13,7 @@ export async function chat(text) {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        messages,
-        tools: tools.map(({ name, description, inputSchema }) => ({
-          name,
-          description,
-          inputSchema,
-        })),
-      }),
+      body: JSON.stringify({ messages, tools }),
     });
     if (!response.ok) throw new Error(`The chat answered ${response.status}`);
     const reply = await response.json();

@@ -29,6 +29,7 @@ export function agentMarkdown({ title, description, body, file }: Page): string 
       return `- [${label}](${attr(tag, 'href')})${about ? `: ${about}` : ''}`;
     })
     .replace(/^[ \t]*<\/?CardGrid>[ \t]*$/gm, '')
+    .replace(/^[ \t]*<div class="tiles">[ \t]*$|^[ \t]*<\/div>[ \t]*$/gm, '')
     // Tabs: one section after another, each under its label.
     .replace(/^[ \t]*<\/?Tabs\b[^>]*>[ \t]*$/gm, '')
     .replace(/^[ \t]*<\/TabItem>[ \t]*$/gm, '')

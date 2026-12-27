@@ -7,13 +7,7 @@ import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } fro
 const transport = new DefaultChatTransport({
   api: '/api/chat',
   // Runs for each request: a call can lead to another page, which has other tools.
-  body: async () => ({
-    tools: (await stephook.tools()).map(({ name, description, inputSchema }) => ({
-      name,
-      description,
-      inputSchema,
-    })),
-  }),
+  body: async () => ({ tools: await stephook.tools() }),
 });
 
 export function Chat() {
