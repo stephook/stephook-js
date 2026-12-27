@@ -80,7 +80,7 @@ const html = (await Astro.slots.render('default')).replace(
     width: 1.5rem;
     height: 1.5rem;
   }
-  /* The makers offer their logos in black and in white, and don't allow another colour. */
+  /* Black on light and white on dark, as the makers offer them. Vercel and LangChain rule out other colours. */
   .tiles .logo {
     display: contents;
     color: #000;
