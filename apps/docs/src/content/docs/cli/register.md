@@ -54,7 +54,8 @@ It finds a key only when it is written out in full, in markup or in a script tha
 ```
 
 In a script, `button.dataset.stephook = 'book-submit'` and
-`button.setAttribute('data-stephook', 'book-submit')` count too.
+`button.setAttribute('data-stephook', 'book-submit')` count too. So does a key your code picks,
+when each one is written out: `field.dataset.stephook = isTyre ? 'tyre-size' : 'mileage'`.
 
 A key built at run time, such as ``data-stephook={`row-${id}`}``, can't be found. Neither can
 an attribute a helper builds from another name, such as Rails' `data: { stephook: … }`: write
