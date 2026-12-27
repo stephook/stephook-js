@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import Tiles from '../../../components/Tiles.astro';
 import vercelChat from '../../../samples/connect/vercel-chat.tsx?raw';
 import vercelRoute from '../../../samples/connect/vercel-route.ts?raw';
 import tanstackChat from '../../../samples/connect/tanstack-chat.tsx?raw';
@@ -32,7 +33,7 @@ You need [StepHook on your page](/get-started/install/) and one published journe
 Skip the part of your AI SDK's guide where you define a tool. `stephook.tools()` returns each one with its
 name, its description and its arguments, and this code passes them on. Pick what your chatbot is built with:
 
-<div class="tiles">
+<Tiles>
 <Tabs syncKey="ai-sdk">
 <TabItem label="Vercel AI SDK">
 
@@ -194,7 +195,7 @@ model's text and the calls it asks for. A tool's `inputSchema` is
 
 </TabItem>
 </Tabs>
-</div>
+</Tiles>
 
 ### When the user has to say yes
 
@@ -231,7 +232,7 @@ You write no code for it:
 
 These products say they use a page's tools, as of December 2026:
 
-<div class="tiles">
+<Tiles>
 <Tabs syncKey="visitor-agent">
 <TabItem label="ChatGPT">
 
@@ -249,8 +250,14 @@ Opera asks the user before a tool acts on the page. Opera's
 
 </TabItem>
 </Tabs>
-</div>
+</Tiles>
 
 We haven't tested either one with StepHook ourselves. [Browsers and agents](/reference/browsers-and-agents/)
 lists what we have tested. WebMCP is still changing. Your code doesn't name it, so when it changes, you
 update the SDK.
+
+<small>
+  Vercel, the Vercel design, Next.js and related marks, designs and logos are trademarks or
+  registered trademarks of Vercel, Inc. or its affiliates in the US and other countries. All other
+  product names and logos belong to their owners. None of these companies endorses StepHook.
+</small>
