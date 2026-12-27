@@ -14,6 +14,7 @@
 import { createRecognizer } from '../agent';
 import { createBeacon } from '../beacon';
 import { createBundleClient } from '../bundle';
+import { createTool } from '../adapters/tool';
 import { adapter } from '../adapters/webmcp';
 import { engine } from '../engine';
 import { adapter as link } from '../link';
@@ -32,6 +33,7 @@ const stephook = createStephook({
   adapters: { webmcp: () => Promise.resolve(adapter), url: () => Promise.resolve(link) },
   links,
   performer: () => Promise.resolve(performer),
+  createTool: () => Promise.resolve(createTool),
   hasPage: () => true,
   recognize: createRecognizer,
 });

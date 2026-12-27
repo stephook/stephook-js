@@ -2,7 +2,7 @@
 
 The StepHook SDK. It runs the journeys your product team builds in StepHook on your real page, so
 AI agents can do tasks there through the same controls people use. You mark your elements with `data-stephook` and start the
-SDK with your site key. It also has a helper that serves your briefs from your server, and one that
+SDK with your site key. Your own chatbot gets the same tools from `stephook.tools()`, with no WebMCP. It also has a helper that serves your briefs from your server, and one that
 tests journeys with Playwright.
 
 ```sh

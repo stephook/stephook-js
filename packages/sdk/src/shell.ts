@@ -5,16 +5,18 @@ import {
   type Adapter,
   type EventType,
   type JourneyData,
+  type JsonSchema,
   type MachineDefinition,
   type PerformChannel,
 } from '@stephook/protocol';
 import type { Recognizer } from './agent';
 import type { Run } from './engine';
 import { createEventBus, type EventHandler, type StephookEvent } from './events';
-import type { CallResult, PerformErrorKind, PerformResult } from './perform/result';
+import type { CallResult, PerformErrorKind, PerformResult, ToolResult } from './perform/result';
 import { createDraw } from './experiment';
 import { createResolver, type Resolver } from './resolver';
 import type {
+  AdapterContext,
   AgentAdapter,
   JourneyContext,
   Link,
@@ -74,6 +76,32 @@ export interface JourneyHandle {
   perform(args?: Record<string, unknown>, options?: PerformOptions): Promise<PerformResult>;
 }
 
+/** A tool your product team built from the page, for your own chatbot or any other code on it. */
+export interface PageTool {
+  /** The name a model calls it by. */
+  name: string;
+  /** A short name for people. */
+  title?: string;
+  /** What it does and when to use it, for the model. */
+  description: string;
+  /** What `call` takes, as JSON Schema. */
+  inputSchema: {
+    type: 'object';
+    properties: Record<string, JsonSchema>;
+    required: string[];
+    additionalProperties: false;
+  };
+  /**
+   * Does the tool's steps on the page, as the user would, and says how it went. It never rejects,
+   * so hand the answer to the model as it is.
+   *
+   * Where the user has to answer on the page it doesn't wait: it answers
+   * `waiting_for_confirmation` straight away. Once the user has answered, call it again with the
+   * same arguments to get the result.
+   */
+  call(args?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<ToolResult>;
+}
+
 export interface Stephook {
   /** Starts the SDK. Only the first call counts. */
   init(options?: InitOptions): void;
@@ -81,6 +109,14 @@ export interface Stephook {
   register(journey: JourneyData): () => void;
   /** The journey with this id, to perform it. */
   journey(id: string): JourneyHandle;
+  /**
+   * The tools that can do something on the page the user is on, for your own chatbot. It needs no
+   * WebMCP: a tool is a name, a description, a JSON Schema and a function to call. Ask again before
+   * each message to the model, since the list follows the page and what your product team publishes.
+   *
+   * It waits until the site's tools have loaded, and gives an empty list if there are none.
+   */
+  tools(): Promise<PageTool[]>;
   /**
    * Gives the ids your own analytics uses for this visit and person, so that results can be joined
    * with it. Every event from then on carries them. Give an id you already send to your analytics,
@@ -194,6 +230,8 @@ export function createStephook(parts: Parts): Stephook {
   const variables = new Map<string, unknown>();
   const loading = new Map<Adapter, Promise<AgentAdapter | undefined>>();
   let options: InitOptions | undefined;
+  /** Settles once the site's bundle has loaded, or could not. */
+  let loaded: Promise<unknown> | undefined;
   let bundle: BundleClient | undefined;
   /** The journeys of the bundle in use: each one's text, and what removes it. */
   const published = new Map<string, { text: string; remove: () => void }>();
@@ -455,6 +493,19 @@ export function createStephook(parts: Parts): Stephook {
     }, LINK_WAIT);
   };
 
+  const toolContext = (
+    entry: Registered,
+    attachment: Attachment,
+    name: string,
+    channel: PerformChannel,
+  ): AdapterContext => ({
+    ...attachment.context,
+    toolName: name,
+    toolDescription: () => entry.resolver.tool('description').value ?? '',
+    perform: (input, signal, link) =>
+      perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal, link }),
+  });
+
   const attachDrivers = (entry: Registered, attachment: Attachment, name: string) => {
     const { journey } = entry;
     const tool: Tool = { name, adapters: new Set() };
@@ -466,19 +517,7 @@ export function createStephook(parts: Parts): Stephook {
         tool.adapters.add(adapter);
         guard(
           `${driverName}.attach`,
-          () =>
-            adapter.attach(journey, {
-              ...attachment.context,
-              toolName: name,
-              toolDescription: () => entry.resolver.tool('description').value ?? '',
-              perform: (input, signal, link) =>
-                perform(entry, attachment, input, driverName, {
-                  atConfirm: 'return',
-                  name,
-                  signal,
-                  link,
-                }),
-            }),
+          () => adapter.attach(journey, toolContext(entry, attachment, name, driverName)),
           journey.id,
         );
         if (!adapter.open) return;
@@ -517,14 +556,21 @@ export function createStephook(parts: Parts): Stephook {
     guard('engine.stop', () => attachment.run?.stop(), journey.id);
   };
 
-  /** The tool name of each journey that gets one. A name goes to the first journey that has it. */
-  const nameTools = (running: Registered[]) => {
+  const isRunning = ({ ready, resolver }: Registered) => ready && !resolver.stopped();
+  const isExposed = ({ resolver }: Registered) => resolver.expose().value.length > 0;
+
+  /**
+   * The tool name of each journey that agents are offered, and with `all`, of the rest too: the page's
+   * own code gets every tool. A name goes to the first journey that has it, offered ones first.
+   */
+  const nameTools = (running: Registered[], all?: boolean) => {
     const owners = new Map<string, Registered>();
     const names = new Map<Registered, string>();
-    for (const entry of running) {
+    const rest = all ? running.filter((each) => !isExposed(each)) : [];
+    for (const entry of [...running.filter(isExposed), ...rest]) {
       const { resolver } = entry;
       const expose = resolver.expose().value;
-      if (expose.length === 0 || !resolver.offered()) continue;
+      if (!resolver.offered()) continue;
       const { id } = entry.journey;
       const name = resolver.tool('name').value;
       const missing = [
@@ -532,6 +578,8 @@ export function createStephook(parts: Parts): Stephook {
         resolver.tool('description').value === undefined && 'description',
       ].filter(Boolean);
       if (name === undefined || missing.length > 0) {
+        // Offered to nobody and named by nobody: it is only observed.
+        if (expose.length === 0) continue;
         const unnamed = `missing ${id} ${missing.join(' ')}`;
         if (clashes.has(unnamed)) continue;
         clashes.add(unnamed);
@@ -577,7 +625,7 @@ export function createStephook(parts: Parts): Stephook {
       while (stale) {
         stale = false;
         const entries = [...registry.values()].filter(({ ready }) => ready);
-        const running = entries.filter(({ resolver }) => !resolver.stopped());
+        const running = entries.filter(isRunning);
         const names = nameTools(running);
         // Every name is given up before any is taken, so two journeys can swap theirs.
         for (const entry of entries) {
@@ -597,6 +645,37 @@ export function createStephook(parts: Parts): Stephook {
       applying = false;
     }
     openLink();
+  };
+
+  /** The tools of this page for its own code. Never rejects. */
+  const pageTools = async (): Promise<PageTool[]> => {
+    try {
+      await loaded;
+      await recognized;
+      await Promise.all([...registry.values()].map(({ checked }) => checked));
+      const createTool = options && (await parts.createTool?.());
+      if (!createTool) return [];
+      return [...nameTools([...registry.values()].filter(isRunning), true)].flatMap(
+        ([entry, name]) => {
+          const { attachment, journey } = entry;
+          if (!attachment) return [];
+          const tool = createTool(journey, toolContext(entry, attachment, name, 'bot'), 'bot');
+          if (!tool.isUseful()) return [];
+          const { title, description, inputSchema } = tool.describe();
+          return {
+            name,
+            ...(title !== undefined && { title }),
+            description,
+            inputSchema: inputSchema as PageTool['inputSchema'],
+            call: (args = {}, { signal } = {}) =>
+              tool.call(args, signal ?? new AbortController().signal),
+          };
+        },
+      );
+    } catch (error) {
+      report('tools', error);
+      return [];
+    }
   };
 
   /** Checks a journey in debug mode. The validator is its own chunk and never loads otherwise. */
@@ -745,11 +824,12 @@ export function createStephook(parts: Parts): Stephook {
         publish();
         parts.links?.(takeLink);
         // Last, so the page starts on the saved copy and a fetched bundle changes it.
-        if (bundle) void bundle.refresh();
+        loaded = bundle?.refresh();
       });
     },
     register: add,
     journey: (id) => ({ id, perform: (args, given) => performById(id, args, given) }),
+    tools: pageTools,
     identify(given) {
       ids = { sessionId: idOf(given?.sessionId), personId: idOf(given?.personId) };
     },

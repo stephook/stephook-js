@@ -66,5 +66,8 @@ export interface CallResult extends Omit<PerformResult, 'status'> {
   status: CallStatus;
 }
 
+/** What a call of a page tool answers with: plain data, to hand to the model as it is. */
+export type ToolResult = Omit<CallResult, 'runId'>;
+
 export type CallErrorKind = PerformErrorKind;
 export type CallError = PerformError;

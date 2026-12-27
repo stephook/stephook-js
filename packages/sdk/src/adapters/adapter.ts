@@ -5,11 +5,10 @@
  */
 import type { Adapter } from '@stephook/protocol';
 import type { RunView } from '../engine';
-import { isAt } from '../path';
 import type { AgentAdapter } from '../seams';
 import type { AgentConnection } from './connection';
 import { onRoute } from './route';
-import { describeTool } from './tool';
+import { createTool } from './tool';
 
 export function createAdapter(name: Adapter, connection: AgentConnection): AgentAdapter {
   const detachers = new Map<string, () => void>();
@@ -20,46 +19,18 @@ export function createAdapter(name: Adapter, connection: AgentConnection): Agent
       adapter.detach(journey.id);
       const detached = new AbortController();
       const { toolName } = context;
+      const tool = createTool(journey, context, name);
 
       /** The calls that have not been answered. */
       let calls = 0;
       let followed: RunView | undefined;
 
-      const isUseful = () =>
-        calls > 0 ||
-        journey.start === undefined ||
-        isAt(journey.start) ||
-        context.run()?.snapshot().status === 'active' ||
-        // An agent told to call again once the user has confirmed must find the tool.
-        context.keep().owed === true;
+      const isUseful = () => calls > 0 || tool.isUseful();
 
-      const answer = async (input: unknown, cancelled: AbortSignal) => {
-        const from = Date.now();
-        // The steps are done by the same code whoever asks: the adapter only passes the call on.
-        // The run's id is for the event. The agent has no use for it.
-        const { runId, ...result } = await context.perform(
-          input,
-          AbortSignal.any([cancelled, detached.signal]),
-        );
-        // Never the message: it can be the site's own, with what the user typed in it.
-        const { kind, step } = result.error ?? {};
-        context.emit({
-          type: 'tool_call',
-          ...(runId !== undefined && { runId }),
-          toolName,
-          channel: name,
-          status: result.status,
-          ...(result.goal !== undefined && { goal: result.goal }),
-          ms: Date.now() - from,
-          ...(kind !== undefined && { errorKind: kind }),
-          ...(step !== undefined && { stepId: step }),
-        });
-        return result;
-      };
       const handle = async (input: unknown, cancelled: AbortSignal) => {
         calls++;
         try {
-          return await answer(input, cancelled);
+          return await tool.call(input, AbortSignal.any([cancelled, detached.signal]));
         } finally {
           calls--;
           // In a task of its own, so the agent has its answer before the tool can go.
@@ -89,14 +60,14 @@ export function createAdapter(name: Adapter, connection: AgentConnection): Agent
           registration.abort();
           return;
         }
-        const tool = describeTool(journey, context);
-        const next = JSON.stringify(tool);
+        const described = tool.describe();
+        const next = JSON.stringify(described);
         if (next === offered) return;
         offered = next;
         registration.abort();
         registration = new AbortController();
         const { signal } = registration;
-        const result = await connection.register(tool, handle, signal);
+        const result = await connection.register(described, handle, signal);
         if (signal.aborted) return;
         const outcome = `${result.ok || result.reason} ${next}`;
         if (outcome === told) return;

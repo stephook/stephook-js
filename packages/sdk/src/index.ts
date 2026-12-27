@@ -6,9 +6,12 @@ export type * from '@stephook/protocol';
 export type { EventHandler, EventOf, StephookEvent } from './events';
 export type { RejectReason } from './bundle';
 export type {
+  CallResult,
+  CallStatus,
   PerformError,
   PerformErrorKind,
   PerformResult,
   PerformStatus,
+  ToolResult,
 } from './perform/result';
-export type { InitOptions, JourneyHandle, PerformOptions, Stephook } from './shell';
+export type { InitOptions, JourneyHandle, PageTool, PerformOptions, Stephook } from './shell';

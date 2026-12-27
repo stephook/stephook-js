@@ -6,12 +6,13 @@ sidebar:
 ---
 
 A journey can be walked by hand, and it can be performed: StepHook does the steps on the page for
-whoever asked. The ways in for an agent are a [link to the page](/sdk/links/) and the journey's WebMCP tool.
-Both call the same function, so a journey behaves the same whichever way it is reached.
+whoever asked. The ways in are your [own chatbot](/sdk/chatbot/), a [link to the page](/sdk/links/) and the
+journey's WebMCP tool. All call the same function, so a journey behaves the same whichever way it is
+reached.
 
-You don't call this function to build a feature. Your team adds markers, and your product team
-decides in StepHook which journeys agents get. The function is described here so you know what
-happens on your page, and so you can use it in a test.
+Your code reaches it through [`stephook.tools()`](/sdk/chatbot/), and a test through a helper. Your team
+adds the markers, and your product team decides in StepHook which journeys there are. The function is
+described here so you know what happens on your page.
 
 ## What it does
 
@@ -31,7 +32,7 @@ operates that control, and no argument or option skips the step.
 
 - When the user approves, it goes on with the steps that follow.
 - When the user declines, the run ends `declined`.
-- The WebMCP tool does not wait. It answers `waiting_for_confirmation` with a message that tells the
+- A tool does not wait, whether your chatbot or WebMCP calls it. It answers `waiting_for_confirmation` with a message that tells the
   agent to tell the user. The agent calls the tool again with the same arguments:
   - while the user has not answered, it gets `waiting_for_confirmation` again;
   - once the user has approved, the call goes on with the steps that follow;
@@ -43,13 +44,14 @@ operates that control, and no argument or option skips the step.
 
 Every call gets an answer. It never throws.
 
-| `status`                | What it means                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `completed`             | The steps are done. `goal` says whether the goal was `met`, `not_met` or `unknown`.        |
-| `declined`, `abandoned` | The user said no at a `confirm`, or the visit ended first.                                 |
-| `failed`                | A step went wrong. `error.kind` and `error.step` say which.                                |
-| `rejected`              | Your site refused a value. `error` names the argument and carries your site's own message. |
-| `not_run`               | The page was left as it was. `error.kind` says why.                                        |
+| `status`                   | What it means                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `completed`                | The steps are done. `goal` says whether the goal was `met`, `not_met` or `unknown`.        |
+| `declined`, `abandoned`    | The user said no at a `confirm`, or the visit ended first.                                 |
+| `waiting_for_confirmation` | Only from a tool: the page waits for the user. Tell them, then call again.                 |
+| `failed`                   | A step went wrong. `error.kind` and `error.step` say which.                                |
+| `rejected`                 | Your site refused a value. `error` names the argument and carries your site's own message. |
+| `not_run`                  | The page was left as it was. `error.kind` says why.                                        |
 
 A call that ends `rejected` leaves the run where it is. A second call with a corrected value goes on
 from there. `results` holds what the journey's `read` steps read, and `report` the fields the goal
@@ -76,7 +78,7 @@ Every run records what drove it. The channel is in every event of the run, such 
 | `page`    | Nobody performed it: a person, or an agent that uses the page as a person does. |
 | `webmcp`  | An agent that called the journey's tool.                                        |
 | `url`     | A [link](/sdk/links/) that filled the page.                                     |
-| `bot`     | Code on the page that called `perform`.                                         |
+| `bot`     | Your own code on the page, such as your [chatbot](/sdk/chatbot/).               |
 | `test`    | A test.                                                                         |
 
 A run that a person starts and a call then joins takes the channel of that call from there on.

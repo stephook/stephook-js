@@ -46,8 +46,10 @@ Whatever the way in, the SDK calls one function, [`perform`](/sdk/perform/). It 
 arguments against the journey's schemas, then fills and clicks your marked elements as a person
 would, and stops at every confirmation. No argument skips one.
 
-Your application code never calls `perform`. The ways in do:
+The ways in call `perform`:
 
+- **Your own chatbot** gets the page's tools as plain JavaScript from
+  [`stephook.tools()`](/sdk/chatbot/), with any model and in any browser.
 - **A [link](/sdk/links/)** works with any agent today. The agent writes a link to the journey's
   start page with its values after the `#`, such as
   `/visit#sh.journey=book-visit&sh.service=haircut&sh.visit-date=2027-02-04`. The user opens it,

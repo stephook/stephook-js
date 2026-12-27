@@ -40,9 +40,9 @@ stephook.init({ siteKey: 'us1_abc123' });
 Your product team builds each journey from your markers in the StepHook dashboard and publishes it.
 No journey is written in your repository: there is no `defineJourney` to import and no
 `stephook push`. Before there is a site, a developer or a coding agent can try drafts on their own page:
-the CLI keeps them in the home folder, and `stephook link` uploads them once. Your code never calls `perform` either. A journey is reached by its registered
-page with the arguments after the `#` (a [link](#links)), or, where you allow it, by an agent
-through WebMCP. The SDK does the rest.
+the CLI keeps them in the home folder, and `stephook link` uploads them once. A journey is reached by your own chatbot through
+[`stephook.tools()`](#tools-for-the-pages-own-code), by its registered page with the arguments after the
+`#` (a [link](#links)), or, where you allow it, by an agent through WebMCP. The SDK does the rest.
 
 In MCP terms, a journey is a tool, a catalog is a resource, and a brief works like a prompt that
 agents read by address.
@@ -57,6 +57,8 @@ The observer follows each journey, whoever acts. The WebMCP adapter offers it to
   removes it. Ids are unique: the first journey with an id stays.
 - **`journey(id).perform(args, options)`** does a journey's steps on the page. It is what the WebMCP
   adapter calls, and what a test can call. See [Performing a journey](#performing-a-journey).
+- **`tools()`** lists the page's tools for your own chatbot, each with a `call`. See
+  [Tools for the page's own code](#tools-for-the-pages-own-code).
 - **`on(type, handler)`** subscribes to one type of event, or to all of them with `event`, and
   returns a function that unsubscribes. Subscribe before `init` to hear what goes wrong in it.
 - **Events** so far: `run_started`, `step` and `run_ended` (below), `sdk_error` when something goes wrong inside the SDK, and `settings_rejected`,
@@ -267,6 +269,20 @@ A `waitFor` with `{ url }` is done when the visitor is on that page. A call perf
 rejoined by a call with the same arguments on the next.
 
 Not yet: markers inside a shadow root or an iframe are not found.
+
+## Tools for the page's own code
+
+`src/adapters/tool.ts` turns a journey into one tool: what an agent reads (`describe`), whether a call can
+do something on this page (`isUseful`) and the call. `stephook.tools()` hands it to the page's own code, and
+the WebMCP adapter registers the same one, so WebMCP is a switch (`expose`) on a tool that is there anyway.
+
+- `tools()` lists every running journey with a name and a description that is useful on this page,
+  exposed or not. When two share a name, an exposed one keeps it.
+- It waits for the bundle, for what tells agents from people and for the `debug` checks, so a chat's
+  first message has its tools. It never rejects: what goes wrong is an `sdk_error` with `during: 'tools'`.
+- A call answers at a `confirm` with `waiting_for_confirmation`, as WebMCP's does, runs on the channel
+  `bot` and raises `tool_call`.
+- The code is a chunk of its own, loaded by the first `tools()` or the WebMCP adapter.
 
 ## The WebMCP adapter
 
