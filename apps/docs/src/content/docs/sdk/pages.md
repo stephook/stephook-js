@@ -72,3 +72,6 @@ A journey has no step that goes to a page. Your site does that, by its own links
 A page load ends the call that was performing the journey, and leaves the run. Calling again on the
 next page, with the same arguments, goes on from where the run is. The steps a call already did on
 an earlier page are left as they are.
+
+If the same page loads again and its form comes back empty, that call fills the form in again: with
+the arguments, and with what your page gives for each [variable](/sdk/variables/) at that moment.
