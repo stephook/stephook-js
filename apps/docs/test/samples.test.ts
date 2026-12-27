@@ -11,7 +11,7 @@ const pages = globSync('src/content/docs/**/*.{md,mdx}', {
   cwd: root,
   exclude: (name) => name.endsWith('/api/sdk') || name.endsWith('/api/protocol'),
 });
-const samples = globSync('src/samples/**/*.{ts,json}', { cwd: root });
+const samples = globSync('src/samples/**/*.{ts,tsx,js,json,txt,astro,erb}', { cwd: root });
 
 // A journey shown in the docs is a file named *.journey.json, so a broken one fails here.
 const journeys = import.meta.glob<unknown>('../src/samples/**/*.journey.json', {

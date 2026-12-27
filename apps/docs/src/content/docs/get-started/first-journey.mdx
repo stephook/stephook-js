@@ -82,20 +82,30 @@ Journeys are written in StepHook, not in your code, so that they can change with
    | `service` | Choose from        |
    | `book`    | Confirm with       |
 
+   ![The Add a step card in the journey, with the element book and Confirm with chosen](../../../assets/dashboard/add-a-step.png)
+
 3. In step 1, set **The value is** to **A date**. In step 2, set it to **One of a list**, and enter
    the choices `tyres` and `full-service`, one on each line. In each, fill in **What an agent reads
    about it**, such as "The day of the visit".
+
+   ![Step 2 of the journey: The value is One of a list, with the choices tyres and full-service](../../../assets/dashboard/the-value-is.png)
+
 4. Under **Start and end**, it starts when `visit-form` is on the page, and it is done when the
    element `booked` is on the page.
 5. Under **The action agents see**, name it `book_visit` and describe it: "Book a visit to the garage.
    The person presses Book."
 6. Set **Start page** to `/`.
+
+   ![The action agents see: the action name book_visit, its description and the start page](../../../assets/dashboard/the-action-agents-see.png)
+
 7. Choose **Save and check**. It says **This journey passes the check**.
 
 ## 5. Publish
 
 Choose **Releases**, then **Publish…**. Read what will go live, and choose **Publish**. From then on
 your site's pages get this journey from StepHook, and your product team can change it there.
+
+![The Releases page: one journey added, and the Publish button](../../../assets/dashboard/publish.png)
 
 ## 6. See it on your page
 
@@ -115,6 +125,9 @@ in the corner. The overlay lists your journey with its arguments. Change them to
 ```
 
 The day and the service are filled in, and nothing is booked. The overlay says the run is at `book`.
+
+![The form with the day and the service filled in, and the overlay below it: running, at book](../../../assets/page/waiting-at-book.png)
+
 Press **Book** yourself. The page says `Booked: tyres on 2027-03-01.`, and the overlay says
 `Last run: completed, goal met`.
 

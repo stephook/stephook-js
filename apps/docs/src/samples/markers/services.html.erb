@@ -1,0 +1,8 @@
+<%= form_with url: "/bookings", "data-stephook": "booking-form" do |form| %>
+  <%= form.date_field :day, "data-stephook": "book-date" %>
+  <ul>
+    <% @services.each do |service| %>
+      <%= tag.li service.name, "data-stephook": "service-row", "data-stephook-id": service.slug %>
+    <% end %>
+  </ul>
+<% end %>

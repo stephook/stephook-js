@@ -50,6 +50,10 @@ A tool never presses a control where the user confirms. Its call doesn't wait th
 answers straight away with `waiting_for_confirmation` and a `message` for the model, so your chat can tell
 the user what to do on the page.
 
+![A page with its checkout form filled in, and beside it the chat, which asks the user to check the page and confirm there](../../../assets/page/chatbot-waits.png)
+
+This is our demo site. Its chat follows a script and uses no model.
+
 Once the user has answered, the model calls the tool again with the same arguments and gets the result.
 To carry on without the user typing anything, listen for the end of the run:
 

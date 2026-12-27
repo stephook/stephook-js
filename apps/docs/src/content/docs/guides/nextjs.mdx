@@ -1,33 +1,74 @@
 ---
 title: Next.js and other server-rendered frameworks
-description: Start StepHook in a Next.js App Router app, and what to watch for with server rendering and client routes.
+description: Start StepHook in Next.js, Nuxt, SvelteKit, Astro or React Router, and what to watch for with server rendering and client routes.
 sidebar:
   order: 2
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import nextStart from '../../../samples/next-start.tsx?raw';
+import nextStart from '../../../samples/start/stephook.tsx?raw';
+import nextLayout from '../../../samples/start/next-layout.tsx?raw';
+import nuxtPlugin from '../../../samples/start/nuxt-plugin.ts?raw';
+import svelteLayout from '../../../samples/start/svelte-layout.svelte.txt?raw';
+import astroLayout from '../../../samples/start/astro-layout.astro?raw';
+import reactRouterRoot from '../../../samples/start/react-router-root.tsx?raw';
 
 StepHook runs in the browser, so on a server-rendered site the work is to start it in the right
-place and to let your markers render like any other attribute. The code below is the Next.js App
-Router example that StepHook's tests run, so it works as shown.
+place and to let your markers render like any other attribute.
 
 ## Start it once, in the browser
 
-Put a small client component in your root layout. It calls `init` in an effect, so it never runs on
+Go to [Next.js](#nextjs), [Nuxt](#nuxt), [SvelteKit](#sveltekit), [Astro](#astro) or
+[React Router and Remix](#react-router-and-remix). The rest of the page is for all of them. Each sample has a site key in it:
+put yours in its place. One `init` covers every page, and a second call doesn't start it again.
+
+### Next.js
+
+This is the App Router example that StepHook's tests run. Put a small client component in your root layout. It calls `init` in an effect, so it never runs on
 the server, and it renders nothing:
 
-<Code code={nextStart} lang="tsx" title="StepHook.tsx" />
+<Code code={nextStart} lang="tsx" title="app/stephook.tsx" />
 
 This is the example's component without the lines its own tests add. Set
-`NEXT_PUBLIC_STEPHOOK_SITE_KEY` to your site key, and mount the component in `app/layout.tsx` once. The layout stays mounted when a visitor moves
-between routes, so one `init` covers every page. `init` ignores a second call, so a remount in
-development does no harm.
+`NEXT_PUBLIC_STEPHOOK_SITE_KEY` to your site key, and mount the component once, in your root layout:
+
+<Code code={nextLayout} lang="tsx" title="app/layout.tsx" />
+
+The layout stays mounted when a visitor moves between routes, and a remount in development does no harm.
+
+### Nuxt
+
+Add a plugin. The `.client` in its name keeps it off the server:
+
+<Code code={nuxtPlugin} lang="ts" title="app/plugins/stephook.client.ts" />
+
+In Nuxt 3, the folder is `plugins/`.
+
+### SvelteKit
+
+`onMount` runs only in the browser. Add it to your root layout:
+
+<Code code={svelteLayout} lang="svelte" title="src/routes/+layout.svelte" />
+
+### Astro
+
+Add a script to the layout your pages share. Astro bundles it, and it runs in the browser:
+
+<Code code={astroLayout} lang="astro" title="src/layouts/Base.astro" />
+
+### React Router and Remix
+
+Start it in an effect of your root route. This is for React Router as a framework, and in Remix 2 only the import of
+`Outlet` differs: it comes from `@remix-run/react`.
+
+<Code code={reactRouterRoot} lang="tsx" title="app/root.tsx" />
+
+If you use React Router as a library, with no server, see [Single-page apps](/guides/single-page-apps/).
 
 ## Markers render on the server
 
-Markers are attributes like any other, so write `data-stephook` in your server components. StepHook
-adds no elements to your page, so there is nothing to mismatch when React hydrates.
+Markers are attributes like any other, so write `data-stephook` in your server components and
+templates. StepHook adds no elements to your page, so there is nothing to mismatch when the page hydrates.
 
 ```text
 <button data-stephook="review">Review</button>
@@ -50,14 +91,11 @@ for a server component is never seen.
 
 ## Pitfalls
 
-- **Don't start it in a server component.** `init` does nothing on a server, but the import should
-  stay in a file marked `'use client'`.
+- **Don't start it in a server component.** `init` does nothing on a server, but in Next.js the import
+  should stay in a file marked `'use client'`.
 - **Don't compute marker values.** A key built from a variable can't be found by the CLI's register command
   or by a text search. A repeated row uses a fixed key and a `data-stephook-id` for the item.
 - **Don't let a build step strip `data-` attributes.** Some plugins remove them from production
   builds. `data-stephook` has to reach the page.
 - **Don't put markers in HTML your users write.** A sanitizer keeps or removes `data-*` attributes,
   and a visitor could add a key that a journey uses.
-
-The same applies to Remix, SvelteKit and Astro: start the SDK in code that runs in the browser, and
-mark your elements in the templates.

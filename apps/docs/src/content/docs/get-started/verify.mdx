@@ -20,6 +20,36 @@ It fills in your page as far as the first `confirm`, says which steps worked, an
 the marker when one didn't. [Try it](/cli/drafts/#try-it) has the options. To watch it yourself, add the
 [dev overlay](/cli/dev-overlay/), open your page and press **Run** beside the journey.
 
+When it works, `try` prints the steps it did and where it stopped:
+
+```text
+Book a visit
+  ✔ Fills in day: a date.
+  ✔ Chooses service: tyres or full-service.
+  ● Stops at book. The visitor confirms there.
+  · Done when booked shows.
+
+✔ It stopped at the confirmation "book", as it should: there the visitor decides.
+```
+
+When a marker is missing, it names the step and the marker:
+
+```text
+Book a visit
+  ✔ Fills in day: a date.
+  ✖ Chooses service: tyres or full-service.
+  · Stops at book. The visitor confirms there.
+  · Done when booked shows.
+
+✖ No element on the page has data-stephook="service".
+```
+
+The overlay shows the same before you run anything. Here the page lacks `service`:
+
+![The overlay with the steps of Book a visit. Beside step 2 it says: service not on this page](../../../assets/page/missing-marker.png)
+
+For a step on a later page of the journey, "not on this page" is normal until you get there.
+
 Runs on `localhost` never count in your product team's [results](/product-teams/results/), so try a
 journey as often as you like. StepHook keeps runs only from your site's allowed hosts, and `localhost`
 can't be one. To see a run counted, use a [staging environment](/product-teams/environments/).
