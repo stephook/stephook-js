@@ -321,6 +321,18 @@ describe('runJourney', { timeout: 30_000 }, () => {
     expect(run).toMatchObject({ path: 'completed', goal: 'met', results: { plan: 'Plan B' } });
   });
 
+  it('says that the run was lost when the page loads again', async () => {
+    const page = await open('/', {
+      edit: (html) =>
+        html +
+        '<script>document.querySelector("[data-stephook=next]").onclick = () => location.reload();</script>',
+    });
+    await expect(
+      runJourney(page, 'get-quote', { zip: '10001', cover: 'full' }, { journeys }),
+    ).rejects.toThrow('The page loaded again while journey "get-quote" ran');
+    await page.close();
+  });
+
   it('says what to do when the journey waits at a confirmation it does not know', async () => {
     const page = await open();
     await expect(

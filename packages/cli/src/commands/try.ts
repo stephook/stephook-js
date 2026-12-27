@@ -456,17 +456,23 @@ async function attempt(
       run = await runJourney(page, journey, values, { confirm, timeout: RUN_TIMEOUT });
     } catch (error) {
       const onPage = await onPageNow(page);
+      const isLost = (error as Error).message.startsWith('The page loaded again');
       return {
         ok: false,
         journey: journey.id,
         path: 'timed_out',
         done: [],
         values: {},
-        error: { code: 'timed_out', message: clean((error as Error).message) },
+        error: {
+          code: isLost ? 'page_reloaded' : 'timed_out',
+          message: clean((error as Error).message),
+        },
         ...(onPage ? { page: onPage } : {}),
-        next: early
-          ? doneTooEarly(journey)
-          : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
+        next: isLost
+          ? 'Run it again. If it happens every time, one of the steps makes the browser load the page again, such as a form that the browser sends itself.'
+          : early
+            ? doneTooEarly(journey)
+            : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
       };
     }
     const ok = wentWell(run, confirm);
