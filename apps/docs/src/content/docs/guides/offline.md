@@ -40,7 +40,7 @@ Visitors get the journeys your product team publishes from StepHook. A site ther
 team:
 
 - change a journey, or the words agents read, without a release;
-- turn one on for some visitors first, go back to an earlier version, and stop it at once;
+- try a change on a test site first, go back to an earlier version, and stop a journey at once;
 - see which runs reach their goal and where the others stop.
 
 A site key tells the SDK where to fetch your site bundle: your journeys and their settings, signed by
