@@ -18,8 +18,6 @@ export const emptyBundle = (site: string, rest: Partial<SiteBundle> = {}): SiteB
   // The host that the browser tests serve their pages from.
   allowedHosts: ['shop.example'],
   journeys: [],
-  catalogs: [],
-  briefs: [],
   settings: { journeys: {} },
   killed: { site: false, journeys: [] },
   ...rest,

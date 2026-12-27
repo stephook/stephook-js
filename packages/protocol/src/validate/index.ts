@@ -14,29 +14,17 @@ import {
   type ValidationError,
 } from './error';
 import { metaSchema } from './meta';
-import {
-  adviseLink,
-  adviseOverride,
-  adviseSteps,
-  checkLinkRules,
-  checkRules,
-  type CheckedStep,
-} from './rules';
+import { adviseOverride, adviseSteps, checkRules, type CheckedStep } from './rules';
 import { doneByMarker, doneByResponse, journeyShape, KEY, PAGE, stepSchemas } from './schema';
 
 export { buildMachineJsonSchema, MACHINE_SCHEMA_ID, machineSchema } from './machine';
 export { buildJsonSchema, intentSchema, journeySchema, SCHEMA_ID } from './schema';
 export {
-  BRIEF_SCHEMA_ID,
-  briefSchema,
-  buildBriefJsonSchema,
   buildBundleJsonSchema,
   BUNDLE_SCHEMA_ID,
   bundleSchema,
   settingsSchema,
-  validateCatalog,
   type BundleValidation,
-  type CatalogValidation,
 } from './bundle';
 export {
   buildEventJsonSchema,
@@ -97,6 +85,7 @@ function explain(issue: z.core.$ZodIssue, root: unknown, base: DocumentPath): Va
     return say('Use up to 64 letters, numbers and underscores, starting with a letter.');
   }
   if (field === 'marker' && issue.code === 'invalid_format') return say(BAD_KEY, 'invalid_marker');
+  if (inJourney && at[0] === 'expose' && value === 'url') return say(NO_LINKS);
   if (inJourney && field === 'start') return say(BAD_PAGE);
   if (field === 'variable') {
     return say('Use up to 64 letters and digits, starting with a lowercase letter.');
@@ -123,12 +112,17 @@ function removed(atJourney: boolean, key: string, value: unknown): string | unde
     return 'There is no top-level `description`: put what agents read in `tool.description`.';
   }
   if (atJourney && key === 'toolName') return 'There is no `toolName`: use `tool.name`.';
+  if (key === 'from' && isObject(value) && value.choose !== undefined) {
+    return 'There are no catalogs, so a `choose` has no `from`: remove it.';
+  }
   if (RETIRED_LOCATORS.includes(key)) return NO_OTHER_LOCATOR;
   if (key === 'text' && isObject(value) && value.confirm !== undefined) {
     return "A `confirm` has no `text`: the site's own control says what the user confirms.";
   }
   return undefined;
 }
+
+const NO_LINKS = 'A journey is no longer opened by a link: remove `url`.';
 
 const BAD_PAGE = "Use the page's path, such as `/book/details`, with no query or fragment.";
 
@@ -282,7 +276,7 @@ export function validateJourney(value: unknown): ValidationResult {
     fail(
       ['tool'],
       'needs_tool',
-      `The journey is offered ${value.expose.map((each) => (each === 'url' ? 'by link' : `through ${each === 'webmcp' ? 'WebMCP' : typeof each === 'string' ? each : 'an unknown adapter'}`)).join(' and ')}, so it needs \`tool: { name, description }\` for agents to find and call it.`,
+      `The journey is offered through ${value.expose.map((each) => (each === 'webmcp' ? 'WebMCP' : typeof each === 'string' ? each : 'an unknown adapter')).join(' and ')}, so it needs \`tool: { name, description }\` for agents to find and call it.`,
     );
   }
 
@@ -292,19 +286,10 @@ export function validateJourney(value: unknown): ValidationResult {
     journey = { ...value, steps: walk(value.steps, ['steps'], out) };
     // The rules need every step to be readable; report shape errors first.
     if (errors.length === 0) errors.push(...checkRules(out.steps));
-    if (errors.length === 0 && Array.isArray(value.expose) && value.expose.includes('url')) {
-      const steps = (journey as unknown as JourneyData).steps;
-      errors.push(...checkLinkRules({ ...value, steps }, out.steps));
-    }
   }
 
   if (errors.length > 0) return { ok: false, errors };
-  const linked = Array.isArray(value.expose) && value.expose.includes('url');
-  const warnings = [
-    ...adviseSteps(out.steps),
-    ...(linked ? adviseLink(value, out.steps) : []),
-    ...adviseOverride(value, out.steps),
-  ];
+  const warnings = [...adviseSteps(out.steps), ...adviseOverride(value, out.steps)];
   return { ok: true, journey: journey as unknown as JourneyData, warnings };
 }
 

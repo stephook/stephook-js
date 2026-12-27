@@ -14,8 +14,6 @@ const BUNDLE = {
   killed: { site: false, journeys: [] },
   draft: false,
   journeys: [{ id: 'get-quote' }],
-  catalogs: [],
-  briefs: [{ slug: 'quote' }],
   settings: {},
 };
 
@@ -31,7 +29,7 @@ function withSite(api = new FakeStepHook()) {
       draft: true,
       journeys: [{ id: 'a' }, { id: 'b' }],
       killed: { site: true, journeys: ['a'] },
-      settings: { journeys: { b: { enabled: false, expose: ['url'] } } },
+      settings: { journeys: { b: { enabled: false, expose: ['webmcp'] } } },
     },
   });
   return api;
@@ -328,9 +326,7 @@ describe('stephook pull', () => {
     const result = await h.run('pull');
 
     expect(result.code).toBe(0);
-    expect(result.out).toContain(
-      'Pulled version 3 of Demo (production): 1 journey, 0 catalogs, 1 brief.',
-    );
+    expect(result.out).toContain('Pulled version 3 of Demo (production): 1 journey.');
     expect(JSON.parse(await readFile(h.place().bundle, 'utf8'))).toEqual(BUNDLE);
     expect(await readdir(h.cwd)).toEqual(before);
   });
@@ -367,7 +363,7 @@ describe('stephook pull', () => {
     expect(file).toMatchObject({
       draft: true,
       killed: { site: false, journeys: [] },
-      settings: { journeys: { b: { expose: ['url'] } } },
+      settings: { journeys: { b: { expose: ['webmcp'] } } },
     });
     expect(file.settings.journeys.b.enabled).toBeUndefined();
   });

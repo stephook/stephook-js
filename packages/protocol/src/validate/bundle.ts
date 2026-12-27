@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { BRIEF_SUMMARY_MAX, BRIEF_TITLE_MAX, checkBrief } from '../brief';
-import type { Catalog, SiteBundle } from '../bundle';
+import type { SiteBundle } from '../bundle';
 import type { JourneyData } from '../journey';
 import { agentClasses } from '../event';
-import { linkShapes, type Settings } from '../settings';
+import type { Settings } from '../settings';
 import { stepId, walkSteps } from '../walk';
 import {
   codeOf,
@@ -15,15 +14,7 @@ import {
   type ValidationCode,
   type ValidationError,
 } from './error';
-import {
-  journeySchema,
-  KEY,
-  NAME,
-  registry,
-  toolDescription,
-  toolName,
-  toPublished,
-} from './schema';
+import { journeySchema, NAME, registry, toolDescription, toolName, toPublished } from './schema';
 
 export const BUNDLE_SCHEMA_ID = 'https://stephook.com/schemas/bundle/v0.json';
 
@@ -105,10 +96,6 @@ function checkTargeting(
 
 /** The settings in a bundle. */
 export const settingsSchema = z.strictObject({
-  links: described(
-    z.enum(linkShapes),
-    'How links to journeys are written: fragment (the default) or hash-route, for a site that routes with #.',
-  ).optional(),
   journeys: described(
     z.record(
       journeyId,
@@ -134,7 +121,7 @@ export const settingsSchema = z.strictObject({
           ).optional(),
           experiment: described(
             experiment,
-            "Tries descriptions of the journey's tool against each other. Links and briefs always use the published one.",
+            "Tries descriptions of the journey's tool against each other.",
           ).optional(),
         })
         .superRefine(checkTargeting),
@@ -142,45 +129,6 @@ export const settingsSchema = z.strictObject({
     'By journey id.',
   ),
 });
-
-const catalogSchema = z.strictObject({
-  id: z.string().regex(NAME).max(63),
-  url: described(
-    z
-      .string()
-      .regex(/^\/[^#\s]*$/)
-      .max(2048),
-    'A path on the site. {name} stands for a value the reader supplies.',
-  ),
-  key: described(z.string().regex(KEY), 'The data-stephook of each row.'),
-});
-
-export const BRIEF_SCHEMA_ID = 'https://stephook.com/schemas/brief/v0.json';
-
-/** The schema of a brief. `brief.v0.json` is generated from it. */
-export const briefSchema = z.strictObject({
-  slug: described(
-    z.string().regex(/^[a-z0-9-]{1,64}$/),
-    "The last part of the brief's address, after the prefix the site chose.",
-  ),
-  title: described(z.string().min(1).max(BRIEF_TITLE_MAX), 'The heading of the brief.'),
-  summary: described(
-    z.string().min(1).max(BRIEF_SUMMARY_MAX),
-    'What the tasks are, in a sentence or two. It describes; it gives the reader no commands.',
-  ),
-  journeys: described(
-    z.array(journeyId).min(1),
-    'Journey ids, in the order to consider them. Each is offered by link.',
-  ),
-});
-
-export function buildBriefJsonSchema(): Record<string, unknown> {
-  return toPublished(
-    briefSchema.extend({ $schema: z.string().optional() }),
-    BRIEF_SCHEMA_ID,
-    'StepHook brief',
-  );
-}
 
 /** The schema of a site bundle. `bundle.v0.json` is generated from it. */
 export const bundleSchema = z.strictObject({
@@ -200,8 +148,6 @@ export const bundleSchema = z.strictObject({
   allowedHosts: described(z.array(z.string().min(1)), 'The hosts the site runs on.').optional(),
   ingest: described(z.url({ protocol: /^https$/ }), 'Where pages send their events.').optional(),
   journeys: z.array(journeySchema),
-  catalogs: z.array(catalogSchema),
-  briefs: z.array(briefSchema),
   settings: settingsSchema,
   killed: described(
     z.strictObject({
@@ -210,6 +156,8 @@ export const bundleSchema = z.strictObject({
     }),
     'What is stopped at once, whatever the settings say.',
   ),
+  catalogs: described(z.array(z.unknown()), 'No longer used.').optional(),
+  briefs: described(z.array(z.unknown()), 'No longer used.').optional(),
 });
 
 export function buildBundleJsonSchema(): Record<string, unknown> {
@@ -244,6 +192,9 @@ function explain(issue: z.core.$ZodIssue, root: unknown): ValidationError {
     if (first === 'settings' && issue.path.length === 1 && issue.keys.includes('paused')) {
       return say('Settings have no `paused`: use `killed.site`.');
     }
+    if (first === 'settings' && issue.path.length === 1 && issue.keys.includes('links')) {
+      return say('Settings have no `links`: a journey is no longer opened by a link.');
+    }
     return say(`Unknown field: ${issue.keys.map((key) => `"${key}"`).join(', ')}.`);
   }
   if (issue.code === 'invalid_key') {
@@ -268,16 +219,6 @@ function explain(issue: z.core.$ZodIssue, root: unknown): ValidationError {
     return say('Use a string of text.');
   }
   return say(`${issue.message}.`);
-}
-
-export type CatalogValidation =
-  { ok: true; catalog: Catalog } | { ok: false; errors: ValidationError[] };
-
-/** Checks one catalog on its own, as a tool that saves catalogs one at a time does. */
-export function validateCatalog(value: unknown): CatalogValidation {
-  const result = catalogSchema.safeParse(value);
-  if (result.success) return { ok: true, catalog: result.data };
-  return { ok: false, errors: result.error.issues.map((issue) => explain(issue, value)) };
 }
 
 /** The first of each value that appears twice. */
@@ -388,42 +329,6 @@ export function validateBundle(
   for (const { index, id } of repeats(bundle.journeys, ({ id }) => id)) {
     fail(['journeys', index, 'id'], 'duplicate', `Two journeys have the id "${id}".`);
   }
-  for (const { index, id } of repeats(bundle.catalogs, ({ id }) => id)) {
-    fail(['catalogs', index, 'id'], 'duplicate', `Two catalogs have the id "${id}".`);
-  }
-  for (const { index, id } of repeats(bundle.briefs, ({ slug }) => slug)) {
-    fail(['briefs', index, 'slug'], 'duplicate', `Two briefs have the slug "${id}".`);
-  }
-  const catalogIds = new Set(bundle.catalogs.map(({ id }) => id));
-  bundle.journeys.forEach((journey, index) => {
-    for (const step of walkSteps(journey.steps)) {
-      if (step.choose === undefined || step.from === undefined) continue;
-      if (catalogIds.has(step.from)) continue;
-      fail(
-        ['journeys', index],
-        'unknown_reference',
-        `The step "${stepId(step)}" takes its ids from the catalog "${step.from}", and no catalog has that id.`,
-      );
-    }
-  });
-  // A brief is checked as it will be written, with the site's settings and hosts.
-  const [host] = bundle.allowedHosts ?? [];
-  bundle.briefs.forEach((brief, index) => {
-    const site = {
-      host: host ?? 'site.invalid',
-      ...(host !== undefined && { allowedHosts: bundle.allowedHosts! }),
-      settings: bundle.settings,
-      catalogs: bundle.catalogs,
-    };
-    for (const { at, message, rule } of checkBrief(brief, bundle.journeys, site)) {
-      // Without the site's hosts there is nothing to hold an address against.
-      if (host === undefined && rule === 'foreign_host') continue;
-      // A journey can be switched off after its brief was written. The brief is then not served.
-      (rule === 'not_by_link' ? warnings : errors).push(
-        within(['briefs', index], { at, code: rule, message }),
-      );
-    }
-  });
   bundle.killed.journeys.forEach((id, index) => {
     if (byId.has(id)) return;
     warn(['killed', 'journeys', index], 'unknown_reference', `No journey has the id "${id}".`);

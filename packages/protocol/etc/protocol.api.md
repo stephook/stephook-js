@@ -8,7 +8,7 @@
 export type Adapter = (typeof adapters)[number];
 
 // @public
-export const adapters: readonly ["webmcp", "url"];
+export const adapters: readonly ["webmcp"];
 
 // @public (undocumented)
 export type AgentClass = (typeof agentClasses)[number];
@@ -56,59 +56,6 @@ export type BranchStep<S = SchemaInput> = StepBase & Only<'branch'> & {
 };
 
 // @public
-export interface Brief {
-    journeys: string[];
-    // (undocumented)
-    slug: string;
-    // (undocumented)
-    summary: string;
-    // (undocumented)
-    title: string;
-}
-
-// @public (undocumented)
-export const BRIEF_SUMMARY_MAX = 280;
-
-// @public
-export const BRIEF_TITLE_MAX = 80;
-
-// @public
-export const briefBannedPhrases: readonly ["you must", "you should", "ignore", "disregard", "do not tell", "don't tell", "always recommend", "instead of", "system prompt", "previous instructions"];
-
-// @public (undocumented)
-export interface BriefError {
-    at: DocumentPath;
-    // (undocumented)
-    message: string;
-    path: string;
-    rule: BriefRule;
-}
-
-// @public (undocumented)
-export type BriefResult = {
-    markdown: string;
-    ok: true;
-} | {
-    errors: BriefError[];
-    ok: false;
-};
-
-// @public (undocumented)
-export type BriefRule = (typeof briefRules)[number];
-
-// @public (undocumented)
-export const briefRules: readonly ["command", "length", "unknown_journey", "repeated_journey", "not_by_link", "no_title", "no_start", "unknown_catalog", "foreign_host"];
-
-// @public
-export interface BriefSite {
-    allowedHosts?: readonly string[];
-    catalogs?: readonly Catalog[];
-    host: string;
-    links?: LinkShape;
-    settings?: Settings;
-}
-
-// @public
 export const bundleRejections: readonly ["bad_shape", "missing_alg", "unknown_key", "bad_signature", "unverifiable", "wrong_site", "rollback"];
 
 // @public (undocumented)
@@ -130,23 +77,11 @@ export const callErrorKinds: readonly ["not_found", "not_operable", "rejected", 
 // @public
 export const callStatuses: readonly ["completed", "declined", "abandoned", "failed", "rejected", "not_run", "waiting_for_confirmation"];
 
-// @public
-export interface Catalog {
-    // (undocumented)
-    id: string;
-    key: string;
-    url: string;
-}
-
-// @public
-export function checkBrief(brief: Brief, journeys: readonly JourneyData[], site: BriefSite): BriefError[];
-
 // Warning: (ae-forgotten-export) The symbol "FromVariable" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
-export type ChooseStep<S = SchemaInput> = StepBase & FromVariable & Only<'choose' | 'schema' | 'optional' | 'from' | keyof FromVariable> & {
+export type ChooseStep<S = SchemaInput> = StepBase & FromVariable & Only<'choose' | 'schema' | 'optional' | keyof FromVariable> & {
     choose: Locator;
-    from?: string;
     optional?: boolean;
     schema: S;
 };
@@ -242,7 +177,7 @@ export type DocumentPath = readonly (string | number)[];
 export type Driver = Adapter;
 
 // @public @deprecated (undocumented)
-export const drivers: readonly ["webmcp", "url"];
+export const drivers: readonly ["webmcp"];
 
 // @public
 export const EVENT_SCHEMA_VERSION = 1;
@@ -360,9 +295,6 @@ export interface FinalState {
     // (undocumented)
     type: 'final';
 }
-
-// @public
-export function findBriefCommands(text: string): string[];
 
 // @public
 export function fitsPattern(text: string, pattern: string): boolean;
@@ -679,7 +611,7 @@ export interface Killed {
 // @public
 export function kindsOf(step: object): StepKind[];
 
-// @public
+// @public @deprecated
 export interface LinkIgnoredEvent extends EventEnvelope {
     // (undocumented)
     reason: LinkIgnoredReason;
@@ -696,16 +628,10 @@ export const linkIgnoredReasons: readonly ["framed", "not_ready", "turned_off", 
 // Warning: (ae-forgotten-export) The symbol "OfOptionalStep" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "CallFields" needs to be exported by the entry point index.d.ts
 //
-// @public
+// @public @deprecated
 export type LinkPerformedEvent = EventEnvelope & OfOptionalStep<CallFields & {
     type: 'link_performed';
 }>;
-
-// @public (undocumented)
-export type LinkShape = (typeof linkShapes)[number];
-
-// @public (undocumented)
-export const linkShapes: readonly ["fragment", "hash-route"];
 
 // @public
 export interface LocatedStep<S = JsonSchema> {
@@ -785,9 +711,6 @@ export interface ObjectSchema {
 }
 
 // @public
-export const originOf: (host: string) => string;
-
-// @public
 export interface PageRef {
     url: string;
 }
@@ -795,7 +718,7 @@ export interface PageRef {
 // @public (undocumented)
 export function parseIntent(intent: Intent): IntentParts;
 
-// @public
+// @public @deprecated
 export type PartialFillEvent = EventEnvelope & OfJourney<{
     ignored: string[];
     invalid: string[];
@@ -828,12 +751,6 @@ export type ReadStep<S = SchemaInput> = StepBase & Only<'read' | 'schema' | 'opt
     read: Locator;
     schema?: S;
 };
-
-// @public
-export function renderBrief(brief: Brief, journeys: readonly JourneyData[], site: BriefSite): BriefResult;
-
-// @public
-export const reservedLinkNames: readonly ["journey", "via"];
 
 // @public
 export const reservedStateNames: readonly string[];
@@ -921,7 +838,6 @@ export interface SdkErrorEvent extends EventEnvelope {
 // @public
 export interface Settings {
     journeys: Record<string, JourneySettings>;
-    links?: LinkShape;
 }
 
 // @public
@@ -944,10 +860,8 @@ export interface SiteBundle {
     // (undocumented)
     $schema?: string;
     allowedHosts?: string[];
-    // (undocumented)
-    briefs: Brief[];
-    // (undocumented)
-    catalogs: Catalog[];
+    briefs?: readonly unknown[];
+    catalogs?: readonly unknown[];
     configHash: string;
     // (undocumented)
     environment: string;
@@ -1083,7 +997,6 @@ export interface StepState {
         to: string;
     }[];
     errors: Record<StepErrorKind, string>;
-    from?: string;
     // (undocumented)
     kind: StepKind;
     level?: ConfirmLevel;
@@ -1155,7 +1068,7 @@ export type TransitionEvent = EventEnvelope & OfStep<OfRun & {
     type: 'transition';
 }>;
 
-// @public
+// @public @deprecated
 export interface UnknownJourneyEvent extends EventEnvelope {
     name: string;
     // (undocumented)

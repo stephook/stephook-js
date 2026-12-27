@@ -20,7 +20,6 @@ const JOURNEY = {
   id: 'book-visit',
   intent: 'create.appointment',
   tool: { name: 'book_visit', description: 'Book a visit to the shop.' },
-  expose: ['url'],
   start: '/',
   goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
   steps: [
@@ -49,8 +48,6 @@ function bundle(overrides: Record<string, unknown> = {}) {
     killed: { site: false, journeys: [] },
     draft: true,
     journeys: [JOURNEY],
-    catalogs: [],
-    briefs: [],
     settings: { journeys: { 'book-visit': { enabled: false } } },
     ...overrides,
   };
@@ -126,7 +123,6 @@ describe('stephook mcp', () => {
       'create_site',
       'drafts',
       'link',
-      'llms_txt',
       'login',
       'look',
       'pull_drafts',
@@ -181,8 +177,8 @@ describe('stephook mcp', () => {
         if (second && !second.startsWith('-')) expect(line!.split(' ')[1], tool).toBe(second);
       }
       const named = new Set(pairs.map(([, , tool]) => tool));
-      // The list of drafts and llms.txt are of no use to a setup, and it is reading the guide.
-      const unused = ['drafts', 'llms_txt', 'setup_guide'];
+      // The list of drafts is of no use to a setup, and it is reading the guide.
+      const unused = ['drafts', 'setup_guide'];
       expect([...tools.keys()].filter((tool) => !named.has(tool))).toEqual(unused);
     });
 
@@ -202,7 +198,7 @@ describe('stephook mcp', () => {
       }
 
       const testing = await readFile(join(import.meta.dirname, '../../sdk/src/testing.ts'), 'utf8');
-      for (const helper of ['serveLocalBundle', 'runJourney', 'expectJourney', 'openJourneyLink']) {
+      for (const helper of ['serveLocalBundle', 'runJourney', 'expectJourney']) {
         expect(SETUP_GUIDE).toContain(`\`${helper}`);
         expect(testing).toMatch(new RegExp(`\\b${helper}\\b`));
       }
@@ -416,7 +412,7 @@ describe('stephook mcp', () => {
         linked: false,
         reason: expect.stringContaining('no account is needed'),
       });
-      expect(checkDraft('journey', data!.format.exampleJourney)).toEqual([]);
+      expect(checkDraft(data!.format.exampleJourney)).toEqual([]);
       expect(data!.inSource).toBeUndefined();
     });
 
@@ -481,9 +477,6 @@ describe('stephook mcp', () => {
             markers: ['day'],
           },
         ],
-        catalogs: [
-          { id: 'plans', lookup: '/plans', markers: ['plan'], inDraft: true, live: false },
-        ],
       });
       const { data } = await call('context');
       expect(data!.site).toEqual({
@@ -516,9 +509,6 @@ describe('stephook mcp', () => {
           },
         },
       ]);
-      expect(data!.catalogs).toEqual([
-        { id: 'plans', key: 'plan', url: '/plans', status: 'draft' },
-      ]);
     });
   });
 
@@ -536,11 +526,10 @@ describe('stephook mcp', () => {
   describe('save_draft', () => {
     it('saves a journey as an agent, with the revision it read', async () => {
       const { api, call } = await connect();
-      const { result, data } = await call('save_draft', { kind: 'journey', document: JOURNEY });
+      const { result, data } = await call('save_draft', { document: JOURNEY });
       expect(result.isError).toBeFalsy();
       expect(data).toEqual({
         saved: true,
-        kind: 'journey',
         id: 'book-visit',
         in: 'stephook',
         revision: 1,
@@ -553,7 +542,7 @@ describe('stephook mcp', () => {
       expect(put!.origin).toBe('agent');
       expect(JSON.parse(put!.body!)).toEqual({ body: JOURNEY, revision: 0 });
 
-      const again = await call('save_draft', { kind: 'journey', document: JOURNEY });
+      const again = await call('save_draft', { document: JOURNEY });
       expect(again.data?.revision).toBe(2);
     });
 
@@ -563,7 +552,7 @@ describe('stephook mcp', () => {
         ...JOURNEY,
         steps: [JOURNEY.steps[0], { click: 'Review Button' }, JOURNEY.steps[2]],
       };
-      const { result, data } = await call('save_draft', { kind: 'journey', document: broken });
+      const { result, data } = await call('save_draft', { document: broken });
       expect(result.isError).toBe(true);
       expect(data!.reason).toBe('invalid');
       expect(data!.issues[0]).toMatchObject({ path: '$.steps[1].click', step: 'Review Button' });
@@ -573,7 +562,7 @@ describe('stephook mcp', () => {
     it("says clearly that a published journey can't be changed by an agent", async () => {
       const { api, call } = await connect();
       api.published.add('site_1/journey/book-visit');
-      const { result, data } = await call('save_draft', { kind: 'journey', document: JOURNEY });
+      const { result, data } = await call('save_draft', { document: JOURNEY });
       expect(result.isError).toBe(true);
       expect(data!.reason).toBe('draft_published');
       expect(data!.message).toContain('is in a published version, so only a person can change it');
@@ -589,7 +578,7 @@ describe('stephook mcp', () => {
           { path: ['body', 'steps', 2], code: 'unknown_marker', message: 'No such marker.' },
         ],
       };
-      const { data } = await call('save_draft', { kind: 'journey', document: JOURNEY });
+      const { data } = await call('save_draft', { document: JOURNEY });
       expect(data!.issues).toEqual([
         {
           path: '$.steps[2]',
@@ -598,23 +587,6 @@ describe('stephook mcp', () => {
           code: 'unknown_marker',
         },
       ]);
-    });
-
-    it('checks and saves a catalog', async () => {
-      const { call } = await connect();
-      const bad = await call('save_draft', {
-        kind: 'catalog',
-        document: { id: 'plans', url: 'x', key: 'plan' },
-      });
-      expect(bad.data!.issues.map((i: { path: string }) => i.path)).toEqual(['$.url']);
-      const good = await call('save_draft', {
-        kind: 'catalog',
-        document: { id: 'plans', url: '/plans', key: 'plan' },
-      });
-      expect(good.data).toMatchObject({
-        saved: true,
-        dashboardUrl: `${ORIGIN}/sites/site_1/journeys`,
-      });
     });
   });
 
@@ -677,16 +649,8 @@ describe('stephook mcp', () => {
         ['sites', {}, 'sites'],
         ['context', {}, 'context'],
         ['register', { dryRun: true }, 'register', '--dry-run'],
-        ['save_draft', { kind: 'journey', document: JOURNEY }, 'drafts', 'save', '-'],
-        [
-          'save_draft',
-          { kind: 'journey', document: { id: 'x' } },
-          'drafts',
-          'save',
-          '-',
-          '--kind',
-          'journey',
-        ],
+        ['save_draft', { document: JOURNEY }, 'drafts', 'save', '-'],
+        ['save_draft', { document: { id: 'x' } }, 'drafts', 'save', '-'],
         ['drafts', {}, 'drafts'],
         ['read_draft', { id: 'book-visit' }, 'drafts', 'show', 'book-visit'],
         ['read_draft', { id: 'nothing' }, 'drafts', 'show', 'nothing'],
@@ -696,7 +660,6 @@ describe('stephook mcp', () => {
         ['try', {}, 'try'],
         ['try', { all: true }, 'try', '--all'],
         ['try', { journey: 'nothing' }, 'try', 'nothing'],
-        ['llms_txt', {}, 'brief', '--llms'],
         ['setup_guide', {}, 'guide'],
       ];
       for (const linked of [false, true]) {
@@ -723,7 +686,7 @@ describe('stephook mcp', () => {
     for (const name of ['whoami', 'sites', 'context', 'register', 'pull_drafts', 'check']) {
       await call(name);
     }
-    await call('save_draft', { kind: 'journey', document: JOURNEY });
+    await call('save_draft', { document: JOURNEY });
     expect(seen.join('\n')).not.toContain('shu_user');
     expect(seen.join('\n')).not.toContain('device-secret');
   });

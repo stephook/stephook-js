@@ -17,8 +17,6 @@ import { createBundleClient } from '../bundle';
 import { createTool } from '../adapters/tool';
 import { adapter } from '../adapters/webmcp';
 import { engine } from '../engine';
-import { adapter as link } from '../link';
-import { links } from '../link/read';
 import { createObserver } from '../observer';
 import { performer } from '../perform';
 import { createStephook } from '../shell';
@@ -30,8 +28,7 @@ const stephook = createStephook({
   createBundle: createBundleClient,
   createBeacon,
   install: 'script',
-  adapters: { webmcp: () => Promise.resolve(adapter), url: () => Promise.resolve(link) },
-  links,
+  adapters: { webmcp: () => Promise.resolve(adapter) },
   performer: () => Promise.resolve(performer),
   createTool: () => Promise.resolve(createTool),
   hasPage: () => true,

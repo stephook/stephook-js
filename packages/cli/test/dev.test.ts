@@ -12,8 +12,6 @@ const DRAFT = {
   draft: true,
   killed: { site: false, journeys: [] },
   journeys: [{ id: 'a', steps: [] }],
-  catalogs: [],
-  briefs: [],
   settings: { journeys: {} },
 };
 
@@ -163,11 +161,7 @@ describe('stephook dev', () => {
     expect(await read()).toMatchObject({ site: 'local_drafts', journeys: [] });
     const { saveLocalDraft } = await import('../src/local');
     const document = { id: 'visit' };
-    await saveLocalDraft(
-      h.ctx,
-      { root: h.cwd, config: {} },
-      { kind: 'journey', id: 'visit', document },
-    );
+    await saveLocalDraft(h.ctx, { root: h.cwd, config: {} }, { id: 'visit', document });
     expect((await read()).journeys).toEqual([{ id: 'visit' }]);
     await stop();
   });

@@ -5,7 +5,7 @@
     "name": "book_visit",
     "description": "Book a visit to the shop."
   },
-  "expose": ["url"],
+  "expose": ["webmcp"],
   "start": "/book",
   "goal": {
     "start": {

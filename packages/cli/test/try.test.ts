@@ -16,15 +16,21 @@ describe('stephook try', () => {
       stoppedAt: 'send',
       done: ['day'],
       values: { day: 'Monday' },
-      link: `${app.origin}/visit#sh.journey=book-visit&sh.day=Monday`,
       next: expect.stringContaining('It stopped at the confirmation "send"'),
     });
     expect(code).toBe(0);
     // The address is remembered, and a person reads the steps.
     const shown = await h.run('try', 'book-visit', '--value', 'day=Friday');
     expect(shown.out).toContain('✔ Fills in day');
-    expect(shown.out).toContain('sh.day=Friday');
     expect(shown.code).toBe(0);
+  });
+
+  it('opens the start page inside the hash on a site that routes with #', async () => {
+    const { h, attempt } = await project();
+    await writeFile(join(h.cwd, 'router.js'), 'createRouter({ history: createWebHashHistory() })');
+    const { data } = await attempt('--url', app.origin);
+    expect(data).toMatchObject({ ok: true, path: 'waiting_for_confirmation' });
+    expect((await h.run('look', '/visit')).out).toContain(`On ${app.origin}/#/visit now`);
   });
 
   it('goes on to the goal when it is told to confirm', async () => {

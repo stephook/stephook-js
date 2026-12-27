@@ -1,12 +1,8 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { basename } from 'node:path';
-import { isLoopback, type SiteBundle } from '@stephook/protocol';
-import { validateBundle } from '@stephook/protocol/validate';
-import { briefSite, DEFAULT_BRIEF_PREFIX, localBrief, type LocalBrief } from '../briefs';
-import { findBundleFile, invalid } from '../bundle-file';
-import { forValidation } from '../check/rules';
+import { isLoopback } from '@stephook/protocol';
+import { findBundleFile } from '../bundle-file';
 import { loadProject } from '../config';
 import { bundleOf, projectBundle } from '../local';
 import { clean, MARK, paint } from '../ui';
@@ -35,8 +31,6 @@ export function asLocalBundle(raw: unknown): unknown {
 
 export interface DevServer {
   url: string;
-  /** Where briefs are served: add a slug. */
-  briefs: string;
   close(): Promise<void>;
 }
 
@@ -56,62 +50,9 @@ export function startDevServer(options: {
   /** What the project is called, for another `stephook dev` that finds the port taken. */
   project: string;
   port: number;
-  /** Where briefs are served, such as `/steps`. */
-  briefPrefix?: string;
-  /** The host a brief's links go to. The site's first allowed host by default. */
-  host?: string | undefined;
 }): Promise<DevServer> {
-  const prefix = options.briefPrefix ?? DEFAULT_BRIEF_PREFIX;
   const text = (res: ServerResponse, status: number, body: string) =>
     res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }).end(body);
-  const serveBrief = async (
-    req: IncomingMessage,
-    res: ServerResponse,
-    slug: string,
-    site?: string,
-  ) => {
-    let bundle: SiteBundle;
-    try {
-      const source = await options.source();
-      if (!source || 'none' in source) {
-        text(res, 404, `${source?.none ?? 'There are no briefs yet.'}\n`);
-        return;
-      }
-      const raw = JSON.parse(await readFile(source.file, 'utf8')) as Record<string, unknown>;
-      const result = validateBundle(forValidation(raw));
-      if (!result.ok) {
-        text(res, 500, `${invalid(source.shown, result.errors)}\n`);
-        return;
-      }
-      bundle = result.bundle;
-      if (site !== undefined && site !== bundle.site) {
-        text(res, 404, `Not found. The file is for the site key ${bundle.site}, not ${site}.\n`);
-        return;
-      }
-    } catch (error) {
-      text(res, 500, `Could not read the briefs: ${(error as Error).message}\n`);
-      return;
-    }
-    let result: LocalBrief;
-    try {
-      result = localBrief(bundle, slug, briefSite(bundle, options.host));
-    } catch (error) {
-      text(res, 500, `${(error as Error).message}\n`);
-      return;
-    }
-    if (result.status === 'missing' || result.status === 'empty') {
-      text(res, 404, 'Not found.\n');
-    } else if (result.status === 'invalid') {
-      const lines = result.errors.map((error) => `  ${error.message} (${error.rule})`);
-      text(res, 500, `The brief "${slug}" can't be written:\n${lines.join('\n')}\n`);
-    } else {
-      // An ETag, as StepHook's own answer has, so a reader can ask again with If-None-Match.
-      const etag = `"${createHash('sha256').update(result.markdown).digest('base64url').slice(0, 27)}"`;
-      res.setHeader('etag', etag);
-      if (req.headers['if-none-match'] === etag) res.writeHead(304).end();
-      else text(res, 200, result.markdown);
-    }
-  };
   const respond = async (req: IncomingMessage, res: ServerResponse) => {
     // A page whose own name points at this machine (DNS rebinding) would be same-origin with this
     // server. Only a request for this machine by its own name is answered.
@@ -131,17 +72,6 @@ export function startDevServer(options: {
       res.writeHead(204, { 'access-control-allow-methods': 'GET' }).end();
       return;
     }
-    const slug = path.startsWith(`${prefix}/`) ? path.slice(prefix.length + 1) : undefined;
-    if (req.method === 'GET' && slug !== undefined && /^[A-Za-z0-9._~-]+$/.test(slug)) {
-      await serveBrief(req, res, slug);
-      return;
-    }
-    // Where brief() in @stephook/sdk/server fetches from, given this server as its endpoint.
-    const upstream = /^\/([A-Za-z0-9_-]+)\/briefs\/([A-Za-z0-9._~-]+)$/.exec(path);
-    if (req.method === 'GET' && upstream) {
-      await serveBrief(req, res, upstream[2]!, upstream[1]!);
-      return;
-    }
     if (req.method === 'GET' && path === '/') {
       const about = { stephook: 'dev', project: options.project };
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(about));
@@ -150,7 +80,7 @@ export function startDevServer(options: {
     if (req.method !== 'GET' || path !== BUNDLE_PATH) {
       res
         .writeHead(404, { 'content-type': 'text/plain' })
-        .end(`Not found. The bundle is at ${BUNDLE_PATH}, briefs at ${prefix}/<slug>.\n`);
+        .end(`Not found. The bundle is at ${BUNDLE_PATH}.\n`);
       return;
     }
     try {
@@ -194,7 +124,6 @@ export function startDevServer(options: {
       const port = typeof address === 'object' && address ? address.port : options.port;
       resolve({
         url: `http://localhost:${port}${BUNDLE_PATH}`,
-        briefs: `http://localhost:${port}${prefix}/`,
         close: () => new Promise((done) => server.close(() => done())),
       });
     });
@@ -217,21 +146,11 @@ async function whoHas(port: number): Promise<string | undefined> {
 export interface DevOptions {
   file?: string | undefined;
   port?: string | undefined;
-  host?: string | undefined;
   /** Resolves when the server should stop. Ctrl+C by default. */
   until?: Promise<void>;
 }
 
-async function briefSlugs(file: string): Promise<string[]> {
-  try {
-    const raw = JSON.parse(await readFile(file, 'utf8')) as { briefs?: { slug?: unknown }[] };
-    return (raw.briefs ?? []).flatMap(({ slug }) => (typeof slug === 'string' ? [slug] : []));
-  } catch {
-    return [];
-  }
-}
-
-/** Serves the local drafts, or what was pulled, to pages on this machine, with the briefs. */
+/** Serves the local drafts, or what was pulled, to pages on this machine. */
 export async function dev(ctx: Context, options: DevOptions): Promise<void> {
   const port = options.port === undefined ? DEFAULT_PORT : Number(options.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
@@ -253,13 +172,10 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
       ? { none: 'Nothing is pulled yet. Run `stephook pull` or `stephook pull --drafts`.' }
       : undefined;
   };
-  const briefPrefix = project.config.briefPrefix ?? DEFAULT_BRIEF_PREFIX;
   const server = await startDevServer({
     source,
     project: basename(project.root),
     port,
-    briefPrefix,
-    host: options.host,
   });
   const p = paint(ctx);
   const first = await source();
@@ -276,25 +192,12 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
   }
   ctx.out('');
   ctx.out(row('Bundle', p.cyan(server.url)));
-  const slugs = first && 'file' in first ? await briefSlugs(first.file) : [];
-  slugs.forEach((slug, index) =>
-    ctx.out(row(index === 0 ? 'Briefs' : '', p.cyan(`${server.briefs}${slug}`))),
-  );
   ctx.out('');
   if (port === DEFAULT_PORT) {
     ctx.out(`  ${p.dim('Pages on localhost with the SDK use it, with no change to your code.')}`);
   } else {
     ctx.out(`  ${p.dim('Point the SDK at it, on a page on this machine:')}`);
     ctx.out(`  ${p.cyan(`stephook.init({ bundleUrl: '${server.url}', debug: true })`)}`);
-  }
-  if (slugs.length > 0) {
-    ctx.out('');
-    ctx.out(`  ${p.dim('Paste a brief into an agent on this machine.')}`);
-    if (!options.host) {
-      ctx.out(
-        `  ${p.dim("Their links go to the site's own host. Pass --host localhost:<port> for your dev server.")}`,
-      );
-    }
   }
   ctx.out('');
   ctx.out(

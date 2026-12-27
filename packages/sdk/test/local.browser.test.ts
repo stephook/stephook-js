@@ -9,6 +9,7 @@ import { projectPlace } from '@stephook/protocol/local';
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Performs } from '../src/dev-hook';
 import { expectJourney, runJourney, serveLocalBundle } from '../src/testing';
 import { browserType } from './engine.browser';
 
@@ -30,8 +31,6 @@ const pulled = {
   draft: true,
   killed: { site: false, journeys: [] },
   journeys: [quote],
-  catalogs: [],
-  briefs: [],
   settings: { journeys: {} },
 };
 
@@ -113,11 +112,9 @@ describe('a pulled draft', { timeout: 20_000 }, () => {
     await page.waitForTimeout(200);
     expect(
       await page.evaluate(() =>
-        (
-          window as never as { stephook: { journey(id: string): { perform(): Promise<unknown> } } }
-        ).stephook
-          .journey('get-quote')
-          .perform(),
+        (window as never as { stephook: Performs }).stephook[Symbol.for('stephook.perform')]!(
+          'get-quote',
+        ),
       ),
     ).toMatchObject({ status: 'not_run', error: { kind: 'not_registered' } });
   });

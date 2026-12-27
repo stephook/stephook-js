@@ -4,7 +4,6 @@ import { relative } from 'node:path';
 import { validateBundle } from '@stephook/protocol/validate';
 import { credential, DEFAULT_ORIGIN, origin } from '../api';
 import { findConfig, isSiteKey, loadProject } from '../config';
-import { DEFAULT_BRIEF_PREFIX, shadowedStarts } from '../briefs';
 import { CliError, type Context } from '../context';
 import { versionOf } from '../installed';
 import { placeOf, projectBundle } from '../local';
@@ -13,52 +12,6 @@ import { isInRepository, siteKeysInSource } from '../markers/scan';
 import { asLocalBundle } from './dev';
 
 type Status = 'ok' | 'warn' | 'fail';
-
-/** Whether a rule's pattern matches a path from its start: `*` is any text, a last `$` the end. */
-function matchesRule(pattern: string, path: string): boolean {
-  const ends = pattern.endsWith('$');
-  const parts = (ends ? pattern.slice(0, -1) : pattern).split('*');
-  const source = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-  return new RegExp(`^${source}${ends ? '$' : ''}`).test(path);
-}
-
-/**
- * Whether robots.txt keeps every crawler out of `path`: the rules of the `*` group, where the longest
- * matching rule wins and `Allow` wins a tie, as RFC 9309 has it.
- */
-export function robotsBlocks(robots: string, path: string): boolean {
-  let inStar = false;
-  let lastWasAgent = false;
-  const rules: { allow: boolean; pattern: string }[] = [];
-  for (const raw of robots.split(/\r?\n/)) {
-    const line = raw.replace(/#.*/, '').trim();
-    const match = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line);
-    if (!match) continue;
-    const field = match[1]!.toLowerCase();
-    const value = match[2]!.trim();
-    if (field === 'user-agent') {
-      if (!lastWasAgent) inStar = false;
-      if (value === '*') inStar = true;
-      lastWasAgent = true;
-      continue;
-    }
-    lastWasAgent = false;
-    if (!inStar || (field !== 'allow' && field !== 'disallow') || value === '') continue;
-    rules.push({ allow: field === 'allow', pattern: value });
-  }
-  let best: { allow: boolean; pattern: string } | undefined;
-  for (const rule of rules) {
-    if (!matchesRule(rule.pattern, path)) continue;
-    if (
-      !best ||
-      rule.pattern.length > best.pattern.length ||
-      (rule.pattern.length === best.pattern.length && rule.allow)
-    ) {
-      best = rule;
-    }
-  }
-  return best !== undefined && !best.allow;
-}
 
 /** The hosts a page with StepHook connects to, and what is lost when its policy leaves one out. */
 const CSP_ORIGINS: Record<string, string> = {
@@ -179,14 +132,12 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
 
   const configPath = findConfig(ctx.cwd);
   let root = ctx.cwd;
-  let prefix = DEFAULT_BRIEF_PREFIX;
   if (!configPath) {
     add('warn', 'No stephook.config.ts: run `stephook init`');
   } else {
     try {
       const project = await loadProject(ctx.cwd);
       root = project.root;
-      prefix = project.config.briefPrefix ?? DEFAULT_BRIEF_PREFIX;
       const where = relative(ctx.cwd, configPath) || configPath;
       add(
         project.config.siteKey ? 'ok' : 'warn',
@@ -282,15 +233,6 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
           `${shown} is from an earlier CLI: run \`stephook pull\` to move it out of here`,
         );
       }
-      if (result.ok) {
-        const shadowed = shadowedStarts(result.bundle, prefix);
-        if (shadowed.length > 0) {
-          add(
-            'warn',
-            `Briefs are served under ${prefix}, which holds the start page of ${shadowed.map((id) => `"${id}"`).join(', ')}: change the brief prefix or the start page`,
-          );
-        }
-      }
     } catch {
       add('fail', `${shown} holds a file that is not JSON: run \`stephook pull\` again`);
     }
@@ -310,24 +252,8 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
   );
 
   if (pageUrl) {
-    const robotsUrl = new URL('/robots.txt', pageUrl);
     // Without the query, which can hold a token.
     const page = `${pageUrl.origin}${pageUrl.pathname}`;
-    try {
-      const response = await ctx.fetch(robotsUrl);
-      if (response.status >= 400) {
-        add('ok', `${robotsUrl.host} has no robots.txt, so nothing blocks ${prefix}`);
-      } else if (robotsBlocks(await response.text(), `${prefix}/a-brief`)) {
-        add(
-          'warn',
-          `${robotsUrl.host}'s robots.txt blocks ${prefix}, so agents that follow it won't read your briefs`,
-        );
-      } else {
-        add('ok', `${robotsUrl.host}'s robots.txt lets agents read ${prefix}`);
-      }
-    } catch (error) {
-      add('warn', `Could not read ${robotsUrl.href}: ${(error as Error).message}`);
-    }
     try {
       const response = await ctx.fetch(pageUrl);
       // Only the headers are needed.

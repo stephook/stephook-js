@@ -60,7 +60,7 @@ describe('the beacon', () => {
       const beacon = createBeacon(() => TARGET);
       beacon.add(event());
       beacon.add(event({ type: 'run_ended' }));
-      beacon.add(event({ type: 'link_performed' }));
+      beacon.add(event({ type: 'tool_call' }));
       expect(send).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
       expect(batches().map((each) => each.length)).toEqual([3]);

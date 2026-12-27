@@ -12,11 +12,10 @@ settings by hand.
 
 ```json
 {
-  "links": "fragment",
   "journeys": {
     "get-quote": {
       "enabled": true,
-      "expose": ["url"],
+      "expose": ["webmcp"],
       "tool": { "description": "Get a monthly car insurance quote from a ZIP code." },
       "confirm": { "share-details": { "required": true } }
     }
@@ -24,24 +23,23 @@ settings by hand.
 }
 ```
 
-| Field      | Holds                      | What it does                                                                                       |
-| ---------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `links`    | `fragment` or `hash-route` | How links to the site's journeys are written. `fragment` is the default. See [links](/sdk/links/). |
-| `journeys` | An object, by journey id   | The settings of each journey. One that isn't listed runs as it is written.                         |
+| Field      | Holds                    | What it does                                                               |
+| ---------- | ------------------------ | -------------------------------------------------------------------------- |
+| `journeys` | An object, by journey id | The settings of each journey. One that isn't listed runs as it is written. |
 
 ## A journey's settings
 
 Every field is optional. One that is left out leaves the journey as it is written.
 
-| Field        | Holds                                            | What it does                                                                                       |
-| ------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `enabled`    | `true` or `false`                                | `false` switches the journey off: it is neither offered nor followed.                              |
-| `expose`     | A list of `url` and `webmcp`, which may be empty | Replaces the ways in that the journey names.                                                       |
-| `tool`       | `name`, `description` or both                    | Replaces the words agents read. The only text that settings can change.                            |
-| `confirm`    | By step id, `{ "required": true }` or `false`    | Whether a run must pass that [confirmation](/sdk/confirmation/#what-your-product-team-can-change). |
-| `variants`   | By variant id, `{ "description": "…" }`          | Other descriptions of the tool, for a rule or an experiment to use.                                |
-| `targeting`  | A list of rules                                  | [Targeting by agent](#targeting-by-agent), below.                                                  |
-| `experiment` | `variants` and `agents`                          | [Experiments](#experiments), below.                                                                |
+| Field        | Holds                                         | What it does                                                                                       |
+| ------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `enabled`    | `true` or `false`                             | `false` switches the journey off: it is neither offered nor followed.                              |
+| `expose`     | `["webmcp"]`, or an empty list                | Whether agents in the browser get the tool over WebMCP. Replaces the journey's own list.           |
+| `tool`       | `name`, `description` or both                 | Replaces the words agents read. The only text that settings can change.                            |
+| `confirm`    | By step id, `{ "required": true }` or `false` | Whether a run must pass that [confirmation](/sdk/confirmation/#what-your-product-team-can-change). |
+| `variants`   | By variant id, `{ "description": "…" }`       | Other descriptions of the tool, for a rule or an experiment to use.                                |
+| `targeting`  | A list of rules                               | [Targeting by agent](#targeting-by-agent), below.                                                  |
+| `experiment` | `variants` and `agents`                       | [Experiments](#experiments), below.                                                                |
 
 What is stopped by a kill switch is not a setting. It is in the bundle's `killed`, beside the settings,
 and comes before all of them. See [kill switches](/security/kill-switches/).
@@ -113,12 +111,10 @@ For the description, an experiment's variant for the visit comes before the rule
 
 ### What a rule changes
 
-A journey that a rule switches off has no tool for that visitor, and a link to it fills nothing:
-the SDK reports the link as `turned_off`. The observer still follows runs on the page, so results
+A journey that a rule switches off has no tool for that visitor. The observer still follows runs on the page, so results
 keep counting what visitors do by hand.
 
-A rule changes nothing else. It can't remove a confirmation or change its level, change a step, or
-change a brief.
+A rule changes nothing else. It can't remove a confirmation, change its level or change a step.
 
 When the visitor's class changes during a visit, for example once input arrives in a machine-like
 way, the SDK applies the rules again: it takes away a tool a rule now switches off, and offers one
@@ -151,8 +147,7 @@ them, and its events say which.
 - **Assignment.** The SDK picks a variant at random, evenly, the first time a visit needs one. It
   keeps the variant's id in the tab's `sessionStorage`, so an agent reads the same words on the
   next page. Nothing identifies the visitor. Where storage is blocked, each page picks again.
-- **Reach.** Only agents that use the WebMCP action read a variant. Links and briefs always use the
-  published description. The tool's name never varies.
+- **Reach.** Only agents that call the tool over WebMCP read a variant. The tool's name never varies.
 - **Who is offered the journey** doesn't change: targeting rules and kill switches still decide.
 - **Older SDKs** ignore an experiment and use the published description. The SDK needs version 0.5.0
   or later.

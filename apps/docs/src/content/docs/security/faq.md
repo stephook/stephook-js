@@ -34,8 +34,8 @@ elements, and it always stops for the user at a confirmation. See
 page. There is no step that runs code or calls your APIs.
 
 **Can an agent complete a payment or other change without the user?** No. A journey stops at every
-`confirm` step until the user presses your own control. A [link](/sdk/links/) never gets past the
-first confirmation, and never carries a password, payment details or a one-time code.
+`confirm` step until the user presses your own control. The user types
+passwords, payment details and one-time codes: `stephook check` fails a journey that takes one.
 
 **Does StepHook block or trap bots?** No. It estimates whether a visitor is an agent, for results
 only, and never sets traps. Your own firewall stays in charge of who may reach your site.

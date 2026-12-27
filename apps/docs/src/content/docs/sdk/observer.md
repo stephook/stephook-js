@@ -11,7 +11,7 @@ already raises, such as input, change, click and the requests your page sends.
 
 ## Whoever acts
 
-The observer doesn't ask who is acting. A person typing, a link that filled the form, an agent that
+The observer doesn't ask who is acting. A person typing, an agent that
 called the journey's tool and your own chatbot all look the same to it: something happened to a
 marked element, and the step is done or it isn't. That is why a journey never says who walks it.
 There is one user, and the steps are the same for everyone.
@@ -21,7 +21,6 @@ What it does record is what drove the run, as the run's channel:
 | Channel  | The run was driven by                                     |
 | -------- | --------------------------------------------------------- |
 | `page`   | Nobody performed it: a visitor did the steps on the page. |
-| `url`    | A [link](/sdk/links/) that filled the page.               |
 | `webmcp` | An agent that called the journey's tool in the browser.   |
 | `bot`    | Your own code, such as your site's chatbot.               |
 | `test`   | A test, through the handle in `@stephook/sdk/testing`.    |
@@ -36,7 +35,7 @@ nothing hidden for agents only. StepHook ships no interface on your pages in pro
 journey works badly because of the page, such as a field with no label or an error nobody can
 see, the fix goes into your own code, where every visitor gets it.
 
-When a journey is performed, by a link, a tool or a test, the SDK fills and clicks your real
+When a journey is performed, by a tool or a test, the SDK fills and clicks your real
 elements as a person would, and the observer follows that like any other input. It never presses
 the control of a [`confirm`](/sdk/confirmation/) step: only the user does.
 

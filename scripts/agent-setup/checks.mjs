@@ -192,9 +192,7 @@ export async function checkRun({ cwd, env, before, triedByAgent }) {
 
   let journeys = [];
   try {
-    journeys = stephook('drafts')
-      .drafts.filter(({ kind }) => kind === 'journey')
-      .map(({ id }) => stephook('drafts', 'show', id));
+    journeys = stephook('drafts').drafts.map(({ id }) => stephook('drafts', 'show', id));
     checks.journeySaved = journeys.length > 0 || 'No journey was saved.';
   } catch (error) {
     checks.journeySaved = error.message;

@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { collectArgs, fitsPattern, pathText, type DocumentPath } from '../src';
 import {
   validateBundle,
-  validateCatalog,
   validateEvent,
   validateEventBatch,
   validateJourney,
@@ -80,15 +79,11 @@ const nearlyJourney = fc
     }, demo),
   );
 
-const briefRule = /^[a-z]+(_[a-z]+)*$/;
-
 function areReadable(errors: readonly ValidationError[]) {
   for (const { path, at, code, message } of errors) {
     expect(path).toBe(pathText(at));
     expect(message).not.toBe('');
-    expect((validationCodes as readonly string[]).includes(code) || briefRule.test(code)).toBe(
-      true,
-    );
+    expect(validationCodes).toContain(code);
   }
 }
 
@@ -96,7 +91,6 @@ describe('any input', () => {
   it.each([
     ['validateJourney', validateJourney],
     ['validateBundle', validateBundle],
-    ['validateCatalog', validateCatalog],
     ['validateEvent', validateEvent],
     ['validateEventBatch', validateEventBatch],
   ])('gets an answer from %s', async (_name, validate) => {

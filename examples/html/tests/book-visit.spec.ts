@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyLink, provideJourneys } from '@stephook/sdk/testing';
+import { provideJourneys } from '@stephook/sdk/testing';
 import fixture from '../fixtures/book-visit.json' with { type: 'json' };
 
 // The journey is a test fixture. In production it is written in the dashboard and served in the
@@ -39,6 +39,11 @@ interface Agent {
   executeTool(tool: object, args: object): Promise<string>;
 }
 
+/** The page's tools, as its own code gets them from the SDK. */
+interface Chat {
+  tools(): Promise<{ name: string; call(args: object): Promise<object> }[]>;
+}
+
 /** What the SDK reported when the run ended. Listens before the confirmation is pressed. */
 async function watchRuns(page: Page) {
   await page.waitForFunction(() => 'stephook' in window);
@@ -57,39 +62,26 @@ async function watchRuns(page: Page) {
 
 const approve = (page: Page) => page.locator('[data-stephook="visit-confirm-approve"]');
 
-test('a link fills the form, stops at the first button, and the person finishes it', async ({
+test("the site's own chatbot calls the tool, which waits for the person to confirm", async ({
   page,
 }) => {
   await offline(page);
   await provideJourneys(page, [journey] as never);
 
-  const opened = await openJourneyLink(
-    page,
-    '/#sh.journey=book-visit&sh.day=2027-03-01&sh.service=tyres',
-    {
-      fields: { day: '2027-03-01', service: 'tyres' },
-    },
-  );
-  // A link presses no button: it stops at Review, which the person presses on the page.
-  expect(opened).toMatchObject({ journey: 'book-visit', stoppedAt: 'review' });
-  await expect(page.locator('[data-stephook="booked"]')).toHaveCount(0);
-
+  await page.goto('/');
   const runs = await watchRuns(page);
-  await page.locator('[data-stephook="review"]').click();
-  // Nothing is booked until the person presses the site's own confirm button. A person takes a
-  // moment to read it; the test waits until the run has seen Review pressed.
+
+  // What the page's own code does: take the list for its model, then run the call it asks for.
+  const answer = await page.evaluate(async () => {
+    const { stephook } = window as unknown as { stephook: Chat };
+    const tool = (await stephook.tools()).find(({ name }) => name === 'book_visit');
+    return tool?.call({ day: '2027-03-01', service: 'tyres' });
+  });
+  expect(answer).toMatchObject({ status: 'waiting_for_confirmation' });
+  await expect(page.locator('[data-stephook="day"]')).toHaveValue('2027-03-01');
+
+  // Nothing is booked until the person presses the site's own confirm button.
   await expect(page.locator('[data-stephook="booked"]')).toHaveCount(0);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (
-          window as unknown as { __stephookTest: { events: { type: string; stepId?: string }[] } }
-        ).__stephookTest.events.some(
-          ({ type, stepId }) => type === 'transition' && stepId === 'review',
-        ),
-      ),
-    )
-    .toBe(true);
   await approve(page).click();
   await expect(page.locator('[data-stephook="booked"]')).toHaveText('Booked for 2027-03-01.');
   await expect.poll(runs).toEqual([{ path: 'completed', goal: 'met' }]);
@@ -97,7 +89,7 @@ test('a link fills the form, stops at the first button, and the person finishes 
 
 test('an agent calls the WebMCP tool, which waits for the person to confirm', async ({ page }) => {
   await offline(page);
-  await provideJourneys(page, [{ ...journey, expose: ['webmcp'] }] as never);
+  await provideJourneys(page, [journey] as never);
   await page.goto('/');
   const runs = await watchRuns(page);
 

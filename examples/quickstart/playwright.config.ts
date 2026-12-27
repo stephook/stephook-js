@@ -15,7 +15,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'stephook dev --file fixtures/bundle.json --host localhost:5303',
+      command: 'stephook dev --file fixtures/bundle.json',
       url: 'http://127.0.0.1:4319/bundle.json',
       reuseExistingServer: !process.env.CI,
     },

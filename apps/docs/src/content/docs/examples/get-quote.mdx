@@ -30,20 +30,19 @@ Each step names an element by its marker and acts on the same controls a person 
 <Code code={getQuote} lang="json" title="get-quote.journey.json" />
 
 The `confirm` step names the site's own button: the run stops there until the user presses it. The
-`read` step returns the price the page shows. `start` is the page the journey opens on, and `expose`
-lists the ways in: a link, and WebMCP for agents that have it. `tool` is what an agent reads when the
-journey is offered over WebMCP.
+`read` step returns the price the page shows. `start` is the page the tool is offered on, and `tool`
+is the name and description a model reads. `expose` offers the tool over WebMCP too, to agents that
+have it.
 
-## 3. The link that starts it
+## 3. The call that runs it
 
-An agent that knows the journey writes a link to the page, with the journey's id and values after
-the `#`:
+Your chatbot, or an agent in the browser, calls `get_quote` on the page with its arguments:
 
-```text
-https://insurer.example/quote#sh.journey=get-quote&sh.zip-code=90210
+```json
+{ "zip-code": "90210" }
 ```
 
-The SDK fills the ZIP code on the real page and stops at the confirmation. The user reviews it and
-presses the site's own button. A link never submits: it always stops at the first confirmation.
+The SDK fills in the ZIP code on the real page and stops at the confirmation. The user reviews it and
+presses the site's own button. [Give your own chatbot the page's tools](/sdk/chatbot/) has the code.
 
 The journey format is `v0` and will change.

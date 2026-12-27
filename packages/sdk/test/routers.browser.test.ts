@@ -1,7 +1,6 @@
 /**
- * A site that routes with `#`, on the three routers that do it most. The SDK reads a link's names
- * out of the hash before the router does, and the router still shows the right page. A journey's
- * tool comes and goes with the router's pages.
+ * A site that routes with `#`, on the three routers that do it most. A journey's tool
+ * comes and goes with the router's pages.
  */
 import type { Browser } from 'playwright';
 import { build } from 'rolldown';
@@ -78,40 +77,6 @@ describe('a tool on a site that routes with #', { timeout: 60_000 }, () => {
       await page.goBack();
       await page.getByRole('heading', { name: 'Home' }).waitFor();
       await expect.poll(tools).toEqual([]);
-      expect(errors).toEqual([]);
-      await page.close();
-    });
-  }
-});
-
-describe('a link on a site that routes with #', { timeout: 60_000 }, () => {
-  for (const [title, name] of Object.entries(routers)) {
-    it(`fills the page under ${title}`, async () => {
-      const { page, errors } = await visit(
-        name,
-        '/#/book?sh.journey=book-table&sh.date=2027-03-01',
-      );
-
-      // The router shows the page the link names, and the link has filled it.
-      await page.getByRole('heading', { name: 'Book a table' }).waitFor();
-      await expect
-        .poll(() => page.getByLabel('Date').inputValue(), { timeout: 8000 })
-        .toBe('2027-03-01');
-      const events = () =>
-        page.evaluate(() =>
-          (window as unknown as { events: { type: string; status?: string }[] }).events
-            .filter(({ type }) => type === 'partial_fill' || type === 'link_performed')
-            .map(({ type, status }) => `${type} ${status ?? ''}`.trim()),
-        );
-      await expect
-        .poll(events, { timeout: 8000 })
-        .toEqual(['partial_fill', 'link_performed waiting_for_confirmation']);
-      // Only the link's names are gone. The route is the router's, as it was.
-      expect(await page.evaluate(() => location.href)).toBe(`${ORIGIN}/#/book`);
-
-      // The router goes on working.
-      await page.evaluate(() => (location.hash = '#/'));
-      await page.getByRole('heading', { name: 'Home' }).waitFor();
       expect(errors).toEqual([]);
       await page.close();
     });

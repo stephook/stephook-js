@@ -30,10 +30,12 @@ export interface SiteBundle {
   /** Where pages send their events. */
   ingest?: string;
   journeys: JourneyData[];
-  catalogs: Catalog[];
-  briefs: Brief[];
   settings: Settings;
   killed: Killed;
+  /** No longer used. Empty in what StepHook publishes, for pages on an SDK that expects it. */
+  catalogs?: readonly unknown[];
+  /** No longer used. Empty in what StepHook publishes, for pages on an SDK that expects it. */
+  briefs?: readonly unknown[];
 }
 
 /**
@@ -56,27 +58,6 @@ export interface Killed {
   /** Stops every journey on the site. */
   site: boolean;
   /** The ids of the journeys that are stopped. */
-  journeys: string[];
-}
-
-/**
- * A page of the site that lists things an agent can choose from, such as its services. Each row
- * carries the marker `key`, and its public id in `data-stephook-id`.
- */
-export interface Catalog {
-  id: string;
-  /** A path on the site. `{name}` stands for a value the reader supplies, as in `/search?q={q}`. */
-  url: string;
-  /** The `data-stephook` of each row. */
-  key: string;
-}
-
-/** A page that tells an agent how to do tasks on the site: the journeys it names, in order. */
-export interface Brief {
-  slug: string;
-  title: string;
-  summary: string;
-  /** Journey ids. */
   journeys: string[];
 }
 

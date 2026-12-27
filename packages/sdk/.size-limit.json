@@ -19,12 +19,6 @@
     "gzip": true
   },
   {
-    "name": "Loaded only where a journey is offered by link",
-    "path": "dist/link-*.js",
-    "limit": "2 kB",
-    "gzip": true
-  },
-  {
     "name": "Loaded only where a journey is offered over WebMCP or the page asks for its tools",
     "path": ["dist/webmcp-*.js", "dist/tool-*.js"],
     "limit": "5 kB",
@@ -33,7 +27,7 @@
   {
     "name": "The script tag (one self-contained file with every part in it, so it has a limit of its own)",
     "path": "dist/browser.global.js",
-    "limit": "35 kB",
+    "limit": "34 kB",
     "gzip": true
   }
 ]

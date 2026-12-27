@@ -14,7 +14,7 @@ const journey = {
   id: 'book-visit',
   title: 'Book a visit',
   intent: 'create.appointment',
-  expose: ['url'],
+  expose: ['webmcp'],
   goal: { start: { marker: 'form' }, done: { marker: 'booked' } },
   steps: [
     { fill: 'day', schema: { type: 'string', examples: ['2027-03-01'] } },
@@ -114,7 +114,7 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
       'Stops at book. The visitor confirms there. book not on this page',
       'Reads reference. reference not on this page',
     ]);
-    expect(await panel.locator('.tag').allTextContents()).toContain('link');
+    expect(await panel.locator('.tag').allTextContents()).toContain('WebMCP');
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
   });
 

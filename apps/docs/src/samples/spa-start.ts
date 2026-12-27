@@ -1,4 +1,4 @@
-// First in your app's entry file, so a link is read before the router can drop it.
+// In your app's entry file, before the router.
 import { stephook } from '@stephook/sdk/browser';
 
 stephook.init({ siteKey: 'us1_abc123' });

@@ -6,6 +6,7 @@
 import type { Browser } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Performs } from '../src/dev-hook';
 import type { CallResult } from '../src/perform/result';
 import { browserType } from './engine.browser';
 
@@ -132,13 +133,10 @@ async function open(binding: string, the: object = journey) {
   const perform = (input: object) =>
     page.evaluate(
       (args) =>
-        (
-          window as unknown as {
-            stephook: { journey(id: string): { perform(args: object): Promise<CallResult> } };
-          }
-        ).stephook
-          .journey('get-quote')
-          .perform(args),
+        (window as unknown as { stephook: Performs }).stephook[Symbol.for('stephook.perform')]!(
+          'get-quote',
+          args,
+        ),
       input,
     );
   const call = (input: object) =>

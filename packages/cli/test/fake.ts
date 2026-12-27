@@ -182,7 +182,7 @@ export class FakeStepHook {
       }
       return this.json(200, content);
     }
-    const draft = /^\/draft\/(journey|catalog|brief|settings)\/([^/]+)$/.exec(rest);
+    const draft = /^\/draft\/(journey|settings)\/([^/]+)$/.exec(rest);
     if (draft) {
       const key = `${site.id}/${draft[1]}/${decodeURIComponent(draft[2]!)}`;
       const stored = this.drafts.get(key);
@@ -225,7 +225,6 @@ export class FakeStepHook {
           siteKilled: false,
           paused: false,
           journeys: [],
-          catalogs: [],
         },
       );
     }

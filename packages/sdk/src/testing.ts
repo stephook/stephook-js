@@ -12,7 +12,6 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
 export { expectJourney, JourneyExpectationError, type JourneyExpectation } from './testing/expect';
 export { journeysFrom, provideJourneys, type JourneysSource } from './testing/journeys';
-export { openJourneyLink, type LinkOptions, type LinkRun } from './testing/link';
 export { serveLocalBundle, type LocalBundleOptions } from './testing/local';
 export {
   readPage,

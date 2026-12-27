@@ -125,11 +125,10 @@ export const DEFINITIONS = {
   },
   drafts: {
     group: 'Journeys',
-    summary: 'List, read, save and remove draft journeys and catalogs',
-    usage:
-      'stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--kind journey|catalog] [--yes] [--json]',
+    summary: 'List, read, save and remove draft journeys',
+    usage: 'stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--yes] [--json]',
     description:
-      'Works with draft journeys and catalogs. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.',
+      'Works with draft journeys. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.',
     arguments: [
       {
         name: 'action',
@@ -143,11 +142,6 @@ export const DEFINITIONS = {
       },
     ],
     options: {
-      kind: {
-        type: 'string',
-        value: 'journey|catalog',
-        description: 'Which kind you mean. Needed only when both have the same id.',
-      },
       yes: {
         type: 'boolean',
         short: 'y',
@@ -229,7 +223,7 @@ export const DEFINITIONS = {
     summary: "Copy the linked site's published journeys to this machine",
     usage: 'stephook pull [--drafts] [--out <file>] [--json]',
     description:
-      "Copies the site's published journeys, catalogs, briefs and settings to this machine, for `check`, `dev`, `try` and your tests. The copy is kept in your home folder, outside your repository, and every other command finds it there.",
+      "Copies the site's published journeys and settings to this machine, for `check`, `dev`, `try` and your tests. The copy is kept in your home folder, outside your repository, and every other command finds it there.",
     options: {
       out: {
         type: 'string',
@@ -297,9 +291,9 @@ export const DEFINITIONS = {
   dev: {
     group: 'Journeys',
     summary: 'Let your page on localhost run the drafts',
-    usage: 'stephook dev [--file <path>] [--port <number>] [--host <host>]',
+    usage: 'stephook dev [--file <path>] [--port <number>]',
     description:
-      'Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself, and lists a link for each brief. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.',
+      'Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.',
     options: {
       file: {
         type: 'string',
@@ -311,49 +305,11 @@ export const DEFINITIONS = {
         value: 'number',
         description: 'The port to listen on. The default is 4319.',
       },
-      host: {
-        type: 'string',
-        value: 'host',
-        description:
-          "The host and port your site runs on, such as `localhost:5173`. The briefs' links go there. The default is the first allowed host.",
-      },
     },
     touches: {
       reads: `stephook.config.ts and ${DATA_FOLDER}`,
       writes: 'Nothing',
       network: 'Listens on 127.0.0.1 only',
-    },
-  },
-  brief: {
-    group: 'Journeys',
-    summary: 'Print a brief as the site serves it, or list the briefs',
-    usage: 'stephook brief [slug] [--file <path>] [--host <host>] [--llms] [--json]',
-    description:
-      "Prints one brief exactly as your site serves it to an agent. Without a slug, it lists the briefs in the file, or with `--llms` the lines to keep in your site's llms.txt.",
-    arguments: [{ name: 'slug', description: 'Which brief to print.' }],
-    options: {
-      file: {
-        type: 'string',
-        value: 'path',
-        description: 'Read this file instead.',
-      },
-      host: {
-        type: 'string',
-        value: 'host',
-        description:
-          "The host and port your site runs on, such as `localhost:5173`. The briefs' links go there. The default is the first allowed host.",
-      },
-      llms: {
-        type: 'boolean',
-        description:
-          'Print a line for each brief the site serves, to add to your llms.txt by hand. `stephook check` says when the file and the briefs differ.',
-      },
-      json: JSON_FLAG,
-    },
-    touches: {
-      reads: `stephook.config.ts and ${DATA_FOLDER}`,
-      writes: 'Nothing',
-      network: 'None',
     },
   },
   doctor: {
@@ -367,7 +323,7 @@ export const DEFINITIONS = {
         type: 'string',
         value: 'site',
         description:
-          "Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook.",
+          "Also read this page's Content-Security-Policy, and warn when it blocks StepHook.",
       },
       json: {
         type: 'boolean',
@@ -395,7 +351,7 @@ export const DEFINITIONS = {
     summary: 'Print the journey format, the marker rules and what there is, as JSON',
     usage: 'stephook context [--json]',
     description:
-      'Prints what a coding agent needs before it writes a journey: the format with an example, the marker rules, the keys in your source, and the journeys and catalogs there are. With no site linked it needs no account. The answer is always JSON.',
+      'Prints what a coding agent needs before it writes a journey: the format with an example, the marker rules, the keys in your source, and the journeys there are. With no site linked it needs no account. The answer is always JSON.',
     options: {
       json: {
         type: 'boolean',

@@ -1,10 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  expectJourney,
-  openJourneyLink,
-  runJourney,
-  serveLocalBundle,
-} from '@stephook/sdk/testing';
+import { expectJourney, runJourney, serveLocalBundle } from '@stephook/sdk/testing';
 
 // Serves your local drafts, or what you pulled, where `stephook dev` would. Nothing is fetched from
 // StepHook while the tests run.
@@ -19,11 +14,4 @@ test('a visitor gets a quote', async ({ page }) => {
   expectJourney(run).toComplete();
   expectJourney(run).toMeetGoal();
   expect(run.results?.['quote-total']).toBeTruthy();
-});
-
-test('a link fills the form and stops at the confirm', async ({ page }) => {
-  const opened = await openJourneyLink(page, '/quote#sh.journey=get-quote&sh.zip-code=10001', {
-    fields: { 'zip-code': '10001' },
-  });
-  expect(opened.stoppedAt).toBe('share-details');
 });

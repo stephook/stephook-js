@@ -31,7 +31,7 @@ An event describes where a journey is, not what the person typed.
   with `stephook.identify`.
 - For a step: which step, where the run went, and for a failure only the kind of failure.
 - For the end of a run: how the journey went, whether its goal was met, the step it ended on, how
-  long it took, and what drove it (the page, a tool call, a link, your own code, or a test).
+  long it took, and what drove it (the page, a tool call, your own code, or a test).
 
 The [events reference](/reference/events/) lists every field of every event. StepHook refuses an
 event with a field that is not on that list.
@@ -42,10 +42,6 @@ So that a journey can cross page loads, the SDK keeps the state of a run in the 
 `sessionStorage`: the step it is at, when something last happened, and the ids that name the run.
 It holds no value a person typed on the page, it is never sent anywhere, and it is removed when the
 run ends. See [Journeys across pages](/sdk/pages/).
-
-A run that a [link](/sdk/links/) started also keeps the link's values that a later page still has
-to fill, until the link is done. A value for a password, payment or one-time-code field is never
-kept, and never filled.
 
 While a journey has an experiment, the tab's `sessionStorage` also keeps the id of the description
 the visit was given, so an agent reads the same words on every page. It is the description's id,

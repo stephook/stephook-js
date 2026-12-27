@@ -27,14 +27,13 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 | [`login`](#login)         | Sign in or sign up in your browser, and add your first site.           |
 | [`link`](#link)           | Link a site, and upload the drafts kept on this machine.               |
 | [`sites`](#sites)         | List your sites, or add one.                                           |
-| [`drafts`](#drafts)       | List, read, save and remove draft journeys and catalogs.               |
+| [`drafts`](#drafts)       | List, read, save and remove draft journeys.                            |
 | [`look`](#look)           | See what is marked on your running page, and what can start there.     |
 | [`try`](#try)             | Run a journey on your own page, in a browser.                          |
 | [`pull`](#pull)           | Copy the linked site's published journeys to this machine.             |
 | [`register`](#register)   | Report the repository's marker keys to the linked site.                |
 | [`check`](#check)         | Check the journeys against the markers in your code.                   |
 | [`dev`](#dev)             | Let your page on localhost run the drafts.                             |
-| [`brief`](#brief)         | Print a brief as the site serves it, or list the briefs.               |
 | [`doctor`](#doctor)       | Show what is set up, for you or an issue report.                       |
 | [`guide`](#guide)         | Print the steps for setting StepHook up, for your agent to follow.     |
 | [`context`](#context)     | Print the journey format, the marker rules and what there is, as JSON. |
@@ -113,20 +112,19 @@ stephook sites [add] [--name <site name>] [--host <host>] [--json]
 
 ## `drafts`
 
-Works with draft journeys and catalogs. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.
+Works with draft journeys. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.
 
 ```sh
-stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--kind journey|catalog] [--yes] [--json]
+stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--yes] [--json]
 ```
 
 - `action`: `list` (the default), `show`, `save`, `remove`, `clear` to remove them all, or `adopt` to take over the drafts of a folder you moved.
 - `id, file or name`: The id to show or remove, the JSON file to save (`-` reads standard input), or the name to adopt, from the list.
 
-| Flag          | Takes                | What it does                                                                                                              |
-| ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `--kind`      | `<journey\|catalog>` | Which kind you mean. Needed only when both have the same id.                                                              |
-| `--yes`, `-y` | No value             | Remove every draft without asking, with `clear`.                                                                          |
-| `--json`      | No value             | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
+| Flag          | Takes    | What it does                                                                                                              |
+| ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--yes`, `-y` | No value | Remove every draft without asking, with `clear`.                                                                          |
+| `--json`      | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`. |
 
 | Reads                                                                                 | Writes                                   | Network                         |
 | ------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------- |
@@ -174,7 +172,7 @@ stephook try [journey] [--all] [--url <address>] [--value <name=value>] [--confi
 
 ## `pull`
 
-Copies the site's published journeys, catalogs, briefs and settings to this machine, for `check`, `dev`, `try` and your tests. The copy is kept in your home folder, outside your repository, and every other command finds it there.
+Copies the site's published journeys and settings to this machine, for `check`, `dev`, `try` and your tests. The copy is kept in your home folder, outside your repository, and every other command finds it there.
 
 ```sh
 stephook pull [--drafts] [--out <file>] [--json]
@@ -227,42 +225,20 @@ stephook check [--file <path>] [--format text|json|sarif|prompt] [--json]
 
 ## `dev`
 
-Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself, and lists a link for each brief. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.
+Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.
 
 ```sh
-stephook dev [--file <path>] [--port <number>] [--host <host>]
+stephook dev [--file <path>] [--port <number>]
 ```
 
-| Flag     | Takes      | What it does                                                                                                                      |
-| -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--file` | `<path>`   | Serve this file instead.                                                                                                          |
-| `--port` | `<number>` | The port to listen on. The default is 4319.                                                                                       |
-| `--host` | `<host>`   | The host and port your site runs on, such as `localhost:5173`. The briefs' links go there. The default is the first allowed host. |
+| Flag     | Takes      | What it does                                |
+| -------- | ---------- | ------------------------------------------- |
+| `--file` | `<path>`   | Serve this file instead.                    |
+| `--port` | `<number>` | The port to listen on. The default is 4319. |
 
 | Reads                                                           | Writes  | Network                   |
 | --------------------------------------------------------------- | ------- | ------------------------- |
 | stephook.config.ts and the project's folder in your home folder | Nothing | Listens on 127.0.0.1 only |
-
-## `brief`
-
-Prints one brief exactly as your site serves it to an agent. Without a slug, it lists the briefs in the file, or with `--llms` the lines to keep in your site's llms.txt.
-
-```sh
-stephook brief [slug] [--file <path>] [--host <host>] [--llms] [--json]
-```
-
-- `slug`: Which brief to print.
-
-| Flag     | Takes    | What it does                                                                                                                             |
-| -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--file` | `<path>` | Read this file instead.                                                                                                                  |
-| `--host` | `<host>` | The host and port your site runs on, such as `localhost:5173`. The briefs' links go there. The default is the first allowed host.        |
-| `--llms` | No value | Print a line for each brief the site serves, to add to your llms.txt by hand. `stephook check` says when the file and the briefs differ. |
-| `--json` | No value | Print the answer as JSON, for a script or a coding agent. A failure is `{ "ok": false, "error": { "code", "message" } }`.                |
-
-| Reads                                                           | Writes  | Network |
-| --------------------------------------------------------------- | ------- | ------- |
-| stephook.config.ts and the project's folder in your home folder | Nothing | None    |
 
 ## `doctor`
 
@@ -274,7 +250,7 @@ stephook doctor [--url <site>] [--json]
 
 | Flag     | Takes    | What it does                                                                                                                                     |
 | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--url`  | `<site>` | Also read this site's robots.txt and the page's Content-Security-Policy, and warn when they block your briefs or StepHook.                       |
+| `--url`  | `<site>` | Also read this page's Content-Security-Policy, and warn when it blocks StepHook.                                                                 |
 | `--json` | No value | Print the checks as a JSON array of `{ "status", "message" }` objects, for scripts and issue reports, with no colour and nothing else on stdout. |
 
 | Reads                                                                                 | Writes  | Network                 |
@@ -299,7 +275,7 @@ stephook guide [--json]
 
 ## `context`
 
-Prints what a coding agent needs before it writes a journey: the format with an example, the marker rules, the keys in your source, and the journeys and catalogs there are. With no site linked it needs no account. The answer is always JSON.
+Prints what a coding agent needs before it writes a journey: the format with an example, the marker rules, the keys in your source, and the journeys there are. With no site linked it needs no account. The answer is always JSON.
 
 ```sh
 stephook context [--json]
@@ -372,25 +348,19 @@ stephook logout
 Each check has an id and a level. A level of `error` makes `check` exit with 1. Change a level, or
 turn a check `off`, under `checks` in `stephook.config.ts`.
 
-| Check                       | Level | Finds                                                                                 |
-| --------------------------- | ----- | ------------------------------------------------------------------------------------- |
-| `bundle-invalid`            | error | A journey, catalog, brief or setting in the file is not valid.                        |
-| `bundle-advice`             | warn  | Something in the file is valid but worth fixing.                                      |
-| `marker-missing`            | error | A live journey or catalog uses a data-stephook that is not in the source.             |
-| `draft-marker-missing`      | warn  | A draft or switched-off journey uses a data-stephook that is not in the source.       |
-| `marker-unused`             | warn  | A data-stephook in the source that no journey or catalog uses.                        |
-| `variable-missing`          | error | A live journey fills in a variable that the source does not set.                      |
-| `draft-variable-missing`    | warn  | A draft or switched-off journey fills in a variable that the source does not set.     |
-| `variable-name`             | warn  | The source sets a variable with a name that no journey can use.                       |
-| `value-on-field`            | warn  | data-stephook-id on a form field, where the value is what the user types.             |
-| `value-personal`            | warn  | A data-stephook-id that looks like an email address or a long number.                 |
-| `link-secret-field`         | error | A journey offered by link takes a password, payment detail or one-time code.          |
-| `link-click-before-confirm` | warn  | A journey offered by link clicks something before its first confirm.                  |
-| `link-hash-routing`         | warn  | The site routes with #, but settings say links are written as fragments.              |
-| `llms-missing`              | warn  | The site serves a brief that its llms.txt does not link to.                           |
-| `llms-outdated`             | warn  | A line of llms.txt links to a brief but doesn't match its title or summary.           |
-| `llms-gone`                 | warn  | A line of llms.txt links to a brief the site does not serve.                          |
-| `llms-secret-argument`      | error | llms.txt has a journey link that carries a password, payment detail or one-time code. |
+| Check                    | Level | Finds                                                                             |
+| ------------------------ | ----- | --------------------------------------------------------------------------------- |
+| `bundle-invalid`         | error | A journey or setting in the file is not valid.                                    |
+| `bundle-advice`          | warn  | Something in the file is valid but worth fixing.                                  |
+| `marker-missing`         | error | A live journey uses a data-stephook that is not in the source.                    |
+| `draft-marker-missing`   | warn  | A draft or switched-off journey uses a data-stephook that is not in the source.   |
+| `marker-unused`          | warn  | A data-stephook in the source that no journey uses.                               |
+| `variable-missing`       | error | A live journey fills in a variable that the source does not set.                  |
+| `draft-variable-missing` | warn  | A draft or switched-off journey fills in a variable that the source does not set. |
+| `variable-name`          | warn  | The source sets a variable with a name that no journey can use.                   |
+| `value-on-field`         | warn  | data-stephook-id on a form field, where the value is what the user types.         |
+| `value-personal`         | warn  | A data-stephook-id that looks like an email address or a long number.             |
+| `secret-field`           | error | A journey takes a password, payment detail or one-time code.                      |
 
 ## Exit codes
 

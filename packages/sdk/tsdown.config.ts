@@ -6,12 +6,11 @@ const stub = (file: string) => fileURLToPath(new URL(`./src/script/${file}`, imp
 
 export default defineConfig([
   {
-    // Each entry point is its own set of files, so a page bundle never pulls in server code.
+    // Each entry point is its own set of files, so a page bundle never pulls in the overlay or the signing code.
     entry: {
       index: 'src/index.ts',
       browser: 'src/browser.ts',
       dev: 'src/dev.ts',
-      server: 'src/server.ts',
       sign: 'src/bundle/sign.ts',
     },
     format: 'esm',

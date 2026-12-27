@@ -41,14 +41,13 @@ script tag, you add the polyfill's tag yourself.
 | The official polyfill      | Chromium, Firefox and WebKit                             |
 | The browser's own WebMCP   | Chromium only, with WebMCP switched on by a command flag |
 
-A journey's link doesn't use WebMCP.
+[`stephook.tools()`](/sdk/chatbot/) doesn't use WebMCP.
 
 ## Agents
 
 **No named agent has been tested yet, so we don't claim support for one.** The tests call a
-journey's tool and open its link themselves. That shows the page does what a call or a link asks.
-It doesn't show that any agent finds the tool, makes the link or follows a
-brief.
+journey's tool themselves. That shows the page does what a call asks. It doesn't show that any agent
+finds the tool or uses it well.
 
 ### Browser tools that agents use
 
@@ -68,15 +67,12 @@ chose the calls, so this says nothing about how an agent behaves.
 - **When a journey loads a new page, the first call gets no result.** The page that was
   answering is gone. Calling the tool again on the new page goes on with the same run.
 
-When an agent is tried, it is listed here with its version, the date and what happened. To try one
-yourself, start from the
-[`brief-agent-check` example](https://github.com/stephook/stephook-js/tree/main/examples/brief-agent-check).
+When an agent is tried, it is listed here with its version, the date and what happened.
 
-## Your server and your tests
+## Your tools and your tests
 
 | Part                                                   | Tested with     | Declared minimum |
 | ------------------------------------------------------ | --------------- | ---------------- |
-| `brief()` from `@stephook/sdk/server`                  | Node 26         | None             |
 | The [command line](/cli/), `stephook`                  | Node 26         | Node 22.18       |
 | [Test helpers](/sdk/testing/), `@stephook/sdk/testing` | Playwright 1.65 | Playwright 1.50  |
 
@@ -147,8 +143,7 @@ never changes the page, and it keeps no value anyone typed: it only notes that a
 The last four count only in pairs. One alone is common in people's own sessions: a keyboard or
 screen-reader user, the browser's autofill, dictation, or a script of the site's own each trips one
 of them. A click from the keyboard or from assistive technology never counts as a click without a
-pointer. What the SDK fills in or presses itself, such as the values of a link, is no signal: a person
-who opens a link stays `human`.
+pointer. What the SDK fills in or presses itself is no signal.
 
 `run_ended` lists the signals that had fired in the visit by then, in `agentSignals`, so the
 classes can be checked against real sessions.

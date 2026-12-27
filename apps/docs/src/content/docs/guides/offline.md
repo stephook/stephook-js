@@ -20,7 +20,7 @@ With no site key, the SDK asks StepHook for nothing, sends nothing and saves not
 [`stephook dev`](/cli/dev/) on the same machine, for your drafts. These work then:
 
 - The observer, which follows a journey on the page whoever acts.
-- Links that open your page with a journey filled in.
+- [`stephook.tools()`](/sdk/chatbot/), which gives your own chatbot the page's tools.
 - The WebMCP adapter, which offers a journey to agents as a tool.
 - The [dev overlay](/cli/dev-overlay/).
 - `stephook drafts`, `try`, `check` and `dev`.
@@ -41,7 +41,6 @@ team:
 
 - change a journey, or the words agents read, without a release;
 - turn one on for some visitors first, go back to an earlier version, and stop it at once;
-- serve briefs, which `brief()` on your server fetches from StepHook;
 - see which runs reach their goal and where the others stop.
 
 A site key tells the SDK where to fetch your site bundle: your journeys and their settings, signed by

@@ -1,7 +1,6 @@
 import {
   compileJourney,
   EVENT_SCHEMA_VERSION,
-  isJourneyId,
   type Adapter,
   type EventType,
   type JourneyData,
@@ -19,7 +18,6 @@ import type {
   AdapterContext,
   AgentAdapter,
   JourneyContext,
-  Link,
   RunKeep,
   ObserverContext,
   Parts,
@@ -28,7 +26,7 @@ import type {
 } from './seams';
 import type { BundleClient } from './bundle';
 import { sdkVersion } from './version';
-import { DEV, type DevView } from './dev-hook';
+import { DEV, PERFORM, type DevView, type PerformById } from './dev-hook';
 
 export interface InitOptions {
   /**
@@ -48,32 +46,6 @@ export interface InitOptions {
   bundleUrl?: string;
   /** For development: checks each journey before it runs, and logs errors and warnings to the console. */
   debug?: boolean;
-}
-
-export interface PerformOptions {
-  /** Stops the call. The run stays, and a later call goes on from where it is. */
-  signal?: AbortSignal;
-  /**
-   * What the run is recorded as driven by: `bot` for the site's own code, such as its chatbot, or
-   * `test`. Defaults to `bot`.
-   */
-  channel?: 'bot' | 'test';
-}
-
-/** A journey by its id, whether or not it is registered yet. */
-export interface JourneyHandle {
-  readonly id: string;
-  /**
-   * Does the journey's steps on the page, as the user would: it fills and clicks the real
-   * elements, and the same run follows. `args` are the values for the journey's `fill` and
-   * `choose` steps, by step id, and are checked before anything on the page is touched.
-   *
-   * At a `confirm` it waits for the user to answer on the site's own control. It never operates
-   * that control, and nothing skips it.
-   *
-   * It resolves with how the run went and never rejects.
-   */
-  perform(args?: Record<string, unknown>, options?: PerformOptions): Promise<PerformResult>;
 }
 
 /** A tool your product team built from the page, for your own chatbot or any other code on it. */
@@ -107,8 +79,6 @@ export interface Stephook {
   init(options?: InitOptions): void;
   /** Adds a journey, before or after `init`. Returns a function that removes it. */
   register(journey: JourneyData): () => void;
-  /** The journey with this id, to perform it. */
-  journey(id: string): JourneyHandle;
   /**
    * The tools that can do something on the page the user is on, for your own chatbot. It needs no
    * WebMCP: a tool is a name, a description, a JSON Schema and a function to call. Ask again before
@@ -161,12 +131,7 @@ interface Attachment {
   keep: RunKeep;
   /** Aborts when the journey is detached, and its calls with it. */
   ended: AbortController;
-  /** The values of a link in progress that are still to fill. A run that starts keeps them. */
-  link?: Record<string, unknown> | undefined;
 }
-
-/** How long a link waits for its journey to be registered and ready. */
-const LINK_WAIT = 10_000;
 
 /** A journey's place with its adapters. A new one is made each time, so a late adapter can tell. */
 interface Tool {
@@ -242,8 +207,6 @@ export function createStephook(parts: Parts): Stephook {
   let performer: Promise<Performer> | undefined;
   let applying = false;
   let stale = false;
-  /** The link that waits for its journey. */
-  let link: Link | undefined;
   /** The development overlay's listeners: told when the journeys or the bundle change. */
   const watchers = new Set<() => void>();
 
@@ -323,13 +286,11 @@ export function createStephook(parts: Parts): Stephook {
             channel: [...attachment.calls][0]?.channel ?? 'page',
             settings: bundle?.version ?? null,
             confirm,
-            ...(attachment.link && { link: attachment.link }),
           };
           // Once the run is over, the journey follows the settings of the day again.
           run.subscribe(({ status }) => {
             if (status === 'active' || attachment.run !== run) return;
             attachment.keep.confirm = {};
-            delete attachment.keep.link;
           });
           if (previous) guard('engine.stop', () => previous.stop(), id);
           notify(entry);
@@ -365,7 +326,7 @@ export function createStephook(parts: Parts): Stephook {
     attachment: Attachment,
     input: unknown,
     channel: PerformChannel,
-    request: Pick<PerformRequest, 'atConfirm' | 'name' | 'link'> & {
+    request: Pick<PerformRequest, 'atConfirm' | 'name'> & {
       signal?: AbortSignal | undefined;
     },
   ): Promise<CallResult> => {
@@ -407,11 +368,6 @@ export function createStephook(parts: Parts): Stephook {
               }
               return () => void attachment.calls.delete(call);
             },
-            rest(args) {
-              attachment.link = args;
-              if (args) attachment.keep.link = args;
-              else delete attachment.keep.link;
-            },
           },
         },
         input,
@@ -429,11 +385,7 @@ export function createStephook(parts: Parts): Stephook {
     }
   };
 
-  const performById = async (
-    id: string,
-    input: unknown,
-    { channel, signal }: PerformOptions = {},
-  ): Promise<PerformResult> => {
+  const performById: PerformById = async (id, input, { channel, signal } = {}) => {
     const entry = registry.get(id);
     await entry?.checked;
     if (options === undefined || entry === undefined || registry.get(id) !== entry) {
@@ -451,48 +403,6 @@ export function createStephook(parts: Parts): Stephook {
     return result as PerformResult;
   };
 
-  /** A link that does nothing is otherwise silent: in debug mode, say why on the console. */
-  const linkLost = (journey: string, why: string) => {
-    if (options?.debug) console.warn(`[stephook] The link to "${journey}" did nothing: ${why}.`);
-  };
-
-  const ignoreLink = (reason: string, journeyId?: string) => {
-    link = undefined;
-    linkLost(journeyId ?? 'a journey', reason);
-    bus.emit({ type: 'link_ignored', reason, journeyId });
-  };
-
-  /** Hands the waiting link to the link adapter, once its journey is attached there. */
-  const openLink = () => {
-    const entry = link && registry.get(link.journey);
-    if (link === undefined || options === undefined || !entry?.ready) return;
-    const { id } = entry.journey;
-    if (!entry.resolver.offered()) return ignoreLink('turned_off', id);
-    if (!entry.resolver.expose().value.includes('url')) return ignoreLink('not_exposed', id);
-    const adapter = [...(entry.attachment?.tool?.adapters ?? [])].find(({ open }) => open);
-    if (adapter === undefined) return;
-    const opened = link;
-    link = undefined;
-    guard('url.open', () => adapter.open?.(id, opened), id);
-  };
-
-  const takeLink = (taken: Link | 'framed') => {
-    if (taken === 'framed') return ignoreLink('framed');
-    link = taken;
-    openLink();
-    setTimeout(() => {
-      if (link !== taken) return;
-      if (registry.has(taken.journey)) return ignoreLink('not_ready', taken.journey);
-      link = undefined;
-      linkLost(taken.journey, 'no journey with that id loaded; check the site bundle');
-      // The name goes on only if it could be a journey's: a link can say anything.
-      bus.emit({
-        type: 'unknown_journey',
-        name: isJourneyId(taken.journey) ? taken.journey : 'invalid',
-      });
-    }, LINK_WAIT);
-  };
-
   const toolContext = (
     entry: Registered,
     attachment: Attachment,
@@ -502,8 +412,8 @@ export function createStephook(parts: Parts): Stephook {
     ...attachment.context,
     toolName: name,
     toolDescription: () => entry.resolver.tool('description').value ?? '',
-    perform: (input, signal, link) =>
-      perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal, link }),
+    perform: (input, signal) =>
+      perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal }),
   });
 
   const attachDrivers = (entry: Registered, attachment: Attachment, name: string) => {
@@ -520,17 +430,6 @@ export function createStephook(parts: Parts): Stephook {
           () => adapter.attach(journey, toolContext(entry, attachment, name, driverName)),
           journey.id,
         );
-        if (!adapter.open) return;
-        // A link from the page before, whose run goes on here.
-        const rest = attachment.keep.link;
-        if (rest && attachment.run?.snapshot().status === 'active') {
-          guard(
-            'url.open',
-            () => adapter.open?.(journey.id, { journey: journey.id, args: rest, resumed: true }),
-            journey.id,
-          );
-        }
-        openLink();
       });
     }
   };
@@ -586,7 +485,7 @@ export function createStephook(parts: Parts): Stephook {
         report(
           'tool',
           new Error(
-            `The journey "${id}" is offered ${expose.map((each) => (each === 'url' ? 'by link' : `through ${each}`)).join(' and ')} but has no tool ` +
+            `The journey "${id}" is offered ${expose.map((each) => `through ${each}`).join(' and ')} but has no tool ` +
               `${missing.join(' or ')}, so agents are not offered it.`,
           ),
           id,
@@ -644,7 +543,6 @@ export function createStephook(parts: Parts): Stephook {
     } finally {
       applying = false;
     }
-    openLink();
   };
 
   /** The tools of this page for its own code. Never rejects. */
@@ -822,13 +720,11 @@ export function createStephook(parts: Parts): Stephook {
         for (const entry of [...registry.values()]) start(entry);
         for (const journey of journeys) add(journey);
         publish();
-        parts.links?.(takeLink);
         // Last, so the page starts on the saved copy and a fetched bundle changes it.
         loaded = bundle?.refresh();
       });
     },
     register: add,
-    journey: (id) => ({ id, perform: (args, given) => performById(id, args, given) }),
     tools: pageTools,
     identify(given) {
       ids = { sessionId: idOf(given?.sessionId), personId: idOf(given?.personId) };
@@ -846,6 +742,7 @@ export function createStephook(parts: Parts): Stephook {
     },
     on: (type: string, handler: (event: never) => void) =>
       bus.on(type, handler as (event: unknown) => void),
+    [PERFORM]: performById,
     [DEV]: (): DevView => ({
       bundle: bundle?.get(),
       source: bundle?.source,

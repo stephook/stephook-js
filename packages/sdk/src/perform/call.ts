@@ -17,8 +17,8 @@ import {
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
 import { allMarked, describeMark, type Mark } from '../markers';
-import type { LinkCall, PerformContext } from '../seams';
-import { checkArgs, PATTERN_INPUT_MAX, problem, sortArgs, type Args } from './args';
+import type { PerformContext } from '../seams';
+import { checkArgs, PATTERN_INPUT_MAX, problem, type Args } from './args';
 import { Cancelled, Pacer } from './pacer';
 import {
   choose,
@@ -27,7 +27,6 @@ import {
   fill,
   find,
   holds,
-  isNavigation,
   isSecret,
   isShown,
   isWrong,
@@ -71,12 +70,10 @@ export interface Call {
   atConfirm: 'wait' | 'return';
   /** How the caller names the journey: an adapter's tool name. */
   name?: string | undefined;
-  /** The call comes from a link: see `LinkCall`. */
-  link?: LinkCall | undefined;
 }
 
-/** How long a link waits for the user at a field nobody has started on, where the step says nothing. */
-const LINK_WAIT = 120_000;
+/** How long a call waits for the user at a field nobody has started on, where the step says nothing. */
+const USER_WAIT = 120_000;
 
 const pathMessages: Partial<Record<RunPath, string>> = {
   declined: 'The user declined on the page. Do not try again unless they ask.',
@@ -114,8 +111,6 @@ export async function performCall(call: Call, input: unknown): Promise<CallResul
     if (error instanceof Cancelled) return notRun('cancelled', 'The call was stopped.');
     throw error;
   } finally {
-    // The link is done with the page, so nothing of it is kept for a later one.
-    if (call.link) call.context.rest(undefined);
     end();
     pacer.stop();
   }
@@ -135,7 +130,7 @@ class Performance {
 
   async perform(input: unknown): Promise<CallResult> {
     const { call, pacer } = this;
-    const { machine, memory, schema, limits, link, context } = call;
+    const { machine, memory, schema, limits, context } = call;
 
     const resumed = pacer.active();
     // The user answered while the agent was away, and the run went on to its end. This call asks
@@ -159,8 +154,7 @@ class Performance {
       const state = Object.hasOwn(machine.states, step) && (machine.states[step] as StepState);
       return state && state.variable !== undefined && !state.override;
     };
-    const sorted = link && sortArgs(input as Record<string, unknown>, schema, isPast, isFromSite);
-    const checked = sorted ?? checkArgs(input, schema, isPast, isFromSite);
+    const checked = checkArgs(input, schema, isPast, isFromSite);
     if ('error' in checked) return { status: 'not_run', error: checked.error };
     const { args } = checked;
     // From here the call answers for the run itself.
@@ -172,28 +166,11 @@ class Performance {
       : await this.#waitForStart();
     if (stopped) return stopped;
 
-    /** Leaves a field that takes a secret to the user. `true` if this one is. */
-    const spare = (step: string) => {
-      const field = find(markOf(machine.states[step] as StepState));
-      if (field === undefined || !isSecret(field)) return false;
-      delete args[step];
-      return true;
-    };
-    /** Keeps, for a later page, the values this call has yet to fill. */
-    const keep = () =>
-      context.rest(Object.fromEntries(Object.entries(args).filter(([step]) => !acted.has(step))));
-    if (link && sorted) {
-      const { left } = sorted;
-      left.sensitive.push(...Object.keys(args).filter(spare));
-      link.left(left, this.#runId());
-    }
-
     /** The run that had already ended when the call came. */
     const before = resumed ? undefined : pacer.run;
     /** The steps this call acted on, and `pacer.moves` just before the latest. */
     const acted = new Set<string>();
     let actedAt = Infinity;
-    if (link) keep();
 
     for (;;) {
       const run = pacer.run === before ? undefined : pacer.run;
@@ -231,15 +208,15 @@ class Performance {
         let value = own ? own.value : args[step];
         const isSet = () => isOwn && this.#own(step).value !== undefined;
         // The page may still be asking its server who the user is.
-        if (own?.outcome === 'not_set' && !this.#waited.has(step) && (!link || state.optional)) {
+        if (own?.outcome === 'not_set' && !this.#waited.has(step)) {
           this.#waited.add(step);
           await pacer.until(limits.start, moves, isSet);
           continue;
         }
-        const isUsers = link || (isFromSite(step) && call.atConfirm === 'wait');
+        const isUsers = isFromSite(step) && call.atConfirm === 'wait';
         if (kind !== 'click' && value === undefined && isUsers) {
           // The user fills this one. The run moves on once they have, and ends if nobody does.
-          const moved = await pacer.until(state.maxGap ?? LINK_WAIT, moves, isSet);
+          const moved = await pacer.until(state.maxGap ?? USER_WAIT, moves, isSet);
           // What the user typed doesn't hide that the page had nothing to give.
           if (own && this.#own(step).outcome !== 'used') this.#tell(step, own.outcome);
           if (isSet()) continue;
@@ -265,26 +242,11 @@ class Performance {
         // The run moved while the page was getting ready: a person may be helping. Look again.
         if (pacer.moves !== moves) continue;
         if (blocked) return this.#failed(blocked.kind, blocked.message, step);
-        if (link && kind === 'click' && !isNavigation(find(markOf(state))!)) {
-          // A link never presses a button that may change something, from whatever site it came.
-          // It stops here as at a confirmation: the user reviews the page and presses it.
-          if (run) context.keep().owed = true;
-          return this.#result({
-            status: 'waiting_for_confirmation',
-            message: `The link stops at "${step}": the user presses it on the page.`,
-          });
-        }
         if (isOwn) {
           // As it is now: it may have changed, and the field may turn out to be one it can't fill.
           own = this.#own(step);
           value = own.value;
           if (value === undefined) continue;
-        }
-        // A field that came late, or on a later page, can turn out to take a secret.
-        if (link && kind !== 'click' && spare(step)) {
-          link.left({ missing: [], invalid: [], sensitive: [step], unknown: 0 }, this.#runId());
-          keep();
-          continue;
         }
         acted.add(step);
         actedAt = moves;
@@ -295,16 +257,7 @@ class Performance {
           this.#tell(step, 'refused');
           continue;
         }
-        if (refused && link && state.from !== undefined && refused.status === 'rejected') {
-          // The link names an item the page doesn't list. Nothing is picked: the user chooses.
-          delete args[step];
-          acted.delete(step);
-          link.left({ missing: [], invalid: [step], sensitive: [], unknown: 0 }, this.#runId());
-          keep();
-          continue;
-        }
         if (refused) return refused;
-        if (link) keep();
         // The observer needs a moment to start a run. Without one, nothing follows this call.
         const followed = snapshot ?? (await pacer.until(limits.start, moves));
         if (!followed) return this.#failed('unexpected', errorMessages.unexpected, step);
@@ -331,16 +284,13 @@ class Performance {
     for (let step = from; ;) {
       const state = machine.states[step]!;
       if (state.type !== 'step') return step;
-      // A link stops at every confirmation, whatever settings say of it.
       const isLeftOut = state.kind !== 'read' && state.optional && args[step] === undefined;
       const own = isLeftOut && state.variable !== undefined ? this.#own(step) : undefined;
       // A variable gets its moment to be set, also for a value the run can do without.
       const isComing =
         own?.value !== undefined || (own?.outcome === 'not_set' && !this.#waited.has(step));
       const isSkipped =
-        state.kind === 'confirm'
-          ? !this.call.link && !context.confirmRequired(step).value
-          : isLeftOut && !isComing;
+        state.kind === 'confirm' ? !context.confirmRequired(step).value : isLeftOut && !isComing;
       if (!isSkipped) return step;
       if (own) this.#tell(step, own.outcome);
       step = state.on?.approve ?? state.on?.done ?? GOAL_STATE;
@@ -437,7 +387,7 @@ class Performance {
           },
         });
       }
-      if (holds(find(mark)!, value, groupOf(state), state.from !== undefined)) continue;
+      if (holds(find(mark)!, value, groupOf(state))) continue;
       const blocked = await this.#usable(step, limits.ready);
       if (blocked) return this.#failed(blocked.kind, blocked.message, step);
       const refused = this.#act(step, value);
@@ -484,8 +434,7 @@ class Performance {
     context.act(() => {
       try {
         if (kind === 'click') click(element);
-        else if (kind === 'choose')
-          choose(element, value, groupOf(state), state.from !== undefined);
+        else if (kind === 'choose') choose(element, value, groupOf(state));
         else fill(element, value);
       } catch (error) {
         failure = error;
@@ -545,7 +494,7 @@ class Performance {
    * the agent may not give is left to the user.
    */
   #rejected(step: string, message: string): CallResult {
-    const { machine, schema, memory, link, atConfirm } = this.call;
+    const { machine, schema, memory, atConfirm } = this.call;
     const stateOf = (name: string) => machine.states[name] as StepState;
     const isPages = (name: string) => /^(used|refused)$/.test(memory.told.get(name) ?? '');
     const wrong = Object.keys(machine.states).filter(
@@ -560,7 +509,7 @@ class Performance {
       return [{ argument, message: (!isPages(argument) && text) || errorMessages.rejected }];
     });
     const users = wrong.find((name) => !stateOf(name).override);
-    if (users !== undefined && !link && atConfirm === 'return') {
+    if (users !== undefined && atConfirm === 'return') {
       if (users === step || fields.length === 0) return this.#leave(users, 'corrects');
     }
     const argument = Object.hasOwn(schema.properties, step) ? step : fields[0]?.argument;

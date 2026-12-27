@@ -5,6 +5,7 @@
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Performs } from '../src/dev-hook';
 import type { SentEvent } from '../src/events';
 import type { PerformResult } from '../src/perform/result';
 import type { Stephook } from '../src/shell';
@@ -116,10 +117,11 @@ async function visit(first = journey()) {
   const perform = (args: Record<string, unknown>) =>
     page.evaluate((given) => {
       const shop = window as unknown as Shop;
-      void shop.stephook
-        .journey('get-quote')
-        .perform(given, { channel: 'test' })
-        .then((result) => (shop.result = result));
+      void (shop.stephook as never as Performs)[Symbol.for('stephook.perform')]!(
+        'get-quote',
+        given,
+        { channel: 'test' },
+      ).then((result) => (shop.result = result));
     }, args);
   return { page, current, errors, events, saved, ended, perform };
 }

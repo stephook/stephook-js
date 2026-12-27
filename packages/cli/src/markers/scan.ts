@@ -88,10 +88,8 @@ export interface ScanResult {
   values: (Place & { value: string })[];
   /** `data-stephook-id` on a form field, where a value is what the user types. */
   valuesOnFields: Place[];
-  /** Signs that the site routes with `#`. */
-  hashRouting: Place[];
-  /** Every file named `llms.txt`, with its path from `base` and its text. */
-  llmsTxt: { file: string; text: string }[];
+  /** Whether the site routes with `#`, by the router its source makes. */
+  hashRouting: boolean;
 }
 
 const VALUE_LITERAL =
@@ -101,7 +99,7 @@ const FIELD_WITH_VALUE = /<(input|textarea|select)\b[^>]*data-stephook-id\b/g;
 const SECRET =
   /type\s*=\s*\{?\s*["']password["']|autoComplete\s*=\s*\{?\s*["'][^"']*\b(cc-|(current|new)-password|one-time-code)/i;
 const HASH_ROUTING =
-  /\b(createWebHashHistory|createHashRouter|HashRouter|createHashHistory|withHashLocation|useHash\s*:\s*true)\b/g;
+  /\b(createWebHashHistory|createHashRouter|HashRouter|createHashHistory|withHashLocation|useHash\s*:\s*true)\b/;
 
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length;
 
@@ -140,8 +138,7 @@ export function extrasInText(text: string) {
     line: lineAt(text, m.index),
   }));
   const valuesOnFields = [...text.matchAll(FIELD_WITH_VALUE)].map((m) => lineAt(text, m.index));
-  const hashRouting = [...text.matchAll(HASH_ROUTING)].map((m) => lineAt(text, m.index));
-  return { values, valuesOnFields, hashRouting };
+  return { values, valuesOnFields, hashRouting: HASH_ROUTING.test(text) };
 }
 
 /** The variables one file's text sets. */
@@ -218,8 +215,7 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
   const result: Omit<ScanResult, 'keys' | 'variables' | 'files' | 'base'> = {
     values: [],
     valuesOnFields: [],
-    hashRouting: [],
-    llmsTxt: [],
+    hashRouting: false,
   };
   let searched = 0;
   for (const file of files) {
@@ -227,9 +223,6 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
     if (text === undefined) continue;
     searched += 1;
     const source = relative(base, join(root, file)).split(sep).join('/');
-    if (source === 'llms.txt' || source.endsWith('/llms.txt')) {
-      result.llmsTxt.push({ file: source, text });
-    }
     if (MARKED.test(text)) {
       for (const { key, repeats, secret, line } of keysInText(text)) {
         const entry = keys.get(key) ?? {
@@ -253,7 +246,7 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
     const extras = extrasInText(text);
     result.values.push(...extras.values.map((v) => ({ ...v, file: source })));
     result.valuesOnFields.push(...extras.valuesOnFields.map((line) => ({ file: source, line })));
-    result.hashRouting.push(...extras.hashRouting.map((line) => ({ file: source, line })));
+    result.hashRouting ||= extras.hashRouting;
   }
   return {
     keys: [...keys]
@@ -283,7 +276,7 @@ const SITE_KEY_LITERAL =
   /(?:siteKey["']?\s*:|data-site-key\s*=)\s*\{?\s*(["'`])([^"'`\n]{1,80})\1/g;
 
 /**
- * Site keys written in the source, where a page or a brief route sets one. A placeholder from a
+ * Site keys written in the source, where a page sets one. A placeholder from a
  * sample, or a key for another site, is the usual reason nothing loads.
  */
 export async function siteKeysInSource(

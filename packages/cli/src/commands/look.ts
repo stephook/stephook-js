@@ -16,6 +16,7 @@ import { findBundleFile, loadBundle } from '../bundle-file';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
 import { placeOf, projectBundle, readInfo } from '../local';
+import { scanMarkers } from '../markers/scan';
 import { markerRows, readNow, type OnPage } from '../page-report';
 import { clean, MARK, paint, withSpinner } from '../ui';
 
@@ -130,7 +131,7 @@ export async function look(ctx: Context, options: LookOptions): Promise<number> 
   if (given.startsWith('/')) {
     const origin = (await readInfo(placeOf(ctx, project)))?.url;
     if (origin === undefined) throw urlNeeded(`stephook look http://localhost:3000${given}`);
-    url = addressOf(pageUrl(origin).origin, given, bundle?.settings.links);
+    url = addressOf(pageUrl(origin).origin, given, (await scanMarkers(project.root)).hashRouting);
   } else url = pageUrl(given).href;
 
   const chromium = await playwright(project);

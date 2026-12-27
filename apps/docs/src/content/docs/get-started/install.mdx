@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Add the StepHook SDK with npm or a script tag, allow it in your Content Security Policy, serve your briefs, and check that it is on.
+description: Add the StepHook SDK with npm or a script tag, allow it in your Content Security Policy, and check that it is on.
 sidebar:
   order: 2
 ---
@@ -39,7 +39,6 @@ Import from the entry point for the place your code runs:
 | Import                  | Use it in                | What it holds                                                              |
 | ----------------------- | ------------------------ | -------------------------------------------------------------------------- |
 | `@stephook/sdk/browser` | Code for the page        | The runtime: it watches the page and performs journeys.                    |
-| `@stephook/sdk/server`  | Code for your server     | `brief()`, which serves your briefs. In a page, it throws an error.        |
 | `@stephook/sdk/dev`     | The page, in development | The [dev overlay](/cli/dev-overlay/).                                      |
 | `@stephook/sdk/testing` | Playwright tests         | Helpers to [test a journey](/sdk/testing/).                                |
 | `@stephook/sdk/sign`    | Tests and tools          | The [signature checks](/security/settings-signing/#check-a-file-yourself). |
@@ -70,7 +69,7 @@ file, so the hash covers all the code it runs. The script starts by itself with 
 Two things are left out to keep the file small:
 
 - **WebMCP in browsers that don't have it.** If you offer a journey over WebMCP, put the official
-  polyfill before the StepHook tag. Links need no polyfill.
+  polyfill before the StepHook tag.
 
   ```html
   <script
@@ -114,12 +113,6 @@ Start the SDK once, in your entry file, before your router. It follows route cha
 
 Start the SDK in code that runs in the browser, and write your markers in the templates your server
 renders. [Next.js and other server-rendered frameworks](/guides/nextjs/) has a component to copy.
-
-## Your briefs
-
-A [brief](/reference/briefs/) is served from your own domain, so your site needs one route for it. A
-static host can use a rewrite instead. You can add the route later, once your product team has
-written a brief. [Serve your briefs](/sdk/serve-briefs/) has both.
 
 ## Check that it is on
 

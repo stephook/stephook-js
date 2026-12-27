@@ -5,8 +5,8 @@ sidebar:
   order: 2
 ---
 
-Your site bundle holds what StepHook publishes for your site: its journeys, catalogs and briefs,
-their settings, and what is stopped. It changes what agents can do on your site without a release.
+Your site bundle holds what StepHook publishes for your site: its journeys, their
+settings, and what is stopped. It changes what agents can do on your site without a release.
 StepHook signs each bundle, and the SDK uses it only if its signatures are valid. Someone who
 changes the bundle on its way to the page, or on the server that hosts it, can't change what your
 journeys do.
@@ -38,16 +38,6 @@ saved copy can only stop journeys. It brings no journey, and a script that edits
 change your tools' text, turn off a confirmation or block a later bundle.
 
 Web Crypto needs HTTPS, so on a page without it a bundle is never used.
-
-## Briefs
-
-A [brief](/reference/briefs/) is text that agents read on your own domain, so it gets the same
-protection. The [`brief()` function](/sdk/serve-briefs/) on your server fetches the signed bundle,
-runs the checks above, and writes the brief from it. It serves nothing from a bundle that fails
-one.
-
-A static host that rewrites to StepHook's address can't check a signature. It passes on what
-that address answers.
 
 ## Post-quantum ready
 

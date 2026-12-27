@@ -15,15 +15,12 @@ route changes or a component unmounts.
 StepHook's tests run what this page describes in a browser, on a client-routed site and on React
 Router, Vue Router and the Angular router.
 
-## Start it once, before the router
+## Start it once
 
 <Code code={spaStart} lang="ts" title="main.ts" />
 
 `init` starts the SDK for as long as the tab is open. Don't call it in a route or in a component that
 mounts again. A second call does nothing.
-
-Import the SDK before your router. It reads a [link](/sdk/links/) as it loads, and some routers
-rewrite the address when they start.
 
 ## Markers come and go with your components
 
@@ -68,12 +65,7 @@ stays until the run ends, which is after 2 minutes without input at most steps.
 
 If your addresses look like `https://shop.example/#/book`, the page is the route inside the hash.
 Write it without the `#`:
-
-- `start` is `/book`, and so is the `url` of a `waitFor` step.
-- A link carries its values after the route:
-  `https://shop.example/#/book?sh.journey=book-table&sh.guests=4`.
-
-The SDK takes its own names out of the address and leaves the route to your router.
+`start` is `/book`, and so is the `url` of a `waitFor` step.
 
 ## Check it
 

@@ -34,9 +34,8 @@ STEPHOOK_BROWSER=firefox pnpm --filter @stephook/example-html test   # or webkit
 No model key and no network call to StepHook. The tests serve the CDN files from this repository,
 so the browser still checks the hash. They cover:
 
-- **A link.** The journey's URL with the arguments after the `#` fills the form and stops at the
-  first button, Review. A link never presses a button: the test presses Review, then the site's
-  own confirm button.
+- **The site's own chatbot.** `stephook.tools()` gives the page's code the tool. Its call fills the real
+  form and stops at the site's own confirm button, which the test then presses as the person.
 - **WebMCP.** With `expose: ['webmcp']`, an agent's call fills the real form, gets
   `waiting_for_confirmation`, and gets the finished run once the person has confirmed. The page
   loads the official WebMCP polyfill tag first, which the script tag leaves out to stay small.

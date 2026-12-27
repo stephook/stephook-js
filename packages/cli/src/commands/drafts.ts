@@ -6,13 +6,7 @@ import { journeyLines } from '@stephook/protocol/sentences';
 import { ApiError, client, enc, requireCredential } from '../api';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
-import {
-  AGENT_DRAFT_KINDS,
-  dashboardUrl,
-  kindOfDocument,
-  saveDraft,
-  type AgentDraftKind,
-} from '../drafts';
+import { dashboardUrl, saveDraft } from '../drafts';
 import {
   adoptDrafts,
   localDrafts,
@@ -30,21 +24,16 @@ export interface DraftsOptions {
   action?: string | undefined;
   /** The id, the file or the name that the action is about. */
   target?: string | undefined;
-  kind?: string | undefined;
   yes?: boolean | undefined;
 }
 
 const USAGE = 'Usage: stephook drafts [show|save|remove|clear|adopt] [id, file or name]';
 
-const named = ({ kind, id }: { kind: string; id: string }) => `the ${kind} "${id}"`;
+const named = ({ id }: { id: string }) => `the journey "${id}"`;
 
 /** Lists, reads, saves and removes the project's drafts. */
 export async function drafts(ctx: Context, options: DraftsOptions): Promise<number> {
   const { action = 'list', target } = options;
-  if (options.kind !== undefined && !AGENT_DRAFT_KINDS.includes(options.kind as AgentDraftKind)) {
-    throw new CliError(`--kind is one of ${AGENT_DRAFT_KINDS.join(', ')}.`, 2);
-  }
-  const kind = options.kind as AgentDraftKind | undefined;
   const need = (what: string) => {
     if (target === undefined) throw new CliError(`Name ${what}.\n${USAGE}`, 2);
     return target;
@@ -55,12 +44,12 @@ export async function drafts(ctx: Context, options: DraftsOptions): Promise<numb
       await list(ctx, project);
       return 0;
     case 'show':
-      await show(ctx, project, need('the draft to show'), kind);
+      await show(ctx, project, need('the draft to show'));
       return 0;
     case 'save':
-      return save(ctx, need('the file to save, or - to read it from standard input'), kind);
+      return save(ctx, need('the file to save, or - to read it from standard input'));
     case 'remove':
-      await remove(ctx, project, need('the draft to remove'), kind);
+      await remove(ctx, project, need('the draft to remove'));
       return 0;
     case 'clear':
       await clear(ctx, project, options.yes);
@@ -68,7 +57,7 @@ export async function drafts(ctx: Context, options: DraftsOptions): Promise<numb
     case 'adopt': {
       const p = paint(ctx);
       const moved = await adoptDrafts(ctx, project, need('the project whose drafts to take over'));
-      ctx.report?.({ adopted: moved.map(({ kind, id }) => ({ kind, id })) });
+      ctx.report?.({ adopted: moved.map(({ id }) => ({ id })) });
       ctx.out(`${p.green(MARK.ok)} Took over ${moved.map(named).join(', ')}.`);
       return 0;
     }
@@ -78,7 +67,6 @@ export async function drafts(ctx: Context, options: DraftsOptions): Promise<numb
 }
 
 interface Listed {
-  kind: AgentDraftKind;
   id: string;
   title?: string;
   status?: 'draft' | 'live' | 'off';
@@ -104,27 +92,16 @@ async function list(ctx: Context, project: Project): Promise<void> {
         live: boolean;
         offInDraft: boolean;
       }[];
-      catalogs: { id: string; inDraft: boolean; live: boolean }[];
     }>(`/sites/${enc(site.id)}/environments/${enc(environment.name)}/inventory`);
-    found = [
-      ...inventory.catalogs
-        .filter(({ inDraft }) => inDraft)
-        .map(({ id, live }) => ({
-          kind: 'catalog' as const,
-          id,
-          status: live ? ('live' as const) : ('draft' as const),
-        })),
-      ...inventory.journeys
-        .filter(({ inDraft }) => inDraft)
-        .map(({ id, title, live, offInDraft }) => ({
-          kind: 'journey' as const,
-          id,
-          ...(title === undefined ? {} : { title: clean(title) }),
-          status: live ? ('live' as const) : offInDraft ? ('off' as const) : ('draft' as const),
-        })),
-    ];
+    found = inventory.journeys
+      .filter(({ inDraft }) => inDraft)
+      .map(({ id, title, live, offInDraft }) => ({
+        id,
+        ...(title === undefined ? {} : { title: clean(title) }),
+        status: live ? ('live' as const) : offInDraft ? ('off' as const) : ('draft' as const),
+      }));
   } else {
-    found = here.map(({ kind, id, document }) => ({ kind, id, ...titleOf(document) }));
+    found = here.map(({ id, document }) => ({ id, ...titleOf(document) }));
   }
   const others = (await storedProjects(ctx)).filter(({ name, gone }) => gone && name !== at.name);
   ctx.report?.({
@@ -132,9 +109,7 @@ async function list(ctx: Context, project: Project): Promise<void> {
     ...(linked ? {} : { folder: at.dir }),
     drafts: found,
     // Left from before the site was linked: `link` uploads them.
-    ...(linked && here.length > 0
-      ? { notUploaded: here.map(({ kind, id }) => ({ kind, id })) }
-      : {}),
+    ...(linked && here.length > 0 ? { notUploaded: here.map(({ id }) => ({ id })) } : {}),
     ...(others.length > 0 ? { ofMissingFolders: others } : {}),
   });
   if (found.length === 0) {
@@ -145,8 +120,8 @@ async function list(ctx: Context, project: Project): Promise<void> {
     );
   }
   const width = Math.max(0, ...found.map(({ id }) => id.length));
-  for (const { kind, id, title, status } of found) {
-    const more = [kind, title, status].filter(Boolean).join(', ');
+  for (const { id, title, status } of found) {
+    const more = [title, status].filter(Boolean).join(', ');
     ctx.out(`${p.cyan(id.padEnd(width))}  ${p.dim(more)}`);
   }
   if (!linked && found.length > 0) ctx.out(p.dim(`\nKept in ${at.dir}`));
@@ -166,56 +141,40 @@ async function list(ctx: Context, project: Project): Promise<void> {
 }
 
 /** The one local draft with this id. */
-function pick(all: LocalDraft[], id: string, kind: AgentDraftKind | undefined): LocalDraft {
-  const found = all.filter((draft) => draft.id === id && (!kind || draft.kind === kind));
-  if (found.length > 1) {
-    throw new CliError(`There is a journey and a catalog named "${id}". Pass --kind.`, 2);
-  }
-  if (!found[0]) {
+function pick(all: LocalDraft[], id: string): LocalDraft {
+  const found = all.find((draft) => draft.id === id);
+  if (!found) {
     throw new CliError(`No draft is named "${id}". \`stephook drafts\` lists them.`, 1, 'no_draft');
   }
-  return found[0];
+  return found;
 }
 
 async function readRemote(
   ctx: Context,
   project: Project,
   id: string,
-  kind: AgentDraftKind | undefined,
 ): Promise<LocalDraft & { url: string }> {
   const api = client(ctx, await requireCredential(ctx));
   const { site } = await linkedSite(api, project);
-  for (const each of kind ? [kind] : AGENT_DRAFT_KINDS) {
-    try {
-      const { body } = await api.get<{ body: Record<string, unknown> }>(
-        `/sites/${enc(site.id)}/draft/${each}/${enc(id)}`,
-      );
-      return { kind: each, id, document: body, url: dashboardUrl(ctx, site.id, each, id) };
-    } catch (error) {
-      if (!(error instanceof ApiError && error.status === 404)) throw error;
-    }
+  try {
+    const { body } = await api.get<{ body: Record<string, unknown> }>(
+      `/sites/${enc(site.id)}/draft/journey/${enc(id)}`,
+    );
+    return { id, document: body, url: dashboardUrl(ctx, site.id, id) };
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+    return { ...pick([], id), url: '' };
   }
-  return { ...pick([], id, kind), url: '' };
 }
 
-async function show(
-  ctx: Context,
-  project: Project,
-  id: string,
-  kind: AgentDraftKind | undefined,
-): Promise<void> {
+async function show(ctx: Context, project: Project, id: string): Promise<void> {
   const p = paint(ctx);
   const draft = project.config.siteKey
-    ? await readRemote(ctx, project, id, kind)
-    : pick(await localDrafts(placeOf(ctx, project)), id, kind);
+    ? await readRemote(ctx, project, id)
+    : pick(await localDrafts(placeOf(ctx, project)), id);
   // The document alone, so that it can be changed and handed back to `drafts save` as it is.
   ctx.report?.(draft.document);
   const { document } = draft;
-  if (draft.kind === 'catalog') {
-    ctx.out(p.bold(id));
-    ctx.out(`The rows with the key ${String(document.key)} on the page ${String(document.url)}.`);
-    return;
-  }
   ctx.out(p.bold(clean(String(document.title ?? id))));
   // A person may have an unfinished draft in the dashboard, which has no sentences yet.
   if (validateJourney(document).ok) {
@@ -233,11 +192,7 @@ async function show(
   );
 }
 
-async function save(
-  ctx: Context,
-  file: string,
-  given: AgentDraftKind | undefined,
-): Promise<number> {
+async function save(ctx: Context, file: string): Promise<number> {
   const p = paint(ctx);
   let text: string;
   try {
@@ -259,15 +214,7 @@ async function save(
       'not_json',
     );
   }
-  const kind = given ?? kindOfDocument(document);
-  if (!kind) {
-    throw new CliError(
-      'This is neither a journey, which has steps, nor a catalog, which has a url and a key.',
-      1,
-      'unknown_kind',
-    );
-  }
-  const result = await saveDraft(ctx, kind, document);
+  const result = await saveDraft(ctx, document);
   ctx.report?.(result);
   if (!result.saved) {
     if (result.reason === 'invalid') {
@@ -300,21 +247,16 @@ const inDashboard = (what: string) =>
     'not_here',
   );
 
-async function remove(
-  ctx: Context,
-  project: Project,
-  id: string,
-  kind: AgentDraftKind | undefined,
-): Promise<void> {
+async function remove(ctx: Context, project: Project, id: string): Promise<void> {
   const p = paint(ctx);
   const at = placeOf(ctx, project);
   const all = await localDrafts(at);
   if (project.config.siteKey && !all.some((draft) => draft.id === id)) {
     throw inDashboard(`No draft named "${id}" is on this machine.`);
   }
-  const draft = pick(all, id, kind);
+  const draft = pick(all, id);
   await removeLocalDrafts(at, [draft]);
-  ctx.report?.({ removed: [{ kind: draft.kind, id }] });
+  ctx.report?.({ removed: [{ id }] });
   ctx.out(`${p.green(MARK.ok)} Removed ${named(draft)} from this machine.`);
 }
 
@@ -339,6 +281,6 @@ async function clear(ctx: Context, project: Project, yes: boolean | undefined): 
     }
   }
   await removeLocalDrafts(at, all);
-  ctx.report?.({ removed: all.map(({ kind, id }) => ({ kind, id })) });
+  ctx.report?.({ removed: all.map(({ id }) => ({ id })) });
   ctx.out(`${p.green(MARK.ok)} Removed ${count(all.length, 'draft')} from this machine.`);
 }

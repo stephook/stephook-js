@@ -46,17 +46,8 @@
         }
       ],
       "title": "Book a visit",
-      "expose": ["url"],
+      "expose": ["webmcp"],
       "intent": "create.appointment"
-    }
-  ],
-  "catalogs": [],
-  "briefs": [
-    {
-      "slug": "book",
-      "title": "Book a visit to the garage",
-      "summary": "Bring your car in for new tyres or a full service.",
-      "journeys": ["book-a-visit"]
     }
   ],
   "settings": {

@@ -1,6 +1,6 @@
 ---
 title: Quickstart with a script tag
-description: Add StepHook to a site that has no build step, with one script tag, and open a journey by a link.
+description: Add StepHook to a site that has no build step, with one script tag, and run a journey on it.
 sidebar:
   order: 3.5
 ---
@@ -69,33 +69,30 @@ your page says about it.
 ## 4. Build the journey
 
 Your product team builds the journey in the StepHook dashboard from those elements, gives it its
-start page, and publishes it. Nothing about the journey goes into your pages. Once it is published,
-a link opens your page with the journey's values filled in, as far as the first `confirm`, or the first
-button that isn't one:
+start page, and publishes it. Nothing about the journey goes into your pages.
 
-```text
-https://shop.example/book#sh.journey=book-table&sh.book-date=2027-03-01
+If a journey offers WebMCP to agents and the browser has none yet, [Install](/get-started/install/)
+shows the polyfill tag.
+
+## 5. Run it on your page
+
+The script sets `window.stephook`, and `stephook.tools()` lists the tools of the page you are on. To
+try yours, add a button to the journey's start page for now:
+
+```html
+<button type="button" id="try-it">Try it</button>
+<script>
+  document.getElementById('try-it').addEventListener('click', async () => {
+    const [tool] = await stephook.tools();
+    console.log(await tool.call({ 'book-date': '2027-03-01' }));
+  });
+</script>
 ```
 
-[Links to a journey](/sdk/links/) says what a link can and cannot do. If a journey offers WebMCP to
-agents and the browser has none yet, [Install](/get-started/install/) shows the polyfill tag.
+The page fills in and stops at your own confirm button, which only you press. The console shows
+the answer, `waiting_for_confirmation`. That is what an agent or a chatbot gets too.
 
-## 5. Serve a brief
-
-A brief is a short page on your own domain that tells an agent which link to make. If your site has
-any server, add one route that calls `brief()` from `@stephook/sdk/server`:
-[Serve your briefs](/sdk/serve-briefs/) has it for each framework. A fully static host has no
-function to run, so it rewrites the brief path to StepHook instead. That page has the rewrite for
-Netlify, Vercel and CloudFront, and says why it must be a rewrite, not a redirect.
-
-## 6. Try it with an agent
-
-Give your agent the address of the brief, such as `https://shop.example/steps/book`, and a request
-("book me a table for two on 1 March"). The agent reads the brief and gives you a link. Open it: the
-page fills in and stops at your own confirm button, which only you press.
-
-To watch the run, listen on the page. The script sets `window.stephook`, so add this right after the
-tag, and look in the browser console:
+To watch the run, add this right after the script tag:
 
 ```html
 <script>
@@ -103,5 +100,7 @@ tag, and look in the browser console:
 </script>
 ```
 
-You see `link_performed`, then `confirm` when you answer it, then `run_ended`. [Events](/sdk/events/)
-lists them all. To try the link with no agent, paste the link into the address bar yourself.
+You see `run_started`, then `confirm` when you press the button, then `run_ended`.
+[Events](/sdk/events/) lists them all.
+
+If your site has a chatbot, [give it the page's tools](/sdk/chatbot/) with the same two calls.

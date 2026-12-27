@@ -10,8 +10,6 @@ The app holds **no journey**. Developers own the `data-stephook` markers in
 bundle: set `NEXT_PUBLIC_STEPHOOK_SITE_KEY` and the SDK loads them. For the tests, the journey is a
 fixture, `fixtures/book-visit.json`, that only the tests load.
 
-`@stephook/sdk/server` has no helper for a Next route yet, so this example has no server code.
-
 ## Run it
 
 ```sh
@@ -31,7 +29,8 @@ No model key and no network call to StepHook. The tests build the app with
 `NEXT_PUBLIC_STEPHOOK_TEST=true`, which also sets `window.stephook` so the Playwright helper in
 `@stephook/sdk/testing` can listen to it. They cover:
 
-- **A link.** The journey's URL with the arguments after the `#` fills the React form and stops at the first button, Review. A link never presses a button: the test presses Review, then the site's own confirm button.
+- **The site's own chatbot.** `stephook.tools()` gives the page's code the tool. Its call fills the real
+  form and stops at the site's own confirm button, which the test then presses as the person.
 - **WebMCP.** With `expose: ['webmcp']`, the visitor moves from the home page to `/book` with the
   app's own link. An agent's call then fills the real form, gets `waiting_for_confirmation`, and
   gets the finished run once the person has confirmed. The SDK loads the official WebMCP polyfill

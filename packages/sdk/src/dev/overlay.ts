@@ -1,19 +1,16 @@
 import {
   collectArgs,
   isLoopback,
-  isSecret,
   kindsOf,
   locatorOf,
-  renderBrief,
   stepId,
   walkSteps,
   type Adapter,
   type JourneyData,
   type JsonSchema,
-  type SiteBundle,
 } from '@stephook/protocol';
 import { journeyLines, journeySentences, type Sentence } from '@stephook/protocol/sentences';
-import { DEV, type DevView } from '../dev-hook';
+import { DEV, PERFORM, type DevView, type Performs } from '../dev-hook';
 import type { StephookEvent } from '../events';
 import { idOf, keyOf, MARKED, withKey } from '../markers';
 import type { Stephook } from '../shell';
@@ -22,8 +19,6 @@ import type { Stephook } from '../shell';
 export const OVERLAY_TAG = 'stephook-dev-overlay';
 
 export interface OverlayOptions {
-  /** Where the site serves its briefs, as given to `brief()` on the server. Defaults to `/steps`. */
-  briefPrefix?: string;
   /** Opens the panel at once, instead of showing only its button. */
   open?: boolean;
 }
@@ -65,27 +60,6 @@ export function exampleArgs(journey: JourneyData): Record<string, unknown> {
   );
 }
 
-/** The link that starts a journey with these values, in the shape the site's settings name. */
-export function exampleLink(
-  journey: JourneyData,
-  args: Record<string, unknown>,
-  origin: string,
-  shape: 'fragment' | 'hash-route' = 'fragment',
-): string {
-  const properties = collectArgs(journey).properties;
-  const names = [
-    `sh.journey=${encodeURIComponent(journey.id)}`,
-    ...Object.entries(args)
-      // A link never carries a password, a payment detail or a code.
-      .filter(([name, value]) => value !== '' && properties[name] && !isSecret(properties[name]))
-      .map(([name, value]) => `sh.${name}=${encodeURIComponent(String(value))}`),
-  ];
-  const start = journey.start ?? '/';
-  return shape === 'hash-route'
-    ? `${origin}/#${start}?${names.join('&')}`
-    : `${origin}${start}#${names.join('&')}`;
-}
-
 /** The adapters a journey is offered through, as its settings say. */
 const exposed = (entry: DevView['journeys'][number]): readonly Adapter[] =>
   entry.resolver.expose().value;
@@ -97,7 +71,7 @@ const exposed = (entry: DevView['journeys'][number]): readonly Adapter[] =>
 export function promptFor(
   journey: JourneyData,
   args: Record<string, unknown>,
-  options: { briefUrl?: string; link?: string; toolName?: string },
+  options: { toolName?: string } = {},
 ): string {
   const goal = journey.title ?? journey.tool?.description ?? journey.id;
   const values = Object.entries(args)
@@ -106,20 +80,6 @@ export function promptFor(
   const withValues = values.length > 0 ? ['', 'Use these values:', ...values] : [];
   const stop =
     'Stop at the page\u2019s own confirmation and tell me: I will confirm it myself on the page.';
-  if (options.briefUrl) {
-    return [
-      `Read ${options.briefUrl}. It describes tasks on this site, each as a link that opens the page`,
-      'with the details filled in.',
-      '',
-      `Use it to do this task: ${goal}.`,
-      ...withValues,
-      '',
-      stop,
-    ].join('\n');
-  }
-  if (options.link) {
-    return [`Open ${options.link} to do this task: ${goal}.`, '', stop].join('\n');
-  }
   return [
     `On the page that is open, call the WebMCP tool ${options.toolName ?? journey.id} to do this task: ${goal}.`,
     ...withValues,
@@ -233,17 +193,8 @@ const stepsOf = (journey: JourneyData) =>
     variable: step.variable,
   }));
 
-/** The path without slashes at either end. A loop, not a regex: the prefix is the caller's. */
-function trimSlashes(path: string): string {
-  let start = 0;
-  let end = path.length;
-  while (start < end && path[start] === '/') start += 1;
-  while (end > start && path[end - 1] === '/') end -= 1;
-  return path.slice(start, end);
-}
-
 /**
- * Shows the development overlay: the page's journeys and the briefs that name them, each step's
+ * Shows the development overlay: the page's journeys, each step's
  * marker and whether the page has it, the run as it goes, and a way to run a journey and to copy a
  * prompt for a coding agent. It only reads the page and the SDK: it changes nothing on the page,
  * and runs a journey only through `perform`, on the `test` channel.
@@ -264,7 +215,6 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     return () => {};
   }
 
-  const prefix = `/${trimSlashes(options.briefPrefix ?? '/steps')}`;
   const host = el(OVERLAY_TAG);
   const root = host.attachShadow({ mode: 'open' });
   root.append(el('style', {}, STYLE));
@@ -339,14 +289,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     }
   };
 
-  const briefsOf = (bundle: SiteBundle | undefined, id: string) =>
-    (bundle?.briefs ?? []).filter((brief) => brief.journeys.includes(id));
-
-  const journeyCard = (
-    entry: DevView['journeys'][number],
-    bundle: SiteBundle | undefined,
-    variables: string[],
-  ) => {
+  const journeyCard = (entry: DevView['journeys'][number], variables: string[]) => {
     const { journey, resolver } = entry;
     const run = live.get(journey.id);
     const adapters = exposed(entry);
@@ -419,13 +362,12 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       }
       results.set(journey.id, 'Running… At a confirm, answer it on the page yourself.');
       render();
-      void stephook
-        .journey(journey.id)
-        .perform(values, { channel: 'test' })
-        .then((result) => {
-          results.set(journey.id, JSON.stringify(result, null, 2));
-          render();
-        });
+      void (stephook as unknown as Performs)[PERFORM]!(journey.id, values, {
+        channel: 'test',
+      }).then((result) => {
+        results.set(journey.id, JSON.stringify(result, null, 2));
+        render();
+      });
     });
 
     const failed =
@@ -445,46 +387,15 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       );
     }
 
-    const brief = briefsOf(bundle, journey.id)[0];
-    const briefUrl = brief ? `${location.origin}${prefix}/${brief.slug}` : undefined;
-    const byLink = adapters.includes('url');
-    const shape = bundle?.settings.links ?? 'fragment';
     const promptButton = el('button', { class: 'small', type: 'button' }, 'Copy prompt');
-    promptButton.addEventListener('click', () => {
-      const values = parsed() ?? {};
-      const link = byLink ? exampleLink(journey, values, location.origin, shape) : undefined;
-      void copy(
-        promptFor(journey, values, {
-          ...(briefUrl ? { briefUrl } : {}),
-          ...(link ? { link } : {}),
-          ...(toolName ? { toolName } : {}),
-        }),
-        promptButton,
-      );
-    });
-    const linkButton = byLink && el('button', { class: 'small', type: 'button' }, 'Copy link');
-    if (linkButton) {
-      linkButton.addEventListener(
-        'click',
-        () => void copy(exampleLink(journey, parsed() ?? {}, location.origin, shape), linkButton),
-      );
-    }
-    const briefButton =
-      brief && bundle ? el('button', { class: 'small', type: 'button' }, 'Copy brief') : undefined;
-    if (briefButton && brief && bundle) {
-      briefButton.addEventListener('click', () => {
-        const written = renderBrief(brief, bundle.journeys, {
-          host: location.host,
-          settings: bundle.settings,
-          catalogs: bundle.catalogs,
-          ...(bundle.settings.links ? { links: bundle.settings.links } : {}),
-        });
+    promptButton.addEventListener(
+      'click',
+      () =>
         void copy(
-          written.ok ? written.markdown : written.errors.map((e) => e.message).join('\n'),
-          briefButton,
-        );
-      });
-    }
+          promptFor(journey, parsed() ?? {}, { ...(toolName ? { toolName } : {}) }),
+          promptButton,
+        ),
+    );
 
     const status = run?.ended
       ? `Last run: ${run.ended.path}, goal ${run.ended.goal}${run.ended.reason ? ` (${run.ended.reason})` : ''}`
@@ -502,11 +413,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         el('span', { class: 'tag' }, journey.id),
         stopped ? el('span', { class: 'tag off' }, 'stopped') : '',
         ...adapters.map((adapter) =>
-          el(
-            'span',
-            { class: 'tag' },
-            adapter === 'url' ? 'link' : adapter === 'webmcp' ? 'WebMCP' : adapter,
-          ),
+          el('span', { class: 'tag' }, adapter === 'webmcp' ? 'WebMCP' : adapter),
         ),
       ),
       toolName
@@ -521,12 +428,11 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         { class: 'muted' },
         `Starts when ${journey.goal.start?.marker ?? 'the first step'} shows. ${journeySentences(journey).at(-1)!.text}`,
       ),
-      brief ? el('div', { class: 'muted' }, `Brief: ${brief.title} (${prefix}/${brief.slug})`) : '',
       el('ol', {}, ...steps),
       el('div', {}, status),
       ...(run?.errors.slice(-3).map((error) => el('div', { class: 'tag off' }, error)) ?? []),
       input,
-      el('div', { class: 'row' }, runButton, fixButton, promptButton, linkButton, briefButton),
+      el('div', { class: 'row' }, runButton, fixButton, promptButton),
       results.has(journey.id) ? el('pre', {}, results.get(journey.id)!) : '',
     );
   };
@@ -570,7 +476,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         el('div', { class: 'row' }, markersButton, closeButton),
       ),
       ...(view.journeys.length > 0
-        ? view.journeys.map((entry) => journeyCard(entry, view.bundle, view.variables))
+        ? view.journeys.map((entry) => journeyCard(entry, view.variables))
         : [
             el(
               'section',

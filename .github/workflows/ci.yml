@@ -69,7 +69,7 @@ jobs:
       - run: pnpm --filter @stephook/sdk test
         env:
           STEPHOOK_BROWSER: ${{ matrix.browser }}
-      # The examples' tests too: each example's journey, by link and over WebMCP, in this browser.
+      # The examples' tests too: each example's journey, in this browser.
       - run: pnpm --filter "./examples/*" --workspace-concurrency=1 test
         env:
           CI: true

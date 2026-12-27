@@ -91,7 +91,7 @@ export const defaultTimeouts: Readonly<Timeouts> = {
  *
  * - `page`: nobody performed the journey: the user, or an agent that uses the page as they do.
  * - `webmcp`: an agent called the journey's tool.
- * - `url`: a link opened it.
+ * - `url`: a link opened it, on an SDK that still read links. Stored, so the name stays.
  * - `bot`: the site's own code performed it, such as its chatbot.
  * - `test`: a test performed it.
  */
@@ -178,10 +178,8 @@ export interface StepState {
   optional?: true;
   /** The variable of the page a `fill` or `choose` takes its value from. */
   variable?: string;
-  /** With `variable`: a link or an agent may give another value. */
+  /** With `variable`: an agent may give another value. */
   override?: true;
-  /** At a `choose` that takes its options' ids from a catalog: the catalog's id. */
-  from?: string;
   /** A `confirm` the product team may turn off. Defaults to required. */
   required?: false;
   /** How the site's control confirms, at a `confirm`. */
@@ -275,7 +273,6 @@ export function compileJourney(data: JourneyData, options: CompileOptions = {}):
         if (step.override) own.override = true;
         own.schema = step.schema;
       }
-      if (step.choose !== undefined && step.from !== undefined) own.from = step.from;
       if (step.confirm !== undefined) {
         if (step.required === false) own.required = false;
         own.level = step.level ?? 'ask';

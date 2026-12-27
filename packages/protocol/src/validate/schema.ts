@@ -107,11 +107,11 @@ export function stepSchemas<T extends z.ZodType>(step: T) {
     optional: z.boolean().optional(),
     variable: described(
       z.string().regex(variableNamePattern),
-      "The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out.",
+      'The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument.',
     ).optional(),
     override: described(
       z.boolean(),
-      'With variable: a link or an agent may give another value, and theirs is then used.',
+      'With variable: an agent may give another value, and it is then used.',
     ).optional(),
     ...base,
   };
@@ -119,10 +119,6 @@ export function stepSchemas<T extends z.ZodType>(step: T) {
     fill: z.strictObject({ fill: locator('Type into the marked field.'), ...argumentStep }),
     choose: z.strictObject({
       choose: locator('Pick from the marked list.'),
-      from: described(
-        z.string().regex(NAME).max(63),
-        'The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-id is that id.',
-      ).optional(),
       ...argumentStep,
     }),
     click: z.strictObject({ click: locator('Click the marked element.'), ...base }),
@@ -182,7 +178,7 @@ export function journeyShape<S extends z.ZodType, D extends z.ZodType>(step: S, 
     expose: expose.optional(),
     start: described(
       z.string().regex(PAGE).max(2048),
-      'The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url. With it, agents are offered the tool only on this page and while a run goes on.',
+      'The path of the page the journey starts on, such as /book. A * stands for one segment. With it, agents are offered the tool only on this page and while a run goes on.',
     ).optional(),
     goal: z.strictObject({ start: marked, done }),
     steps: z.array(step).min(1),
@@ -207,12 +203,5 @@ export function buildJsonSchema(): Record<string, unknown> {
     // What Zod can't say: a journey offered as a tool has to say what the tool is.
     if: { required: ['expose'], properties: { expose: { contains: { enum: [...adapters] } } } },
     then: { required: ['tool'] },
-    // And one offered by link has to say which page it starts on.
-    allOf: [
-      {
-        if: { required: ['expose'], properties: { expose: { contains: { const: 'url' } } } },
-        then: { required: ['start'] },
-      },
-    ],
   };
 }

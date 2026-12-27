@@ -3,7 +3,7 @@ import type { SentEvent } from '../src/events';
 import { createBundleClient } from '../src/bundle';
 import { createBundleKeys, signBundle } from '../src/bundle/sign';
 import { createStephook } from '../src/shell';
-import { DEV, type DevView } from '../src/dev-hook';
+import { DEV, PERFORM, type DevView, type Performs } from '../src/dev-hook';
 import type { Parts } from '../src/seams';
 import type { Recognition, Recognizer } from '../src/agent';
 import { fakes, file, killed, omit, quote, settle } from './fakes';
@@ -133,22 +133,6 @@ describe('init and register', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('says in debug mode when a link names no journey', () => {
-    vi.useFakeTimers();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const all = fakes();
-    const stephook = createStephook({
-      ...all.parts,
-      links: (listener) => listener({ journey: 'book-room', via: undefined, args: {} }),
-    });
-    stephook.init({ debug: true });
-    vi.advanceTimersByTime(11_000);
-    expect(warn).toHaveBeenCalledWith(
-      '[stephook] The link to "book-room" did nothing: no journey with that id loaded; check the site bundle.',
-    );
-    vi.useRealTimers();
-  });
-
   it('does nothing where there is no page', () => {
     const { parts, observed } = fakes();
     createStephook({ ...parts, hasPage: () => false }).init({ journeys: [quote] });
@@ -206,10 +190,12 @@ describe('settings', () => {
     await settle();
     halt(true);
     expect(observed.size + driven.size).toBe(0);
-    await expect(stephook.journey('get-quote').perform({})).resolves.toMatchObject({
-      status: 'not_run',
-      error: { kind: 'turned_off' },
-    });
+    await expect((stephook as never as Performs)[PERFORM]!('get-quote', {})).resolves.toMatchObject(
+      {
+        status: 'not_run',
+        error: { kind: 'turned_off' },
+      },
+    );
     halt(false);
     await settle();
     expect([...observed.keys()]).toEqual(['get-quote', 'file-claim']);
@@ -358,7 +344,7 @@ describe('the journeys of the bundle', () => {
     publish(published([quote, claim], { killed: { site: false, journeys: ['get-quote'] } }));
     await settle();
     expect([...observed.keys()]).toEqual(['file-claim']);
-    expect(await stephook.journey('get-quote').perform()).toMatchObject({
+    expect(await (stephook as never as Performs)[PERFORM]!('get-quote')).toMatchObject({
       status: 'not_run',
       error: { kind: 'turned_off' },
     });
