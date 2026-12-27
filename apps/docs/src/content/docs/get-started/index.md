@@ -23,8 +23,8 @@ builds the rest on those marks.
 - [**Install**](/get-started/install/): npm or a script tag, your Content Security Policy, and your
   framework.
 - [**Check that it works**](/get-started/verify/): run a journey, and find out why a step fails.
-- [**Connect your agent**](/get-started/connect-your-agent/): give the page's tools to your chatbot, with the
-  Vercel AI SDK or Google's, or to agents from outside, with WebMCP.
+- [**Connect your agent**](/get-started/connect-your-agent/): give the page's tools to your own chatbot, with
+  the AI SDK you use, and to your visitors' own agents.
 
 ## Understand it
 

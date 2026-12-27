@@ -3,22 +3,22 @@ import { stephook } from '@stephook/sdk/browser';
 export interface ChatRequest {
   /** What the user typed, or the results of the calls the model asked for. */
   input: string | { id: string; name: string; result: string }[];
-  /** The last answer's id, so the model remembers the conversation. */
-  previous?: string | undefined;
+  /** The conversation so far, as your server gave it with the last answer. */
+  state?: unknown;
   tools: { name: string; description: string; inputSchema: Record<string, unknown> }[];
 }
 
 export interface ChatReply {
-  id: string;
   text: string;
   calls: { id: string; name: string; args: Record<string, unknown> }[];
+  state: unknown;
 }
 
-let previous: string | undefined;
+let state: unknown;
 
 /** Sends a message, runs the tools the model picks, and gives its answer. */
 export async function chat(message: string): Promise<string> {
-  let next: Omit<ChatRequest, 'tools'> = { input: message, previous };
+  let next: Omit<ChatRequest, 'tools'> = { input: message, state };
   // A limit, so a model that keeps calling tools can't go on forever.
   for (let turn = 0; turn < 10; turn++) {
     // Ask each time: a call can lead to another page, which has other tools.
@@ -39,7 +39,7 @@ export async function chat(message: string): Promise<string> {
     if (!response.ok) throw new Error(`The chat answered ${response.status}`);
     const reply = (await response.json()) as ChatReply;
     if (reply.calls.length === 0) {
-      previous = reply.id;
+      state = reply.state;
       return reply.text;
     }
 
@@ -50,7 +50,7 @@ export async function chat(message: string): Promise<string> {
       const result = tool ? await tool.call(args) : { status: 'not_run' };
       results.push({ id, name, result: JSON.stringify(result) });
     }
-    next = { input: results, previous: reply.id };
+    next = { input: results, state: reply.state };
   }
   throw new Error('The model called too many tools');
 }
