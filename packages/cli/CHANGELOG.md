@@ -1,5 +1,17 @@
 # @stephook/cli
 
+## 0.9.0
+
+### Minor Changes
+
+- [#184](https://github.com/stephook/stephook-js/pull/184) [`f2ab9b6`](https://github.com/stephook/stephook-js/commit/f2ab9b6cc51f865742918a0a5a16ee6b1feedf6c) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The old attribute names, `data-stephook-key` and `data-stephook-value`, no longer work. Use `data-stephook` and `data-stephook-id`, which `@stephook/sdk` has read since 0.9.0. What they hold stays the same. The check `marker-old-name` is gone.
+
+### Patch Changes
+
+- [#182](https://github.com/stephook/stephook-js/pull/182) [`55d9b4c`](https://github.com/stephook/stephook-js/commit/55d9b4cbae5b16bfb60bbb15e3d2ccdc880ad68c) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The setup guide, now version 5, shows how to mark the end of a task without adding a message that visitors see, and asks for one key per question. `stephook try` and `stephook look` suggest restarting the app when the SDK was only just added.
+
+- [#182](https://github.com/stephook/stephook-js/pull/182) [`55d9b4c`](https://github.com/stephook/stephook-js/commit/55d9b4cbae5b16bfb60bbb15e3d2ccdc880ad68c) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook try` and `stephook look` say when a coding agent's sandbox stopped the browser, and how to run the command outside it. Before, they said that the browser had been closed. When nothing answers on 127.0.0.1, they suggest localhost.
+
 ## 0.8.0
 
 ### Minor Changes
