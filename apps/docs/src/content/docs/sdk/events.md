@@ -11,7 +11,7 @@ import watchSteps from '../../../samples/watch-steps.ts?raw';
 
 Everything the [observer](/sdk/observer/) sees becomes an event: a run started, a step was done, the
 user answered a confirmation, a run ended. Your code can listen to them on the page, to log them,
-show them in development or send them to your own analytics.
+show them in development or send them to [your own analytics](/guides/analytics/).
 
 <Code code={watchSteps} lang="ts" title="watch-steps.ts" />
 
@@ -63,7 +63,8 @@ page can be told from two visits. It is not stored in the browser and names nobo
 ## Join runs with your own analytics
 
 Give `init` a function that returns the ids your analytics uses for the visit and the person. Every event
-then carries them, and results can be matched with what you already measure:
+then carries them, and results can be matched with what you already measure. This is the code for PostHog,
+and [Connect your analytics](/guides/analytics/) covers other products:
 
 <Code code={identify} lang="ts" title="main.ts" />
 

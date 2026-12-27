@@ -1,0 +1,202 @@
+---
+title: Connect your analytics
+description: See the runs of your journeys in the analytics you already use, such as PostHog, Amplitude, Google Analytics, Mixpanel or Plausible.
+sidebar:
+  order: 5
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import Tiles from '../../../components/Tiles.astro';
+import posthog from '../../../samples/analytics/posthog.ts?raw';
+import amplitude from '../../../samples/analytics/amplitude.ts?raw';
+import googleAnalytics from '../../../samples/analytics/google-analytics.ts?raw';
+import tagManager from '../../../samples/analytics/tag-manager.ts?raw';
+import mixpanel from '../../../samples/analytics/mixpanel.ts?raw';
+import plausible from '../../../samples/analytics/plausible.ts?raw';
+import matomo from '../../../samples/analytics/matomo.ts?raw';
+import segment from '../../../samples/analytics/segment.ts?raw';
+import other from '../../../samples/analytics/other.ts?raw';
+
+StepHook shows your product team how each journey goes. To see the same runs next to the rest of your
+site's numbers, send them to your own analytics. You can then answer questions such as whether the
+customers whose chatbot got them a quote also bought.
+
+There are two ways, and your analytics decides which one you use:
+
+- **PostHog and Amplitude:** StepHook sends the runs for you. You add a few lines so that each run
+  lands on the right visit.
+- **Everything else:** your page sends the runs. You listen for the end of a run and pass it on.
+
+You need [StepHook on your page](/get-started/install/) and one published journey.
+
+## Pick your analytics
+
+<Tiles>
+<Tabs syncKey="analytics">
+<TabItem label="PostHog">
+
+**In your page**, tell StepHook which visit and person PostHog sees:
+
+<Code code={posthog} lang="ts" title="main.ts" />
+
+**In StepHook**, an admin opens **Site settings** and adds your project under **Send runs to PostHog
+or Amplitude**. [Send runs to PostHog or Amplitude](/product-teams/send-runs/) has the steps, and every
+property that is sent.
+
+Look for `stephook_journey_run` in PostHog, a few minutes after a run ends on your production site.
+
+- **If you identify people by email address:** StepHook drops an id with an `@` in it. The run still
+  carries the session, but not the person. To have the person too, don't add PostHog in StepHook. Send
+  the runs from your page instead, as under **Another product**, with `posthog.capture` in place of
+  `analytics.track`.
+- **Visitors who haven't signed in** get a person profile in PostHog when a run is sent with their id.
+  PostHog [charges more](https://posthog.com/docs/data/anonymous-vs-identified-events) for those events.
+  To avoid it, leave out `personId`.
+
+</TabItem>
+<TabItem label="Amplitude">
+
+**In your page**, tell StepHook which visit and device Amplitude sees:
+
+<Code code={amplitude} lang="ts" title="main.ts" />
+
+**In StepHook**, an admin opens **Site settings** and adds your project under **Send runs to PostHog
+or Amplitude**. [Send runs to PostHog or Amplitude](/product-teams/send-runs/) has the steps, and every
+property that is sent.
+
+Look for `stephook_journey_run` in Amplitude, a few minutes after a run ends on your production site.
+
+- **Give the device ID, not the user ID.** StepHook sends `personId` to Amplitude as the device.
+  Amplitude gives an event with only a device to
+  [the last user it saw there](https://amplitude.com/docs/data/sources/amplitude-id-assignment), so call
+  `amplitude.reset()` when someone signs out.
+- **Without these lines,** each run counts as a new user in Amplitude.
+
+</TabItem>
+<TabItem label="Google Analytics">
+
+**In your page**, pass each run to the Google tag:
+
+<Code code={googleAnalytics} lang="ts" title="main.ts" />
+
+**In Google Analytics**, register `journey_id`, `channel`, `path` and `goal` as
+[custom dimensions](https://developers.google.com/analytics/devguides/collection/ga4/event-parameters),
+or your reports won't show them. That can take up to 48 hours.
+
+If you use **Google Tag Manager**, push the run to the data layer instead. Then add a trigger for the
+custom event `stephook_journey_run`, and a Google Analytics event tag that it fires:
+
+<Code code={tagManager} lang="ts" title="main.ts" />
+
+</TabItem>
+<TabItem label="Mixpanel">
+
+**In your page**, pass each run to Mixpanel:
+
+<Code code={mixpanel} lang="ts" title="main.ts" />
+
+Mixpanel adds the person and the device itself, because the event comes from your page. There is
+nothing to set up in Mixpanel.
+
+</TabItem>
+<TabItem label="Plausible">
+
+**In your page**, pass each run to Plausible:
+
+<Code code={plausible} lang="ts" title="main.ts" />
+
+**In Plausible**, add `stephook_journey_run` as a
+[custom event goal](https://plausible.io/docs/custom-event-goals). Until you do, it doesn't show in your
+dashboard. The properties need a plan that has
+[custom properties](https://plausible.io/docs/custom-pageview-props).
+
+- **Plausible doesn't follow individual people,** so you get counts of runs, not who they belong to.
+  Don't add an id of the run, the visit or the person as a property.
+- **Each run counts** towards your monthly pageviews in Plausible.
+
+If you use Plausible's npm package, import `track` from `@plausible-analytics/tracker` and call it in
+place of `plausible`.
+
+</TabItem>
+<TabItem label="Matomo">
+
+**In your page**, pass each run to Matomo as an event:
+
+<Code code={matomo} lang="ts" title="main.ts" />
+
+The events have the category `StepHook`. There is nothing to set up in Matomo.
+
+</TabItem>
+<TabItem label="Segment">
+
+**In your page**, pass each run to Segment:
+
+<Code code={segment} lang="ts" title="main.ts" />
+
+Segment sends it on to the tools you have connected there. If one of them is PostHog or Amplitude, don't
+add it in StepHook as well, or it gets each run twice.
+
+With Segment's snippet instead of its npm package, use the `analytics` that the snippet puts on the page.
+
+</TabItem>
+<TabItem label="Another product">
+
+**In your page**, pass each run to your own client:
+
+<Code code={other} lang="ts" title="main.ts" />
+
+This works with any product that takes a custom event from the page.
+
+</TabItem>
+</Tabs>
+</Tiles>
+
+**With the script tag,** leave out the `import` of `@stephook/sdk` and put the rest in a script after
+StepHook's own. Where a sample only listens, leave out its `stephook.init` line too, since the tag starts
+StepHook by itself. For PostHog and Amplitude, keep it, without the `siteKey`.
+
+## Read the numbers
+
+| Property      | What it tells you                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `journey_id`  | Which journey ran.                                                                                                                                      |
+| `channel`     | What drove it: `bot` is your own chatbot, `webmcp` is a visitor's own agent, and `page` means that no tool was called and someone used the page itself. |
+| `path`        | How it ended: `completed`, `declined`, `abandoned` or `failed`.                                                                                         |
+| `goal`        | Whether the journey's [goal](/sdk/goals/) was met: `met`, `not_met` or `unknown`.                                                                       |
+| `duration_ms` | How long it took.                                                                                                                                       |
+
+- **To compare your chatbot with people on their own,** split the runs by `channel`. An agent that
+  uses the page without a tool counts as `page`.
+- **Treat them as estimates.** Runs are reported by the browser, like the rest of your analytics, and
+  a content blocker can stop them.
+- **To send more,** such as the step where a run ended, take it from the
+  [events reference](/reference/events/#run_ended).
+
+## Keep people's details out
+
+- **Give StepHook only ids your analytics made,** or an id from your own database. Never give a name, an email
+  address or a phone number. The SDK drops an id with an `@` in it, but it can't recognize a name.
+- **Don't store the ids yourself.** `identify` is a function because StepHook asks again each time.
+  When someone signs out and your analytics is reset, the next event has the new visitor's id.
+- **Events hold nothing a visitor typed,** so the samples send none of it. The one field to take care with
+  is `report`, which holds what your product team chose to read from the page.
+- **Follow your visitors' choice.** Where your page sends the runs, your analytics applies its own consent
+  settings. PostHog and Amplitude get theirs from StepHook's servers, which don't know those settings. The
+  samples give no ids for a visitor who opted out, but the run itself is still sent, under an id of its own.
+
+## Check it
+
+1. Run a journey to its end on your page.
+2. Where your page sends the runs, look for the event in your analytics' live view. It is also in the
+   browser's network panel.
+3. For PostHog and Amplitude, use **Send a test event** in **Site settings**. Real runs are sent from your
+   production environment only.
+
+If nothing arrives, add `stephook.on('event', console.log)` before `init`. You then see each event in the
+console, with its `sessionId` and `personId`.
+
+---
+
+<small>
+  All product names and logos belong to their owners. None of these companies endorses StepHook.
+</small>
