@@ -85,6 +85,7 @@ describe('the marker search', () => {
   });
 
   it('finds the variables a page gives init, by a name written out', () => {
+    const template = '`${a}, b: ${b}`';
     const source = `
       stephook.init({
         siteKey: 'us1_abc', // it's "here": { no: 1 }
@@ -93,7 +94,7 @@ describe('the marker search', () => {
           customerName: async () => (await getUser({ fresh: true }))?.fullName,
           'phone': () => { const { phone, fax } = session.user ?? {}; return phone; },
           /* the garage, they said */
-          async usualGarage() { return \`\${a}, b: \${b}\`.replace(/[,}]/g, ''); },
+          async usualGarage() { return ${template}.replace(/[,}]/g, ''); },
           visits,
           [computed]: () => 1,
           ...others,
