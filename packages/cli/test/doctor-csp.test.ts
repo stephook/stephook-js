@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { cspBlocks } from '../src/commands/doctor';
 import { FakeStepHook, harness } from './fake';
 
-/** Runs `doctor --url https://shop.example/pricing` with a robots.txt that allows everything. */
+/** Runs `doctor --url https://shop.example/pricing` . */
 async function doctorWith(csp: string | undefined, status = 200) {
   const h = await harness(new FakeStepHook());
   const asked: string[] = [];
   h.ctx.fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
     asked.push(url.href);
-    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n');
     const headers = new Headers();
     if (csp !== undefined) headers.set('content-security-policy', csp);
     return new Response('<html></html>', { status, headers });
@@ -19,10 +18,9 @@ async function doctorWith(csp: string | undefined, status = 200) {
 }
 
 describe('stephook doctor --url and the Content-Security-Policy', () => {
-  it('reads robots.txt and the page itself, and is fine when there is no policy', async () => {
+  it('reads the page itself, and is fine when there is no policy', async () => {
     const { result, asked } = await doctorWith(undefined);
-    expect(asked).toEqual(['https://shop.example/robots.txt', 'https://shop.example/pricing']);
-    expect(result.out).toContain("shop.example's robots.txt lets agents read /steps");
+    expect(asked).toEqual(['https://shop.example/pricing']);
     expect(result.out).toContain('shop.example sends no Content-Security-Policy header');
     expect(result.out).not.toContain('Content-Security-Policy leaves');
   });

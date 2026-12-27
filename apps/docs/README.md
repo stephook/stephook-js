@@ -20,7 +20,7 @@ pnpm --filter @stephook/docs dev        # drafts included
   TypeScript or JavaScript inline. CI type-checks every sample, validates each `*.journey.json` as a
   journey, and fails on a sample no page shows.
 - **Checks.** The build fails on a broken internal link or anchor. Vale checks the vocabulary
-  (`.vale.ini`, rules in `.vale/styles`): say "journey", "catalog", "brief", "the observer" and "the WebMCP adapter".
+  (`.vale.ini`, rules in `.vale/styles`): say "journey", "the observer" and "the WebMCP adapter".
   To run it, install [Vale](https://vale.sh) and run
   `vale apps/docs/src/content/docs` from the repository root.
 - **Same-PR rule.** A pull request that changes `packages/*/src` or `packages/*/schema` needs a change

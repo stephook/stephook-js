@@ -1,5 +1,4 @@
 export * from './args';
-export * from './brief';
 export * from './bundle';
 export * from './event';
 export { toJourneyData } from './data';

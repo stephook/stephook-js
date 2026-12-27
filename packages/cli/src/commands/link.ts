@@ -97,10 +97,10 @@ async function chooseSite(
   );
 }
 
-const named = ({ kind, id }: LocalDraft) => `the ${kind} "${id}"`;
+const named = ({ id }: LocalDraft) => `the journey "${id}"`;
 
-const pathOf = (siteId: string, { kind, id }: LocalDraft) =>
-  `/sites/${enc(siteId)}/draft/${kind}/${enc(id)}`;
+const pathOf = (siteId: string, { id }: LocalDraft) =>
+  `/sites/${enc(siteId)}/draft/journey/${enc(id)}`;
 
 /** What StepHook holds under a draft's id now, or `undefined`. */
 async function held(api: Client, siteId: string, draft: LocalDraft): Promise<unknown> {
@@ -122,7 +122,7 @@ const taken = (drafts: LocalDraft[]) =>
 
 /** The drafts that still have to go to the site. It stops when one would replace something else. */
 async function toUpload(api: Client, siteId: string, drafts: LocalDraft[]): Promise<LocalDraft[]> {
-  const bad = drafts.find(({ kind, document }) => checkDraft(kind, document).length > 0);
+  const bad = drafts.find(({ document }) => checkDraft(document).length > 0);
   if (bad) {
     throw new CliError(
       `${named(bad).replace('the', 'The')} is not valid, so nothing was uploaded. Run \`stephook check\` to see what is wrong with it.`,
@@ -217,7 +217,6 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
     const scan = await scanMarkers(project.root);
     await withSpinner(ctx, 'Uploading your drafts…', async () => {
       if (scan.keys.length > 0) await reportKeys(api, chosen.id, scan);
-      // Catalogs come first: a journey names the one it takes its choices from.
       for (const draft of waiting) await upload(api, chosen.id, draft);
     });
   }
@@ -234,10 +233,9 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   }
 
   await removeLocalDrafts(at, drafts);
-  const uploaded = drafts.map(({ kind, id }) => ({
-    kind,
+  const uploaded = drafts.map(({ id }) => ({
     id,
-    dashboardUrl: dashboardUrl(ctx, chosen.id, kind, id),
+    dashboardUrl: dashboardUrl(ctx, chosen.id, id),
   }));
   ctx.out(
     `${p.green(MARK.ok)} Uploaded ${count(uploaded.length, 'draft')}, switched off. Your product team reviews and publishes them:`,

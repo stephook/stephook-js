@@ -9,6 +9,7 @@ import {
   type StepData,
 } from '@stephook/protocol';
 import { withId, withKey } from '../markers';
+import type { Performs } from '../dev-hook';
 import type { PerformError, PerformResult, PerformStatus } from '../perform/result';
 import { journeysFrom, ownJourney, type JourneysSource } from './journeys';
 import { listen, type HeardEvent, type PageState } from './page';
@@ -102,9 +103,9 @@ export async function attach(page: Page, timeout: number): Promise<void> {
     await page.waitForFunction(
       () => {
         // An SDK from npm is under a registry symbol until the page is opened by a helper.
-        const w = window as unknown as Record<PropertyKey, { journey?: unknown } | undefined>;
+        const w = window as unknown as Record<PropertyKey, { init?: unknown } | undefined>;
         w.stephook ??= w[Symbol.for('stephook')];
-        return typeof w.stephook?.journey === 'function';
+        return typeof w.stephook?.init === 'function';
       },
       undefined,
       { timeout: Math.min(timeout, 10_000) },
@@ -218,6 +219,30 @@ async function answer(
   return check;
 }
 
+interface Heard {
+  result: PerformResult | undefined;
+  events: HeardEvent[];
+}
+
+/** What the page has said since event number `from`. A page that loads again forgets all of it. */
+async function heard(page: Page, id: string, from: number): Promise<Heard> {
+  let lost: unknown;
+  const seen = await page
+    .evaluate((start) => {
+      const store = (window as unknown as Partial<Held>).__stephookTest;
+      return store && { result: store.result, events: store.events.slice(start) };
+    }, from)
+    .catch((error: unknown) => {
+      if (!/context was destroyed|navigation/i.test(String(error))) throw error;
+      lost = error;
+    });
+  if (seen) return seen as Heard;
+  throw new Error(
+    `The page loaded again while journey "${id}" ran, and the run was lost with it. If you just changed a file, your dev server reloaded the page: run the journey again.`,
+    { cause: lost },
+  );
+}
+
 /**
  * Performs a journey on the page as a test, by its id, and says how it went.
  *
@@ -245,19 +270,21 @@ export async function runJourney(
   const from = await page.evaluate(() => (window as unknown as Held).__stephookTest.events.length);
   await page.evaluate(
     ([name, given]) => {
-      const sdk = (
-        window as unknown as {
-          stephook: { journey(id: string): { perform(a: unknown, o: unknown): Promise<unknown> } };
-        }
-      ).stephook;
+      // Serialised into the page, so it names the symbol of `PERFORM` itself.
+      const perform = (window as unknown as { stephook: Performs }).stephook[
+        Symbol.for('stephook.perform')
+      ];
+      if (!perform) {
+        throw new Error('The page has another version of @stephook/sdk than this helper.');
+      }
       const store = (window as unknown as Held).__stephookTest;
       delete store.result;
-      void sdk
-        .journey(name as string)
-        .perform(given, { channel: 'test', signal: (store.stop = new AbortController()).signal })
-        .then((result) => {
-          store.result = result;
-        });
+      void perform(name, given, {
+        channel: 'test',
+        signal: (store.stop = new AbortController()).signal,
+      }).then((result) => {
+        store.result = result;
+      });
     },
     [id, args] as const,
   );
@@ -265,12 +292,9 @@ export async function runJourney(
   const deadline = Date.now() + timeout;
   let pressed = -1;
   const confirmations: ConfirmCheck[] = [];
-  let seen: { result: PerformResult | undefined; events: HeardEvent[] };
+  let seen: Heard;
   for (;;) {
-    seen = (await page.evaluate((start) => {
-      const store = (window as unknown as Held).__stephookTest;
-      return { result: store.result, events: store.events.slice(start) };
-    }, from)) as typeof seen;
+    seen = await heard(page, id, from);
     if (seen.result) break;
     const moves = seen.events.filter((event) => event.type === 'transition' && !event.offPath);
     const current = (moves.at(-1)?.to as string | undefined) ?? first;
@@ -308,10 +332,7 @@ export async function runJourney(
   for (let waited = 0; result.status === 'failed' && waited < 1000; waited += 50) {
     if (seen.events.some((event) => event.type === 'step_error')) break;
     await page.waitForTimeout(50);
-    seen = (await page.evaluate((start) => {
-      const store = (window as unknown as Held).__stephookTest;
-      return { result: store.result, events: store.events.slice(start) };
-    }, from)) as typeof seen;
+    seen = await heard(page, id, from);
   }
   const { events } = seen;
 

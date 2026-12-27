@@ -68,7 +68,7 @@ stays plain. Run `npx stephook` with no command at a terminal for a menu of the 
 npx stephook pull
 ```
 
-Copies what your site serves now to your machine: its journeys, catalogs, briefs and settings, as
+Copies what your site serves now to your machine: its journeys and settings, as
 published. Add `--drafts` to pull the draft instead, as the dashboard has it now, with
 every journey in it switched on: the file is there to be tested. See
 [Test journeys in CI](/guides/test-in-ci/).

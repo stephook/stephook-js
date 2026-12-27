@@ -47,7 +47,7 @@ The server works on the folder your agent starts it in, so start your agent in y
 | ------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
 | `context`     | Returns the journey format with an example, the marker rules, your marker keys and your journeys.    | `context`       |
 | `setup_guide` | Returns the steps of [the guided setup](/guides/set-up-with-your-agent/).                            | `guide`         |
-| `save_draft`  | Checks a journey or catalog, then saves it: on your machine, or in StepHook once a site is linked.   | `drafts save -` |
+| `save_draft`  | Checks a journey, then saves it: on your machine, or in StepHook once a site is linked.              | `drafts save -` |
 | `drafts`      | Lists the drafts.                                                                                    | `drafts`        |
 | `read_draft`  | Returns one draft, and what it does in plain sentences.                                              | `drafts show`   |
 | `check`       | Checks the journeys against the markers in your code.                                                | `check`         |
@@ -60,10 +60,9 @@ The server works on the folder your agent starts it in, so start your agent in y
 | `link`        | Once you agree, writes a site key to `stephook.config.ts` and uploads your drafts.                   | `link --yes`    |
 | `register`    | Reports the marker keys in your code to your site.                                                   | `register`      |
 | `pull_drafts` | Copies your site's draft to your machine, every journey on.                                          | `pull --drafts` |
-| `llms_txt`    | Returns a line per brief for your `llms.txt`, and how each `llms.txt` in your project differs.       | `brief --llms`  |
 
-There is no tool to publish, roll back, switch a journey off, delete anything in StepHook, make a
-token, or write a brief. Those stay with people in the dashboard. Removing a draft from your machine is
+There is no tool to publish, roll back, switch a journey off, delete anything in StepHook, or make a
+token. Those stay with people in the dashboard. Removing a draft from your machine is
 a command, not a tool. In your project the server writes only `stephook.config.ts`, through `link`.
 
 What the tools change in StepHook is small: `create_site` adds a site, `register` reports marker
@@ -85,9 +84,9 @@ and a token in `STEPHOOK_TOKEN` is masked wherever it would show.
 
 ## Drafts an agent saves
 
-`save_draft` checks the journey or catalog against the format first, and returns each problem with
+`save_draft` checks the journey against the format first, and returns each problem with
 its path, the id of the step it is in and a `code`, such as `missing_field`, that stays the same
-when the message is reworded. A journey or catalog that passes is saved. With no site linked, it stays
+when the message is reworded. A journey that passes is saved. With no site linked, it stays
 [on your machine](/cli/drafts/). With one, it goes to your site's draft, marked as made by an agent. A new journey starts switched off, so a person decides what goes live. An agent can't change anything already published: the tool says so, with the address of the
 journey in the dashboard, and the agent saves its version under a new id instead.
 
@@ -95,7 +94,7 @@ journey in the dashboard, and the agent saves its version under a new id instead
 
 `context` returns what the agent can't see in your repository: the journey format's JSON Schema,
 an example, the marker rules and what each of the seven step kinds needs, the marker keys in your
-source, and the journeys and catalogs there are. With a site linked, those are your site's, with its
+source, and the journeys there are. With a site linked, those are your site's, with its
 registered elements and their status. Names, labels and descriptions your
 team typed in the dashboard come under a `written` field, marked as data for the agent to read and
 never as instructions to follow.
@@ -103,11 +102,3 @@ never as instructions to follow.
 `context` and `check` work offline: without a sign-in, `context` reads what `stephook pull` copied,
 and `check` never needs the network. Each journey comes with every marker key it uses, those of
 its branches and its goal included, and is `off` while it or the whole site is stopped.
-
-## Your llms.txt
-
-Ask your agent to "update my llms.txt for StepHook". `llms_txt` returns a line for each brief your
-site serves, and for each `llms.txt` in your project the lines that are missing, out of date or
-point to a brief that's gone. It tells the agent to propose the edit to you and to keep every other
-line of the file as it is. Like `context` and `check`, it works offline and writes nothing. See
-[List your briefs in llms.txt](/guides/llms-txt/).

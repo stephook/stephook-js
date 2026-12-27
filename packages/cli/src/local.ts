@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import type { Catalog, JourneyData, SiteBundle } from '@stephook/protocol';
+import type { JourneyData, SiteBundle } from '@stephook/protocol';
 import {
   dataDir,
   LOCAL_SITE,
@@ -20,10 +20,7 @@ import { CliError, type Context } from './context';
  * never mix.
  */
 
-export type LocalKind = 'journey' | 'catalog';
-
 export interface LocalDraft {
-  kind: LocalKind;
   id: string;
   document: Record<string, unknown>;
 }
@@ -99,13 +96,12 @@ export async function readInfo(at: ProjectPlace): Promise<ProjectInfo | undefine
 export const writeInfo = (at: ProjectPlace, info: ProjectInfo): Promise<void> =>
   writeWhole(at.info, `${JSON.stringify(info, null, 2)}\n`);
 
-const fileOf = (at: ProjectPlace, kind: LocalKind, id: string) =>
-  join(at.drafts, `${kind}.${id}.json`);
+const fileOf = (at: ProjectPlace, id: string) => join(at.drafts, `journey.${id}.json`);
 
 /** An id that is safe as part of a file's name. The format allows no other. */
-const FILE = /^(journey|catalog)\.([a-z0-9][a-z0-9-]*)\.json$/;
+const FILE = /^journey\.([a-z0-9][a-z0-9-]*)\.json$/;
 
-/** The project's local drafts, catalogs first, each kind by id. */
+/** The project's local drafts, by id. */
 export async function localDrafts(at: ProjectPlace): Promise<LocalDraft[]> {
   const names = await readdir(at.drafts).catch(() => [] as string[]);
   const found: LocalDraft[] = [];
@@ -120,19 +116,15 @@ export async function localDrafts(at: ProjectPlace): Promise<LocalDraft[]> {
         'draft_unreadable',
       );
     }
-    found.push({ kind: match[1] as LocalKind, id: match[2]!, document });
+    found.push({ id: match[1]!, document });
   }
   return found;
 }
 
 /** The bundle that a set of local drafts makes, as `stephook pull --drafts` would write one. */
 export function bundleOf(drafts: LocalDraft[]): SiteBundle & { draft: true } {
-  const of = <T>(kind: LocalKind) =>
-    drafts.filter((draft) => draft.kind === kind).map(({ document }) => document as unknown as T);
   const content = {
-    journeys: of<JourneyData>('journey'),
-    catalogs: of<Catalog>('catalog'),
-    briefs: [],
+    journeys: drafts.map(({ document }) => document as unknown as JourneyData),
     settings: { journeys: {} },
     killed: { site: false, journeys: [] },
   };
@@ -169,7 +161,7 @@ export async function saveLocalDraft(
   draft: LocalDraft,
 ): Promise<{ created: boolean }> {
   const at = await openPlace(ctx, project);
-  const path = fileOf(at, draft.kind, draft.id);
+  const path = fileOf(at, draft.id);
   const created = !existsSync(path);
   await writeWhole(path, `${JSON.stringify(draft.document, null, 2)}\n`);
   await rebuild(at);
@@ -179,9 +171,9 @@ export async function saveLocalDraft(
 /** Removes some local drafts and brings the bundle in step. */
 export async function removeLocalDrafts(
   at: ProjectPlace,
-  drafts: Pick<LocalDraft, 'kind' | 'id'>[],
+  drafts: Pick<LocalDraft, 'id'>[],
 ): Promise<void> {
-  for (const { kind, id } of drafts) await rm(fileOf(at, kind, id), { force: true });
+  for (const { id } of drafts) await rm(fileOf(at, id), { force: true });
   await rebuild(at);
 }
 
@@ -260,17 +252,17 @@ export async function adoptDrafts(
       'no_draft',
     );
   }
-  const own = new Set((await localDrafts(at)).map(({ kind, id }) => `${kind} ${id}`));
-  const clash = drafts.filter(({ kind, id }) => own.has(`${kind} ${id}`));
+  const own = new Set((await localDrafts(at)).map(({ id }) => id));
+  const clash = drafts.filter(({ id }) => own.has(id));
   if (clash.length > 0) {
     throw new CliError(
-      `This project already has ${clash.map(({ kind, id }) => `the ${kind} "${id}"`).join(' and ')}, so nothing was moved. Remove yours first with \`stephook drafts remove <id>\`.`,
+      `This project already has ${clash.map(({ id }) => `the journey "${id}"`).join(' and ')}, so nothing was moved. Remove yours first with \`stephook drafts remove <id>\`.`,
       1,
       'draft_exists',
     );
   }
-  for (const { kind, id, document } of drafts) {
-    await writeWhole(fileOf(at, kind, id), `${JSON.stringify(document, null, 2)}\n`);
+  for (const { id, document } of drafts) {
+    await writeWhole(fileOf(at, id), `${JSON.stringify(document, null, 2)}\n`);
   }
   await rebuild(at);
   await removeLocalDrafts(from, drafts);

@@ -1,4 +1,5 @@
 import type { BundleSource, JourneyData, SiteBundle } from '@stephook/protocol';
+import type { PerformResult } from './perform/result';
 import type { Resolver } from './resolver';
 
 /**
@@ -7,6 +8,29 @@ import type { Resolver } from './resolver';
  * production bundle reads it.
  */
 export const DEV = Symbol.for('stephook.dev');
+
+/**
+ * Where this package's testing helper and overlay perform a journey by its id. It waits at a
+ * confirmation for whoever answers on the page. It is no part of the public API: a page's own code
+ * runs a journey through `stephook.tools()`.
+ */
+export const PERFORM = Symbol.for('stephook.perform');
+
+export interface PerformOptions {
+  /** Stops the call. The run stays, and a later call goes on from where it is. */
+  signal?: AbortSignal;
+  /** What the run is recorded as driven by. Defaults to `bot`. */
+  channel?: 'bot' | 'test';
+}
+
+export type PerformById = (
+  id: string,
+  args?: unknown,
+  options?: PerformOptions,
+) => Promise<PerformResult>;
+
+/** The SDK, as the helpers of this package see it. */
+export type Performs = Record<symbol, PerformById | undefined>;
 
 export interface DevView {
   bundle: SiteBundle | undefined;

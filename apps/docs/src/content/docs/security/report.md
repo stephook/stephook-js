@@ -23,8 +23,8 @@ Include:
 ## What's in scope
 
 - `@stephook/sdk`, `@stephook/protocol` and the `stephook` CLI.
-- StepHook's hosted service: the dashboard, the site bundle and briefs, and event ingest.
-- A way for a journey, a link or a bundle to act past a confirmation, run code, or change what a
+- StepHook's hosted service: the dashboard, the site bundle and event ingest.
+- A way for a journey, a tool call or a bundle to act past a confirmation, run code, or change what a
   visitor sees: these break the core promises in the [security model](/security/model/).
 
 Please test only against your own account and sites, and don't access other people's data, degrade

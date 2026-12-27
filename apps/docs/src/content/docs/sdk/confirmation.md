@@ -22,11 +22,9 @@ one you offer for that, or by leaving.
 
 Nothing gets past a confirmation without the user:
 
-- **A link** fills the page up to its first `confirm` and stops there, every time. The user reviews
-  the page and presses your button.
-- **`perform`**, behind the WebMCP tool and your own code, waits at the step. It never presses the
+- **The SDK** waits at the step. It never presses the
   control, and no argument or option skips it. See [how a journey is performed](/sdk/perform/).
-- **The WebMCP tool** answers `waiting_for_confirmation` and tells the agent to ask the user. The
+- **A tool** answers `waiting_for_confirmation` and tells the agent to ask the user. The
   agent calls again later to hear how it went.
 
 When the user approves, the run goes on with the steps after it. When they decline, the run ends
@@ -50,8 +48,7 @@ In the sample, the user confirms the order with a passkey and then approves the 
 ## What your product team can change
 
 Your product team can mark a confirmation as not required in the site's settings, when the step
-asks nothing the user must check. A run then goes on past it, and `perform` doesn't wait there. A
-link still stops at it, whatever settings say. Settings are the only way: no argument, option or
+asks nothing the user must check. A run then goes on past it, and doesn't wait there. Settings are the only way: no argument, option or
 code on the page skips a confirmation.
 
 Only an `ask` confirmation can be made optional. A `passkey` or `out-of-band` step is one only the

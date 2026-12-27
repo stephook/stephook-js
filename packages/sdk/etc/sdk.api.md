@@ -13,12 +13,6 @@ import { RunPath } from '@stephook/protocol';
 import { StepErrorKind } from '@stephook/protocol';
 
 // @public
-export interface CallResult extends Omit<PerformResult, 'status'> {
-    // (undocumented)
-    status: CallStatus;
-}
-
-// @public
 export type CallStatus = PerformStatus | 'waiting_for_confirmation';
 
 // @public (undocumented)
@@ -37,13 +31,6 @@ export interface InitOptions {
     debug?: boolean;
     journeys?: readonly JourneyData[];
     siteKey?: string | undefined;
-}
-
-// @public
-export interface JourneyHandle {
-    // (undocumented)
-    readonly id: string;
-    perform(args?: Record<string, unknown>, options?: PerformOptions): Promise<PerformResult>;
 }
 
 // @public
@@ -76,29 +63,6 @@ export interface PerformError {
 // @public (undocumented)
 export type PerformErrorKind = StepErrorKind | (typeof performErrorKinds)[number];
 
-// @public (undocumented)
-export interface PerformOptions {
-    channel?: 'bot' | 'test';
-    signal?: AbortSignal;
-}
-
-// @public
-export interface PerformResult {
-    // (undocumented)
-    error?: PerformError;
-    fields?: {
-        argument: string;
-        message: string;
-    }[];
-    goal?: RunGoal;
-    message?: string;
-    report?: Record<string, unknown>;
-    results?: Record<string, unknown>;
-    runId?: string;
-    // (undocumented)
-    status: PerformStatus;
-}
-
 // @public
 export type PerformStatus = RunPath | 'rejected' | 'not_run';
 
@@ -124,7 +88,6 @@ export interface Stephook {
         sessionId?: string;
     }): void;
     init(options?: InitOptions): void;
-    journey(id: string): JourneyHandle;
     on<Type extends EventType>(type: Type, handler: EventHandler<Type>): () => void;
     // (undocumented)
     on(type: 'event', handler: (event: StephookEvent) => void): () => void;
@@ -137,7 +100,20 @@ export interface Stephook {
 export type StephookEvent = { [Type in EventType]: EventOf<Type>; }[EventType];
 
 // @public
-export type ToolResult = Omit<CallResult, 'runId'>;
+export interface ToolResult {
+    // (undocumented)
+    error?: PerformError;
+    fields?: {
+        argument: string;
+        message: string;
+    }[];
+    goal?: RunGoal;
+    message?: string;
+    report?: Record<string, unknown>;
+    results?: Record<string, unknown>;
+    // (undocumented)
+    status: CallStatus;
+}
 
 
 export * from "@stephook/protocol";

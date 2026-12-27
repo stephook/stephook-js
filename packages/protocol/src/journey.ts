@@ -83,12 +83,9 @@ export type SchemaInput = JsonSchema | StandardSchema;
  * The ways a journey can be offered as a tool. The observer always runs; an adapter is an optional
  * way in, and acts only through the page's own UI.
  *
- * - `url`: a link. The page opens with the journey's values after the `#`, such as
- *   `/book#sh.journey=book-table&sh.date=2027-03-01`, and the SDK fills them in. A link never gets
- *   past a `confirm`: the user reviews the page and presses the site's own button.
  * - `webmcp`: a WebMCP tool, where the browser or a polyfill has WebMCP.
  */
-export const adapters = ['webmcp', 'url'] as const;
+export const adapters = ['webmcp'] as const;
 
 export type Adapter = (typeof adapters)[number];
 
@@ -126,8 +123,7 @@ type Only<Field extends string> = {
       | 'override'
       | 'required'
       | 'level'
-      | 'approved'
-      | 'from',
+      | 'approved',
       Field
     >
   ]?: never;
@@ -149,17 +145,16 @@ interface StepBase {
 interface FromVariable {
   /**
    * The name of a variable the page sets, with `stephook.setVariable('phone', user.phone)`. The
-   * step takes its value, and is no longer an argument: agents aren't offered it, and a link's value
-   * for it is left out. Where the page has none, the user fills the field in. 1 to 64 letters and
-   * digits, starting with a lowercase letter.
+   * step takes its value, and is no longer an argument: agents aren't offered it. Where the page has
+   * none, the user fills the field in. 1 to 64 letters and digits, starting with a lowercase letter.
    *
    * It is not an access control. A person can edit the field, so the site's server still checks what
    * it is sent.
    */
   variable?: string;
   /**
-   * With `variable`: a link or an agent may give another value, and theirs is then used. The step
-   * is an optional argument. Defaults to `false`.
+   * With `variable`: an agent may give another value, and it is then used. The step is an optional
+   * argument. Defaults to `false`.
    */
   override?: boolean;
 }
@@ -175,17 +170,11 @@ export type FillStep<S = SchemaInput> = StepBase &
 
 export type ChooseStep<S = SchemaInput> = StepBase &
   FromVariable &
-  Only<'choose' | 'schema' | 'optional' | 'from' | keyof FromVariable> & {
+  Only<'choose' | 'schema' | 'optional' | keyof FromVariable> & {
     /** Pick from the marked list, select or radio group. The pick is an argument. */
     choose: Locator;
     schema: S;
     optional?: boolean;
-    /**
-     * The id of a catalog of the site. The argument is then the public id of one of its items, and
-     * the option picked is the one whose `data-stephook-id` is that id. The words an option
-     * shows are never matched.
-     */
-    from?: string;
   };
 
 export type ClickStep = StepBase &
@@ -304,9 +293,8 @@ export interface JourneyOf<S> {
   expose?: readonly Adapter[];
   /**
    * The path of the page the journey starts on, such as `/book`. A `*` stands for one segment.
-   * Needed when `expose` lists `url`: a link runs only on this page. With it, an adapter offers the
-   * tool only on this page and while a run goes on; without it, on every page. On a site that routes
-   * with `#`, it is the route inside the hash.
+   * With it, agents are offered the tool only on this page and while a run goes on; without it, on
+   * every page. On a site that routes with `#`, it is the route inside the hash.
    */
   start?: string;
   goal: Goal;
@@ -318,12 +306,6 @@ export type Journey = JourneyOf<SchemaInput>;
 
 /** A journey as it is stored: plain JSON. */
 export type JourneyData = JourneyOf<JsonSchema>;
-
-/**
- * The names a link uses for itself after `sh.`, so a journey offered by link can have no argument
- * with one of them.
- */
-export const reservedLinkNames = ['journey', 'via'] as const;
 
 /**
  * Returns the journey unchanged, typed so an editor completes it. A schema is JSON Schema: the

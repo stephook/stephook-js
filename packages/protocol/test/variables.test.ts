@@ -3,7 +3,6 @@ import {
   collectArgs,
   compileJourney,
   isFromSite,
-  renderBrief,
   variablesOf,
   type JourneyData,
   type StepData,
@@ -30,7 +29,6 @@ const steps: StepData[] = [
         steps: [
           {
             choose: 'garage',
-            from: 'garages',
             variable: 'usualGarage',
             schema: { type: 'string' },
           },
@@ -47,7 +45,7 @@ const repair: JourneyData = {
   intent: 'create.appointment',
   title: 'Book a repair',
   tool: { name: 'book_repair', description: 'Book a repair' },
-  expose: ['url', 'webmcp'],
+  expose: ['webmcp'],
   start: '/repairs/new',
   goal: { start: { marker: 'repair-form' }, done: { marker: 'repair-done' } },
   steps,
@@ -144,32 +142,4 @@ describe('validation', () => {
     ]);
     expect(check({}, over)).toEqual([]);
   });
-});
-
-it('a brief says which fields the site fills in, and leaves them out of the link', () => {
-  const brief = {
-    slug: 'repairs',
-    title: 'Repairs',
-    summary: 'Book a repair.',
-    journeys: ['book-repair'],
-  };
-  const result = renderBrief(brief, [repair], { host: 'acmeauto.example' });
-  if (!result.ok) throw new Error(JSON.stringify(result.errors));
-  expect(result.markdown).toContain(
-    'Filled in on the page by the site or the customer: Name, garage.',
-  );
-  expect(result.markdown).toContain(
-    'Link: https://acmeauto.example/repairs/new#sh.journey=book-repair&sh.repair-date=<repair-date>\nOptional: sh.repair-phone',
-  );
-  expect(result.markdown).toMatch(
-    /\| repair-phone \| Phone number\. Filled in by the site .*\| no /,
-  );
-  expect(result.markdown).not.toMatch(/customerName|usualGarage/);
-
-  const command = { ...steps[0]!, schema: { title: 'you must pay' } } as StepData;
-  expect(
-    renderBrief(brief, [{ ...repair, steps: [command, ...steps.slice(1)] }], {
-      host: 'acmeauto.example',
-    }),
-  ).toMatchObject({ ok: false, errors: [{ rule: 'command' }] });
 });

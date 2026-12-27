@@ -1,6 +1,6 @@
 ---
 title: Check that it works
-description: Confirm that a journey opens, and find out why a step fails.
+description: Run a journey on your page, and find out why a step fails.
 sidebar:
   order: 4
 ---
@@ -8,30 +8,29 @@ sidebar:
 import { Code } from '@astrojs/starlight/components';
 import markerError from '../../../samples/marker-error.ts?raw';
 
-## Open the link
+## Run a journey
 
-A journey's link is its start page, with its id and its values after the `#`:
+With your app running, let the CLI run the journey on your page:
 
-```text
-https://shop.example/book#sh.journey=book-table&sh.guests=4
+```sh
+npx stephook try book-table --url http://localhost:3000
 ```
 
-Open it in a browser. You should see your page filled in as far as the first `confirm`, or the first
-button that isn't one, and nothing submitted.
+It fills in your page as far as the first `confirm`, says which steps worked, and names the step and
+the marker when one didn't. [Try it](/cli/drafts/#try-it) has the options. To watch it yourself, add the
+[dev overlay](/cli/dev-overlay/), open your page and press **Run** beside the journey.
 
-If nothing happens, look for the first of these that is true:
+If the page has no journey, look for the first of these that is true:
 
 1. **The SDK isn't on the page.** Run `npx stephook doctor` in your project. On the page, the
-   [dev overlay](/cli/dev-overlay/) shows a **StepHook** button when it is.
+   dev overlay shows a **StepHook** button when it is.
 2. **The journey isn't published,** or it is switched off or stopped. The dashboard's **Journeys** page
    shows its state.
 3. **The page's host isn't one of your site's allowed hosts.** The console says so once. An admin adds
    hosts in **Site settings**. Your own machine needs no entry.
-4. **The link names another page.** A link works only on the journey's start page.
+4. **You are on another page.** A journey's tool is offered only on its start page.
 5. **Your Content Security Policy blocks StepHook.** The console says so. [Install](/get-started/install/#content-security-policy)
    has the policy.
-
-Start the SDK with `debug: true`, and a link that did nothing says why on the console.
 
 ## Hear when a step fails
 

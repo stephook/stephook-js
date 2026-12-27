@@ -57,7 +57,6 @@ const stepStates = {
     marker,
     value,
     optional,
-    from: z.string().optional(),
     ...fromVariable,
     on: done,
     ...base,

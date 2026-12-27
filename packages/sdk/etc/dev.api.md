@@ -15,9 +15,6 @@ import { StepErrorKind } from '@stephook/protocol';
 // @public
 export function exampleArgs(journey: JourneyData): Record<string, unknown>;
 
-// @public
-export function exampleLink(journey: JourneyData, args: Record<string, unknown>, origin: string, shape?: 'fragment' | 'hash-route'): string;
-
 // Warning: (ae-forgotten-export) The symbol "Stephook" needs to be exported by the entry point dev.d.ts
 //
 // @public
@@ -28,14 +25,11 @@ export const OVERLAY_TAG = "stephook-dev-overlay";
 
 // @public (undocumented)
 export interface OverlayOptions {
-    briefPrefix?: string;
     open?: boolean;
 }
 
 // @public
-export function promptFor(journey: JourneyData, args: Record<string, unknown>, options: {
-    briefUrl?: string;
-    link?: string;
+export function promptFor(journey: JourneyData, args: Record<string, unknown>, options?: {
     toolName?: string;
 }): string;
 

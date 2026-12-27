@@ -16,20 +16,6 @@ export type BatchValidation = {
 };
 
 // @public (undocumented)
-export const BRIEF_SCHEMA_ID = "https://stephook.com/schemas/brief/v0.json";
-
-// @public
-export const briefSchema: z.ZodObject<{
-    journeys: z.ZodArray<z.ZodString>;
-    slug: z.ZodString;
-    summary: z.ZodString;
-    title: z.ZodString;
-}, z.core.$strict>;
-
-// @public (undocumented)
-export function buildBriefJsonSchema(): Record<string, unknown>;
-
-// @public (undocumented)
 export function buildBundleJsonSchema(): Record<string, unknown>;
 
 // @public (undocumented)
@@ -407,7 +393,6 @@ export const bundleSchema: z.ZodObject<{
             name: z.ZodString;
         }, z.core.$strict>>;
         expose: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-            url: "url";
             webmcp: "webmcp";
         }>>>;
         start: z.ZodOptional<z.ZodString>;
@@ -441,26 +426,10 @@ export const bundleSchema: z.ZodObject<{
         }, z.core.$strict>;
         steps: z.ZodArray<z.ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>;
     }, z.core.$strict>>;
-    catalogs: z.ZodArray<z.ZodObject<{
-        id: z.ZodString;
-        key: z.ZodString;
-        url: z.ZodString;
-    }, z.core.$strict>>;
-    briefs: z.ZodArray<z.ZodObject<{
-        journeys: z.ZodArray<z.ZodString>;
-        slug: z.ZodString;
-        summary: z.ZodString;
-        title: z.ZodString;
-    }, z.core.$strict>>;
     settings: z.ZodObject<{
-        links: z.ZodOptional<z.ZodEnum<{
-            "hash-route": "hash-route";
-            fragment: "fragment";
-        }>>;
         journeys: z.ZodRecord<z.ZodString, z.ZodObject<{
             enabled: z.ZodOptional<z.ZodBoolean>;
             expose: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-                url: "url";
                 webmcp: "webmcp";
             }>>>;
             tool: z.ZodOptional<z.ZodObject<{
@@ -495,6 +464,8 @@ export const bundleSchema: z.ZodObject<{
         journeys: z.ZodArray<z.ZodString>;
         site: z.ZodBoolean;
     }, z.core.$strict>;
+    briefs: z.ZodOptional<z.ZodArray<z.ZodUnknown>>;
+    catalogs: z.ZodOptional<z.ZodArray<z.ZodUnknown>>;
 }, z.core.$strict>;
 
 // @public (undocumented)
@@ -502,15 +473,6 @@ export type BundleValidation = {
     bundle: SiteBundle;
     ok: true;
     warnings: ValidationError[];
-} | {
-    errors: ValidationError[];
-    ok: false;
-};
-
-// @public (undocumented)
-export type CatalogValidation = {
-    catalog: Catalog;
-    ok: true;
 } | {
     errors: ValidationError[];
     ok: false;
@@ -12270,7 +12232,6 @@ export const journeySchema: z.ZodObject<{
         name: z.ZodString;
     }, z.core.$strict>>;
     expose: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-        url: "url";
         webmcp: "webmcp";
     }>>>;
     start: z.ZodOptional<z.ZodString>;
@@ -12365,7 +12326,6 @@ export const machineSchema: z.ZodObject<{
             description: z.ZodOptional<z.ZodString>;
             title: z.ZodOptional<z.ZodString>;
         }, z.core.$loose>>;
-        from: z.ZodOptional<z.ZodString>;
         kind: z.ZodLiteral<"choose">;
         marker: z.ZodString;
         optional: z.ZodOptional<z.ZodLiteral<true>>;
@@ -12487,14 +12447,9 @@ export const SCHEMA_ID = "https://stephook.com/schemas/journey/v0.json";
 
 // @public
 export const settingsSchema: z.ZodObject<{
-    links: z.ZodOptional<z.ZodEnum<{
-        "hash-route": "hash-route";
-        fragment: "fragment";
-    }>>;
     journeys: z.ZodRecord<z.ZodString, z.ZodObject<{
         enabled: z.ZodOptional<z.ZodBoolean>;
         expose: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-            url: "url";
             webmcp: "webmcp";
         }>>>;
         tool: z.ZodOptional<z.ZodObject<{
@@ -12530,9 +12485,6 @@ export const settingsSchema: z.ZodObject<{
 export function validateBundle(value: unknown): BundleValidation;
 
 // @public
-export function validateCatalog(value: unknown): CatalogValidation;
-
-// @public
 export function validateEvent(value: unknown): EventValidation;
 
 // @public
@@ -12541,13 +12493,11 @@ export function validateEventBatch(value: unknown): BatchValidation;
 // @public
 export function validateJourney(value: unknown): ValidationResult;
 
-// Warning: (ae-forgotten-export) The symbol "BriefRule" needs to be exported by the entry point validate.d.ts
-//
 // @public (undocumented)
-export type ValidationCode = (typeof validationCodes)[number] | BriefRule;
+export type ValidationCode = (typeof validationCodes)[number];
 
 // @public
-export const validationCodes: readonly ["missing_field", "unknown_field", "invalid_value", "step_kind", "invalid_marker", "invalid_schema", "needs_id", "duplicate", "reserved_id", "unknown_reference", "needs_tool", "needs_start", "needs_confirm", "needs_action", "confirm_level", "invalid_variable", "no_approved_marker", "sensitive_link", "sensitive_override"];
+export const validationCodes: readonly ["missing_field", "unknown_field", "invalid_value", "step_kind", "invalid_marker", "invalid_schema", "needs_id", "duplicate", "reserved_id", "unknown_reference", "needs_tool", "needs_action", "confirm_level", "invalid_variable", "no_approved_marker", "sensitive_override"];
 
 // @public (undocumented)
 export interface ValidationError {
@@ -12571,11 +12521,10 @@ export type ValidationResult = {
 
 // Warnings were encountered during analysis:
 //
-// dist/validate.d.ts:522:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:531:3 - (ae-forgotten-export) The symbol "Catalog" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:12491:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:12498:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:12509:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:493:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:12451:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:12458:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:12469:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
 
 // (No @packageDocumentation comment for this package)
 

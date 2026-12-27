@@ -7,7 +7,7 @@
     "description": "Book a visit to the shop"
   },
   "start": "/visit",
-  "expose": ["url"],
+  "expose": ["webmcp"],
   "goal": {
     "start": { "marker": "visit-form" },
     "done": { "marker": "visit-booked" }
@@ -15,7 +15,6 @@
   "steps": [
     {
       "choose": "service",
-      "from": "services",
       "schema": { "type": "string", "description": "The service to book" }
     },
     {

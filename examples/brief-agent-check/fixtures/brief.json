@@ -1,6 +1,0 @@
-{
-  "slug": "book",
-  "title": "Book a visit to the shop",
-  "summary": "Book a visit for a day and a service. Tyres or a full service.",
-  "journeys": ["book-visit"]
-}

@@ -47,14 +47,20 @@ stephook.init({ siteKey: 'YOUR_SITE_KEY' });
 **3. Your product team builds the journey** from those markers in the StepHook dashboard: fill the
 day, choose the service, stop at Book. No journey is written in your code.
 
-**4. An agent opens the journey's link**, or gives it to the person it is helping. The page fills in
-and stops at your own Book button, for the person to check and press.
+**4. A chatbot or agent calls it as a tool.** Your own chatbot gets the page's tools as plain
+JavaScript. The call fills the page in and stops at your own Book button, for the person to check
+and press.
 
-```text
-https://garage.example/book#sh.journey=book-visit&sh.day=2027-03-01&sh.service=tyres
+```ts
+const tools = await stephook.tools(); // each with a name, a description and an inputSchema
+const bookVisit = tools.find((tool) => tool.name === 'book_visit');
+const answer = await bookVisit?.call({ day: '2027-03-01', service: 'tyres' });
+// { status: 'waiting_for_confirmation', … }
 ```
 
-A link never submits. The values come after the `#`, so they don't reach your server's logs.
+With a switch in StepHook, the browser's agent gets the same tool through
+[WebMCP](https://webmachinelearning.github.io/webmcp/), a proposed standard for page tools. That part
+is experimental.
 
 ## Install
 
@@ -100,7 +106,7 @@ npx stephook register  # reports your markers when they change
 
 - Which tasks agents can do on your site, and the steps of each.
 - The name and description agents read.
-- Whether a journey is on, and how agents reach it.
+- Whether a journey is on, and whether it is a WebMCP tool too.
 
 They also see which runs reach their goal and where the others stop, so they know what to fix next.
 
@@ -116,9 +122,9 @@ They also see which runs reach their goal and where the others stop, so they kno
 ## Learn more
 
 - [Your first journey](https://docs.stephook.com/get-started/first-journey/): the quickstart, from an
-  empty project to a link that fills your page.
-- [Journeys, catalogs and briefs](https://docs.stephook.com/get-started/concepts/): the three things
-  your product team writes.
+  empty project to a tool that fills your page.
+- [Concepts](https://docs.stephook.com/get-started/concepts/): markers, journeys, steps and tools.
+- [Tools for your own chatbot](https://docs.stephook.com/sdk/chatbot/): `stephook.tools()` in full.
 - [Check journeys against your code](https://docs.stephook.com/cli/check/): fail CI when a live
   journey uses a marker your code no longer has.
 - [Test a journey with Playwright](https://docs.stephook.com/sdk/testing/): no model and no network
@@ -127,18 +133,14 @@ They also see which runs reach their goal and where the others stop, so they kno
   and what isn't yet, and how long a version is supported.
 - [Examples](examples): plain HTML, Vite and Next.js.
 
-A link needs nothing special from the browser. A journey can also be offered through
-[WebMCP](https://webmachinelearning.github.io/webmcp/), a proposed standard for page tools. That
-part is experimental.
-
 ## Packages
 
-| Package                                   | What it is                                                                  |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| [`@stephook/sdk`](packages/sdk)           | Runs journeys on your page, serves briefs from your server, tests journeys. |
-| [`@stephook/cli`](packages/cli)           | The command line: set up, register markers, check them in CI.               |
-| [`stephook`](packages/stephook)           | The short name of the CLI, so `npx stephook` works.                         |
-| [`@stephook/protocol`](packages/protocol) | The journey format: types, JSON Schema and validator.                       |
+| Package                                   | What it is                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| [`@stephook/sdk`](packages/sdk)           | Runs journeys on your page and gives your chatbot its tools; tests journeys. |
+| [`@stephook/cli`](packages/cli)           | The command line: set up, register markers, check them in CI.                |
+| [`stephook`](packages/stephook)           | The short name of the CLI, so `npx stephook` works.                          |
+| [`@stephook/protocol`](packages/protocol) | The journey format: types, JSON Schema and validator.                        |
 
 The docs site is in [`apps/docs`](apps/docs).
 

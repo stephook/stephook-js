@@ -244,7 +244,9 @@ export type RunEndedEvent = EventEnvelope &
 
 /**
  * A link was opened. The names of the arguments it left for the user: never a value, and never
- * the link. Told for every link, also one that left nothing out.
+ * the link.
+ *
+ * @deprecated Links to journeys are gone, so no page sends it any more. Stored, so the name stays.
  */
 export type PartialFillEvent = EventEnvelope &
   OfJourney<{
@@ -263,7 +265,7 @@ export type PartialFillEvent = EventEnvelope &
  * What came of a step that takes its value from a variable of the page. Stored: never rename one.
  *
  * - `used`: the page's value was filled in.
- * - `not_needed`: the field already had a value, or a link or an agent gave one it may give.
+ * - `not_needed`: the field already had a value, or an agent gave one it may give.
  * - `not_set`: the page has not set the variable.
  * - `invalid`: the step can't take the value: it breaks the step's schema, or the field takes a
  *   secret or is a checkbox.
@@ -274,12 +276,16 @@ export const variableOutcomes = ['used', 'not_needed', 'not_set', 'invalid', 're
 export type VariableOutcome = (typeof variableOutcomes)[number];
 
 /**
- * A call or a link came to a step that takes its value from a variable. Never the value. A run can
+ * A call came to a step that takes its value from a variable. Never the value. A run can
  * have more than one for a step, such as `used` and then `refused`: the last one stands.
  */
 export type VariableEvent = EventEnvelope & OfStep<{ type: 'variable'; outcome: VariableOutcome }>;
 
-/** A link named a journey the site does not have. */
+/**
+ * A link named a journey the site does not have.
+ *
+ * @deprecated Links to journeys are gone, so no page sends it any more. Stored, so the name stays.
+ */
 export interface UnknownJourneyEvent extends EventEnvelope {
   type: 'unknown_journey';
   /** The id the link named if it could be a journey's, or `invalid`. */
@@ -298,7 +304,11 @@ export const linkIgnoredReasons = [
 
 export type LinkIgnoredReason = (typeof linkIgnoredReasons)[number];
 
-/** A link was read and not acted on. */
+/**
+ * A link was read and not acted on.
+ *
+ * @deprecated Links to journeys are gone, so no page sends it any more. Stored, so the name stays.
+ */
 export interface LinkIgnoredEvent extends EventEnvelope {
   type: 'link_ignored';
   reason: LinkIgnoredReason;
@@ -341,7 +351,11 @@ interface CallFields {
   errorKind?: (typeof callErrorKinds)[number];
 }
 
-/** A link did what it could, up to the first confirmation. */
+/**
+ * A link did what it could, up to the first confirmation.
+ *
+ * @deprecated Links to journeys are gone, so no page sends it any more. Stored, so the name stays.
+ */
 export type LinkPerformedEvent = EventEnvelope &
   OfOptionalStep<CallFields & { type: 'link_performed' }>;
 

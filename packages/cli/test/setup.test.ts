@@ -27,8 +27,6 @@ describe('stephook init', () => {
     expect(result.out).toContain("import { stephook } from '@stephook/sdk/browser';");
     expect(result.out).toContain('stephook.init({ siteKey: config.siteKey });');
     expect(result.out).toContain('npx stephook guide');
-    expect(result.out).toContain('with brief() from @stephook/sdk/server');
-    expect(result.out).toContain('This step can wait');
   });
 
   it('prints the exact script tag without a package.json, pinned as the quickstart pins it', async () => {
@@ -46,18 +44,7 @@ describe('stephook init', () => {
     expect(quickstart).toContain(sdkRelease.integrity);
   });
 
-  it("prints the brief route for the framework's own routes", async () => {
-    const h = await harness(new FakeStepHook());
-    await writeFile(join(h.cwd, 'package.json'), JSON.stringify({ dependencies: { next: '16' } }));
-    const result = await h.run('init');
-    expect(result.out).toContain('Serve your briefs from app/steps/[slug]/route.ts:');
-    expect(result.out).toContain("import { brief } from '@stephook/sdk/server';");
-    expect(result.out).toContain(
-      "export const GET = (request: Request) => brief(request, { siteKey: 'YOUR_SITE_KEY' });",
-    );
-  });
-
-  it('recognises React Router 7 and prints its brief route', async () => {
+  it('recognises React Router 7', async () => {
     const h = await harness(new FakeStepHook());
     await writeFile(
       join(h.cwd, 'package.json'),
@@ -66,11 +53,6 @@ describe('stephook init', () => {
     const result = await h.run('init');
     expect(result.out).toContain('Start the SDK (React Router)');
     expect(result.out).toContain('In a useEffect in app/root.tsx:');
-    expect(result.out).toContain('Serve your briefs from app/routes/steps.$slug.ts:');
-    expect(result.out).toContain(
-      "export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: 'YOUR_SITE_KEY' });",
-    );
-    expect(result.out).toContain("list it there: route('steps/:slug', 'routes/steps.$slug.ts')");
   });
 
   it('keeps an existing config and an installed SDK', async () => {
@@ -172,8 +154,6 @@ describe('stephook doctor', () => {
         draft: true,
         killed: { site: false, journeys: [] },
         journeys: [],
-        catalogs: [],
-        briefs: [],
         settings: { journeys: {} },
       }),
     );

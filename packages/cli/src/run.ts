@@ -1,7 +1,6 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { ApiError, describe } from './api';
 import { logout, whoami } from './commands/account';
-import { brief } from './commands/brief';
 import { check } from './commands/check';
 import { dev } from './commands/dev';
 import { drafts } from './commands/drafts';
@@ -53,7 +52,6 @@ const RUN: Record<CommandName, Run> = {
     drafts(ctx, {
       action,
       target,
-      kind: values.kind as string | undefined,
       yes: values.yes as boolean | undefined,
     }),
   look: (ctx, _values, [address]) => look(ctx, { address }),
@@ -81,14 +79,6 @@ const RUN: Record<CommandName, Run> = {
     dev(ctx, {
       file: values.file as string | undefined,
       port: values.port as string | undefined,
-      host: values.host as string | undefined,
-    }),
-  brief: (ctx, values, [slug]) =>
-    brief(ctx, {
-      slug,
-      file: values.file as string | undefined,
-      host: values.host as string | undefined,
-      llms: values.llms === true,
     }),
   doctor: (ctx, values, _positionals, version) =>
     doctor(ctx, version, values.url as string | undefined),

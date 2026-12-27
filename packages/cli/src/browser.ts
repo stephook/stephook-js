@@ -101,7 +101,7 @@ function held(): Seen {
   const sdk = all[Symbol.for('stephook')] ?? all.stephook;
   const read = sdk?.[Symbol.for('stephook.dev')];
   if (typeof read !== 'function') {
-    return { sdk: typeof sdk?.journey === 'function', dev: false, bundle: false, journeys: [] };
+    return { sdk: typeof sdk?.init === 'function', dev: false, bundle: false, journeys: [] };
   }
   const view = read.call(sdk) as { bundle?: unknown; journeys: { journey: { id: string } }[] };
   return {
@@ -160,11 +160,8 @@ export async function goTo(page: Page, url: string): Promise<void> {
 }
 
 /** Where a path of the app is, on a site that routes by path or with `#`. */
-export const addressOf = (
-  origin: string,
-  path: string,
-  shape: 'fragment' | 'hash-route' | undefined,
-): string => `${origin}${shape === 'hash-route' ? `/#${path}` : path}`;
+export const addressOf = (origin: string, path: string, hashRouting: boolean): string =>
+  `${origin}${hashRouting ? `/#${path}` : path}`;
 
 export const urlNeeded = (how: string) =>
   new CliError(

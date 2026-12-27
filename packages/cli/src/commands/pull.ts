@@ -14,8 +14,6 @@ interface PulledBundle {
   version: number;
   configHash: string;
   journeys: unknown[];
-  catalogs: unknown[];
-  briefs: unknown[];
   killed?: { site: boolean; journeys: string[] };
   settings?: { journeys?: Record<string, Record<string, unknown>> };
 }
@@ -111,8 +109,7 @@ async function pullWith(
 
   const what = options.drafts ? 'the draft' : `version ${bundle.version}`;
   spin.succeed(
-    `Pulled ${what} of ${p.bold(clean(site.name ?? 'the site'))} (${clean(environment.name)}): ${count(bundle.journeys.length, 'journey')}, ` +
-      `${count(bundle.catalogs.length, 'catalog')}, ${count(bundle.briefs.length, 'brief')}.`,
+    `Pulled ${what} of ${p.bold(clean(site.name ?? 'the site'))} (${clean(environment.name)}): ${count(bundle.journeys.length, 'journey')}.`,
   );
   const near = relative(ctx.cwd, file);
   const shown = !near || near.startsWith('..') ? file : near;
@@ -131,8 +128,6 @@ async function pullWith(
     file,
     ...(options.drafts ? {} : { version: bundle.version }),
     journeys: bundle.journeys.length,
-    catalogs: bundle.catalogs.length,
-    briefs: bundle.briefs.length,
     next: 'Run `stephook check`, then `stephook try <journey>`.',
   });
 }

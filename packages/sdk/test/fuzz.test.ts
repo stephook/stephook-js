@@ -1,87 +1,14 @@
 // @vitest-environment jsdom
-/** What a page reads that somebody else wrote: the address it is opened with, and a signed file. */
-import type { ArgsSchema } from '@stephook/protocol';
+/** What a page reads that somebody else wrote: a signed file. */
 import * as fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fromBase64Url, toBase64Url } from '../src/bundle/base64url';
 import type { BundlePublicKey } from '../src/bundle/keys';
 import { createBundleKeys, signBundle, type BundleSigningKey } from '../src/bundle/sign';
 import { verifyBundle } from '../src/bundle/verify';
-import { readLink } from '../src/link/read';
-import { sortArgs } from '../src/perform/args';
 
-const name = fc.oneof(
-  fc.string({ minLength: 1 }),
-  fc.constantFrom('journey', 'via', 'date', 'pin', '__proto__', 'constructor', 'toString'),
-);
-/** In a query a space, `&`, `=`, `#`, `?` and `%` are written as codes. */
-const written = (text: string) => encodeURIComponent(text);
-/** Lone halves of a character can't be written in an address. */
+/** Lone halves of a character can't be written in UTF-8. */
 const text = fc.string({ unit: 'grapheme' });
-
-describe('any address', () => {
-  it('is read without an exception', async () => {
-    await fc.assert(
-      fc.property(fc.string({ unit: 'binary' }), fc.boolean(), (random, ours) => {
-        history.replaceState(null, '', '/book');
-        location.hash = ours ? `sh.journey=x&sh.${random}` : random;
-        const link = readLink();
-        if (ours) expect(location.hash).not.toMatch(/^#sh\.journey/);
-        else if (!location.hash.includes('sh.')) expect(link).toBeUndefined();
-      }),
-      { numRuns: 300 },
-    );
-  });
-
-  it('gives back every value that was written in it, and leaves none in the address', async () => {
-    await fc.assert(
-      fc.property(fc.dictionary(fc.stringMatching(/^[a-z]{3,9}$/), text), (values) => {
-        const args = { ...values };
-        // The names a link uses for itself, which no argument can have.
-        delete args.journey;
-        delete args.via;
-        const pairs = Object.entries(args).map(([key, value]) => `sh.${key}=${written(value)}`);
-        history.replaceState(null, '', `/book#${['sh.journey=quote', ...pairs].join('&')}`);
-        expect(readLink()).toEqual({ journey: 'quote', via: undefined, args });
-        expect(location.href).not.toContain('sh.');
-      }),
-      { numRuns: 300 },
-    );
-  });
-});
-
-describe("any link's arguments", () => {
-  const schema: ArgsSchema = {
-    type: 'object',
-    properties: {
-      date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-      guests: { type: 'integer', minimum: 1, maximum: 8 },
-      pin: { type: 'string', format: 'password' },
-      phone: { type: 'string' },
-    },
-    required: ['date'],
-    additionalProperties: false,
-  };
-
-  it('never fill in a secret, what the site fills in, or a name the journey does not have', async () => {
-    const input = fc.dictionary(fc.oneof(name, fc.constantFrom('guests', 'phone')), fc.string());
-    await fc.assert(
-      fc.property(input, (given) => {
-        const { args, left } = sortArgs(
-          given,
-          schema,
-          () => false,
-          (step) => step === 'phone',
-        );
-        for (const key of Object.keys(args)) expect(['date', 'guests']).toContain(key);
-        const { invalid, sensitive, unknown } = left;
-        const sorted = Object.keys(args).length + invalid.length + sensitive.length + unknown;
-        expect(sorted).toBe(Object.keys(given).length);
-      }),
-      { numRuns: 500 },
-    );
-  });
-});
 
 describe('any signed file', () => {
   let publicKeys: BundlePublicKey[];

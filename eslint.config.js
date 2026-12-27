@@ -81,22 +81,4 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    // A page bundle must never hold server code: only the server entry imports its modules.
-    files: ['packages/sdk/src/**/*.ts'],
-    ignores: ['packages/sdk/src/server.ts', 'packages/sdk/src/server/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '(^|/)server(/|$)|^@stephook/sdk/server',
-              message: 'Browser code imports nothing from the server entry.',
-            },
-          ],
-        },
-      ],
-    },
-  },
 );

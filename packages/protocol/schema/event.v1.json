@@ -1224,7 +1224,7 @@
         "unknown"
       ],
       "additionalProperties": false,
-      "description": "A link was opened. The names of the arguments it left for the user. Never a value, never the link."
+      "description": "No longer sent. A link was opened. The names of the arguments it left for the user. Never a value, never the link."
     },
     {
       "type": "object",
@@ -1382,7 +1382,7 @@
         "outcome"
       ],
       "additionalProperties": false,
-      "description": "A call or a link came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands."
+      "description": "A call came to a step that takes its value from a variable of the page. Never the value. The last one of a run stands."
     },
     {
       "type": "object",
@@ -1525,7 +1525,7 @@
         "name"
       ],
       "additionalProperties": false,
-      "description": "A link named a journey the site does not have."
+      "description": "No longer sent. A link named a journey the site does not have."
     },
     {
       "type": "object",
@@ -1671,7 +1671,7 @@
         "reason"
       ],
       "additionalProperties": false,
-      "description": "A link was read and not acted on."
+      "description": "No longer sent. A link was read and not acted on."
     },
     {
       "type": "object",
@@ -1863,7 +1863,7 @@
         "ms"
       ],
       "additionalProperties": false,
-      "description": "A link did what it could, up to the first confirmation."
+      "description": "No longer sent. A link did what it could, up to the first confirmation."
     },
     {
       "type": "object",

@@ -6,19 +6,9 @@ import type { Adapter } from './journey';
  * They are data only, and travel in the site bundle with the journeys they change.
  */
 export interface Settings {
-  /**
-   * How the site's links to journeys are written. `fragment` (the default) is
-   * `/book#sh.journey=…`. `hash-route`, for a site that routes with `#`, is
-   * `/#/book?sh.journey=…`. A page reads both: this only decides which one guidance for agents shows.
-   */
-  links?: LinkShape;
   /** By journey id. A journey that isn't listed runs as it is written. */
   journeys: Record<string, JourneySettings>;
 }
-
-export const linkShapes = ['fragment', 'hash-route'] as const;
-
-export type LinkShape = (typeof linkShapes)[number];
 
 export interface JourneySettings {
   /** `false` switches the journey off. */
@@ -47,7 +37,7 @@ export interface JourneySettings {
 /**
  * An experiment on the description of a journey's tool. Each visit is given one of the variants at
  * random, evenly, and keeps it. It comes before a targeting rule's variant, and changes nothing
- * about who is offered the journey. Links and briefs always use the published description.
+ * about who is offered the journey.
  */
 export interface Experiment {
   /** Two to four ids from the journey's `variants`. The first is the one the others are held against. */

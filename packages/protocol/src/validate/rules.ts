@@ -1,6 +1,4 @@
 /** What JSON Schema cannot say about a journey. */
-import { intentWrites, type Intent } from '../intent';
-import { reservedLinkNames, type BranchStep, type JsonSchema, type StepData } from '../journey';
 import { reservedStateNames } from '../machine';
 import { pathText, type DocumentPath } from '../path';
 import { stepId, type LocatedStep } from '../walk';
@@ -97,7 +95,7 @@ export function checkRules(steps: CheckedStep[]): ValidationError[] {
       fail(
         [...at, 'override'],
         'invalid_variable',
-        '`override` lets a link or an agent replace the value of a variable. Name the `variable`, or remove `override`.',
+        '`override` lets an agent replace the value of a variable. Name the `variable`, or remove `override`.',
       );
     }
     if (step.variable !== undefined) {
@@ -135,86 +133,13 @@ export function checkRules(steps: CheckedStep[]): ValidationError[] {
   return errors;
 }
 
-/** Whether every way through these steps comes to a `confirm`. */
-function alwaysConfirms(steps: readonly StepData[]): boolean {
-  return steps.some(
-    (step) =>
-      step.confirm !== undefined ||
-      (step.branch !== undefined &&
-        (step as BranchStep<JsonSchema>).branch.every((each) => alwaysConfirms(each.steps))),
-  );
-}
-
-/** What a journey offered by link has to have. `steps` are the journey's own, already checked. */
-export function checkLinkRules(
-  journey: { intent?: unknown; start?: unknown; steps: readonly StepData[] },
-  steps: CheckedStep[],
-): ValidationError[] {
-  const errors: ValidationError[] = [];
-  const fail = reportTo(errors);
-  if (journey.start === undefined) {
-    fail(
-      ['start'],
-      'needs_start',
-      'The journey is offered by link (`url` in `expose`), so it needs `start`: the path of the page it starts on, such as `/book`.',
-    );
-  }
-  for (const { step, at } of steps) {
-    const id = stepId(step);
-    const isArgument = step.fill !== undefined || step.choose !== undefined;
-    if (isArgument && (reservedLinkNames as readonly string[]).includes(id)) {
-      fail(
-        at,
-        'reserved_id',
-        `A link uses "sh.${id}" for itself, so a journey offered by link can't have an argument named "${id}". Give the step another \`id\`.`,
-      );
-    }
-  }
-  let writes = false;
-  try {
-    writes = intentWrites(journey.intent as Intent);
-  } catch {
-    // Not an intent: reported already.
-  }
-  if (writes && !alwaysConfirms(journey.steps)) {
-    fail(
-      ['steps'],
-      'needs_confirm',
-      "The journey changes something and is offered by link, but there is a way through it with no `confirm`. A link never submits: add a `confirm` on the site's own button to every path, so the user reviews the page and presses it.",
-    );
-  }
-  return errors;
-}
-
-/** Intents that move money or change who can get into an account: a prefilled link is risky. */
+/** Intents that move money or change who can get into an account. */
 const SENSITIVE = /^(pay\.|(create|change|cancel)\.account\b)/;
 
 /**
- * What is valid but worth fixing in a journey offered by link. A link fills a form for the user to
- * submit, so a link someone else wrote can prefill a payee, an amount or an address, and count on
- * the user pressing the familiar button. A journey that moves money or changes an account should
- * ask for more than a glance.
- */
-export function adviseLink(journey: { intent?: unknown }, steps: CheckedStep[]): ValidationError[] {
-  if (typeof journey.intent !== 'string' || !SENSITIVE.test(journey.intent)) return [];
-  const fills = steps.some(({ step }) => step.fill !== undefined || step.choose !== undefined);
-  const strong = steps.some(
-    ({ step }) => step.confirm !== undefined && step.level !== undefined && step.level !== 'ask',
-  );
-  if (!fills || strong) return [];
-  return [
-    problem(
-      ['steps'],
-      'sensitive_link',
-      `A link fills this journey's form for the user to submit, and a link can come from anyone. For ${journey.intent}, give the confirmation \`level: 'passkey'\` or \`'out-of-band'\`, or offer it without a link.`,
-    ),
-  ];
-}
-
-/**
- * What is valid but worth fixing where a link or an agent may replace what the page knows. The page
- * puts the user's own details around the replaced value, which makes a form from somebody else's
- * link look right. That matters where money moves or an account changes.
+ * What is valid but worth fixing where an agent may replace what the page knows. The page puts the
+ * user's own details around the replaced value, which makes a wrong one look right. That matters
+ * where money moves or an account changes.
  */
 export function adviseOverride(
   journey: { intent?: unknown },
@@ -228,7 +153,7 @@ export function adviseOverride(
       problem(
         [...at, 'override'],
         'sensitive_override',
-        `A link can replace the site's own value of "${stepId(step)}", and a link can come from anyone. For ${intent}, remove \`override\` unless users really need another value here.`,
+        `An agent can replace the site's own value of "${stepId(step)}", and it looks right beside the user's own details. For ${intent}, remove \`override\` unless users really need another value here.`,
       ),
     );
 }

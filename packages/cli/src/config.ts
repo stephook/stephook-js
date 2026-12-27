@@ -3,7 +3,6 @@ import { registerHooks } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { findConfig } from '@stephook/protocol/local';
-import { isBriefPrefix } from './briefs';
 import { CliError } from './context';
 
 export { findConfig };
@@ -14,8 +13,6 @@ export interface Config {
   siteKey?: string;
   /** How serious each of `stephook check`'s checks is, by its id: `off`, `warn` or `error`. */
   checks?: Record<string, 'off' | 'warn' | 'error'>;
-  /** Where the site serves its briefs, as set in the dashboard: `/steps` unless it says otherwise. */
-  briefPrefix?: string;
 }
 
 export interface Project {
@@ -82,14 +79,6 @@ export async function loadProject(cwd: string): Promise<Project> {
         `checks in ${basename(configPath)} must map check ids to 'off', 'warn' or 'error'.`,
       );
     }
-  }
-  if (
-    config.briefPrefix !== undefined &&
-    (typeof config.briefPrefix !== 'string' || !isBriefPrefix(config.briefPrefix))
-  ) {
-    throw new CliError(
-      `briefPrefix in ${basename(configPath)} must be a path such as '/steps', with no trailing /.`,
-    );
   }
   return { root: dirname(configPath), configPath, config: config as Config };
 }

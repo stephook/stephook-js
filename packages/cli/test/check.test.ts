@@ -7,7 +7,6 @@ const JOURNEY = {
   id: 'book-visit',
   intent: 'create.appointment',
   tool: { name: 'book_visit', description: 'Book a visit to the shop.' },
-  expose: ['url'],
   start: '/',
   goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
   steps: [
@@ -26,8 +25,6 @@ function bundle(overrides: Record<string, unknown> = {}) {
     killed: { site: false, journeys: [] },
     draft: false,
     journeys: [JOURNEY],
-    catalogs: [],
-    briefs: [],
     settings: { journeys: {} },
     ...overrides,
   };
@@ -56,9 +53,7 @@ describe('stephook check', () => {
   it('passes when every marker a live journey uses is in the source', async () => {
     const h = await project();
     const result = await h.run('check');
-    // The click before the confirm is worth a look on a journey offered by link, not an error.
-    expect(result.out).toContain('clicks "review" before its first confirm');
-    expect(result.out).toContain('0 errors, 1 warning in .stephook/bundle.json.');
+    expect(result.out).toContain('No problems in .stephook/bundle.json.');
     expect(result.code).toBe(0);
   });
 
@@ -178,28 +173,22 @@ describe('stephook check', () => {
     });
   });
 
-  it('fails a journey offered by link that fills a secret field', async () => {
+  it('fails a journey that fills a secret field', async () => {
     const page = PAGE.replace('type="date"', 'type="password"');
     const h = await project(page);
     const result = await h.run('check');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('  link-secret-field');
-  });
-
-  it('warns when links are fragments on a site that routes with #', async () => {
-    const h = await project(
-      `${PAGE}<script>createRouter({ history: createWebHashHistory() })</script>`,
-    );
-    expect((await h.run('check')).out).toContain('  link-hash-routing');
+    expect(result.out).toContain('  secret-field');
   });
 
   it('takes levels from the config', async () => {
     const config =
-      "export default { checks: { 'link-click-before-confirm': 'off', 'marker-missing': 'warn' } };\n";
-    const h = await project(PAGE.replace(' data-stephook="day"', ''), bundle(), config);
+      "export default { checks: { 'marker-unused': 'off', 'marker-missing': 'warn' } };\n";
+    const page = `${PAGE.replace(' data-stephook="day"', '')}<b data-stephook="spare"></b>`;
+    const h = await project(page, bundle(), config);
     const result = await h.run('check');
     expect(result.code).toBe(0);
-    expect(result.out).not.toContain('link-click-before-confirm');
+    expect(result.out).not.toContain('marker-unused');
     expect(result.out).toContain('▲ The journey "book-visit"');
   });
 

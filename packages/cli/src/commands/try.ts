@@ -62,8 +62,6 @@ export interface TryResult {
   /** The marker the step needed, and what was wrong with it. */
   marker?: JourneyRun['marker'];
   results?: Record<string, unknown>;
-  /** A link that starts the journey with these values, for a journey offered by link. */
-  link?: string;
   /** What is wrong with the journey although the run got as far as it should. */
   warning?: string;
   /** What was marked on the page where the run stopped, when it did not get there. */
@@ -169,27 +167,6 @@ export function valuesFor(journey: JourneyData, given: string[] = []): Record<st
     );
   }
   return values;
-}
-
-/** The link that starts the journey with these values, when it is offered by link. */
-function linkFor(
-  journey: JourneyData,
-  values: Record<string, unknown>,
-  origin: string,
-  shape: 'fragment' | 'hash-route' = 'fragment',
-): string | undefined {
-  // A `*` in the start page stands for a part only the site knows.
-  if (journey.expose && !journey.expose.includes('url')) return undefined;
-  if (journey.start?.includes('*')) return undefined;
-  const { properties } = collectArgs(journey);
-  const names = [
-    `sh.journey=${encodeURIComponent(journey.id)}`,
-    ...Object.entries(values)
-      .filter(([name]) => properties[name] && !isSecret(properties[name]))
-      .map(([name, value]) => `sh.${name}=${encodeURIComponent(String(value))}`),
-  ].join('&');
-  const start = journey.start ?? '/';
-  return shape === 'hash-route' ? `${origin}/#${start}?${names}` : `${origin}${start}#${names}`;
 }
 
 /** Waits until the page's SDK has the journey, and says what is wrong when it never does. */
@@ -409,11 +386,10 @@ function printRun(ctx: Context, journey: JourneyData, result: TryResult): void {
     for (const row of markerRows(ctx, result.page)) ctx.out(row);
   }
   for (const error of result.pageErrors ?? []) ctx.out(`  ${p.dim(`The page said: ${error}`)}`);
-  if (result.link) ctx.out(`${p.blue(MARK.info)} See it yourself: ${p.cyan(result.link)}`);
 }
 
 /** The address of the page a journey starts on. */
-function startOf(journey: JourneyData, address: URL, bundle: SiteBundle): string {
+function startOf(journey: JourneyData, address: URL, hashRouting: boolean): string {
   if (address.pathname !== '/' || address.search !== '' || address.hash !== '') return address.href;
   const start = journey.start ?? '/';
   if (start.includes('*')) {
@@ -423,7 +399,7 @@ function startOf(journey: JourneyData, address: URL, bundle: SiteBundle): string
       'url_needed',
     );
   }
-  return addressOf(address.origin, start, bundle.settings.links);
+  return addressOf(address.origin, start, hashRouting);
 }
 
 /** One journey to run: what to run it with, and where. */
@@ -456,17 +432,23 @@ async function attempt(
       run = await runJourney(page, journey, values, { confirm, timeout: RUN_TIMEOUT });
     } catch (error) {
       const onPage = await onPageNow(page);
+      const isLost = (error as Error).message.startsWith('The page loaded again');
       return {
         ok: false,
         journey: journey.id,
         path: 'timed_out',
         done: [],
         values: {},
-        error: { code: 'timed_out', message: clean((error as Error).message) },
+        error: {
+          code: isLost ? 'page_reloaded' : 'timed_out',
+          message: clean((error as Error).message),
+        },
         ...(onPage ? { page: onPage } : {}),
-        next: early
-          ? doneTooEarly(journey)
-          : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
+        next: isLost
+          ? 'Run it again. If it happens every time, one of the steps makes the browser load the page again, such as a form that the browser sends itself.'
+          : early
+            ? doneTooEarly(journey)
+            : `Check that the page gets from that step to the next, and that ${goalOf(journey)} shows when the task is done.`,
       };
     }
     const ok = wentWell(run, confirm);
@@ -540,7 +522,7 @@ async function tryAll(
             const [index, journey] = next;
             try {
               const values = valuesFor(journey);
-              const url = startOf(journey, address, bundle);
+              const url = startOf(journey, address, scan.hashRouting);
               checkMarkers(project, scan, bundle, journey);
               results[index] = await attempt(
                 browser,
@@ -648,8 +630,8 @@ export async function tryJourney(ctx: Context, options: TryOptions): Promise<num
     }
     return tryAll(ctx, project, found.file, bundle, address, confirm, opened);
   }
-  const url = startOf(journey!, address, bundle);
   const scan = await scanMarkers(project.root);
+  const url = startOf(journey!, address, scan.hashRouting);
   await checkSdk(project, scan);
   checkMarkers(project, scan, bundle, journey!);
 
@@ -668,13 +650,11 @@ export async function tryJourney(ctx: Context, options: TryOptions): Promise<num
       await browser.close();
     }
   });
-  const link = linkFor(journey!, values, address.origin, bundle.settings.links);
-  if (link) result.link = link;
   ctx.report?.(result);
   printRun(ctx, journey!, result);
-  if (result.link && ctx.interactive) {
+  if (result.ok && ctx.interactive) {
     ctx.out(
-      `  ${paint(ctx).dim(`Keep \`stephook dev\` running for it. ${count(ids.length, 'journey is', 'journeys are')} saved.`)}`,
+      `${paint(ctx).blue(MARK.info)} See it yourself: run \`stephook dev\`, open ${paint(ctx).cyan(url)} and press Run in the overlay of @stephook/sdk/dev.`,
     );
   }
   return result.ok ? 0 : 1;

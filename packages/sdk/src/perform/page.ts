@@ -131,30 +131,13 @@ const isText = (element: Element): element is HTMLInputElement | HTMLTextAreaEle
       element.type,
     ));
 
-/**
- * Whether pressing the element only goes to another page of this site: a link with an `href` on
- * the same origin, not inside a form. A link presses only these by itself. Any other button may
- * change something, so the user presses it.
- */
-export function isNavigation(element: Element): boolean {
-  const anchor = element.closest('a[href]');
-  if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute('download')) return false;
-  if (element !== anchor && element.closest('button, input, form') !== null) return false;
-  try {
-    const url = new URL(anchor.href, location.href);
-    return url.origin === location.origin && /^https?:$/.test(url.protocol);
-  } catch {
-    return false;
-  }
-}
-
 /** A field's name or id that says it takes a payment detail, though its `autocomplete` doesn't. */
 const PAYMENT_NAME = /card.?(number|num|no)|cvv|cvc|csc|iban|sort.?code|account.?number/i;
 
 /**
  * Whether the field is for a password, a payment detail or a one-time code, by what the page says
  * of it: its type, its `autocomplete`, or a name or id such as `card_number`, `cvv` or `iban`. A
- * link never fills one.
+ * variable of the page never fills one.
  */
 export function isSecret(element: Element): boolean {
   const field = element.matches('input') ? element : (element.querySelector('input') ?? element);
@@ -281,29 +264,24 @@ export function choices(element: HTMLElement, group: HTMLElement[] = [element]):
 
 /**
  * Picks from a select, a radio group or a list of options, by value or by the words it shows.
- * `group` is every element that shares the mark. With `byId`, the option is the one whose
- * `data-stephook-id` is the value, and nothing an option shows is matched.
+ * An option's `data-stephook-id` counts as a value of it. `group` is every element that shares the
+ * mark.
  */
-export function choose(
-  element: HTMLElement,
-  value: unknown,
-  group?: HTMLElement[],
-  byId = false,
-): void {
+export function choose(element: HTMLElement, value: unknown, group?: HTMLElement[]): void {
   const all = choices(element, group);
   if (all.length === 0 && !(element instanceof HTMLSelectElement)) {
     throw new NotAControl('has no options to choose from');
   }
   const wanted = squash(String(value));
   const offered = all.filter(({ disabled }) => !disabled);
-  const choice = byId
-    ? offered.find((each) => each.id === String(value))
-    : (offered.find((each) => each.value === wanted) ??
-      offered.find((each) => same(each.label, wanted)));
+  const choice =
+    offered.find((each) => each.value === wanted) ??
+    offered.find((each) => each.id === wanted) ??
+    offered.find((each) => same(each.label, wanted));
   if (choice === undefined) {
-    const list = byId
-      ? offered.flatMap(({ id }) => (id === null ? [] : [id]))
-      : offered.filter((each) => each.value !== '').map((each) => each.value ?? each.label);
+    const list = offered
+      .filter((each) => each.value !== '')
+      .map((each) => each.value ?? each.id ?? each.label);
     throw new Refused(
       `The page doesn't offer "${wanted}".${list.length > 0 ? ` It offers: ${list.slice(0, 50).join(', ')}.` : ''}`,
     );
@@ -321,16 +299,8 @@ const chosenIn = (element: HTMLElement, group: HTMLElement[] = []) =>
   element;
 
 /** Whether the control already has this value. */
-export function holds(
-  element: HTMLElement,
-  value: unknown,
-  group?: HTMLElement[],
-  byId = false,
-): boolean {
+export function holds(element: HTMLElement, value: unknown, group?: HTMLElement[]): boolean {
   const wanted = squash(String(value));
-  if (byId) {
-    return choices(element, group).some((each) => each.isChosen && each.id === String(value));
-  }
   if (element instanceof HTMLInputElement && element.type === 'checkbox') {
     return element.checked === (wanted === 'true');
   }
@@ -338,7 +308,8 @@ export function holds(
   if (group === undefined && element.isContentEditable)
     return squash(element.textContent) === wanted;
   return choices(element, group).some(
-    (each) => each.isChosen && (each.value === wanted || same(each.label, wanted)),
+    (each) =>
+      each.isChosen && (each.value === wanted || each.id === wanted || same(each.label, wanted)),
   );
 }
 

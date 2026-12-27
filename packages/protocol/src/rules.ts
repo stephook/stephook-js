@@ -1,5 +1,5 @@
 /**
- * The rules about a journey that a page, a server and the CLI all go by. Each is written here once,
+ * The rules about a journey that a page and the CLI both go by. Each is written here once,
  * so that they never disagree.
  */
 import type { SiteBundle } from './bundle';
@@ -36,7 +36,7 @@ export function exposeOf(
   return changed?.expose ?? journey.expose ?? [];
 }
 
-/** Whether an argument's schema says it is a secret. A link and a brief never carry one. */
+/** Whether an argument's schema says it is a secret, such as a password. */
 export const isSecret = (schema: JsonSchema): boolean =>
   schema.format === 'password' || schema.writeOnly === true;
 

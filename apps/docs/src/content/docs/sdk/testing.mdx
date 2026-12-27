@@ -83,15 +83,6 @@ Journey "get-quote" was expected to complete, but ended failed at step "zip-code
 data-stephook="zip-code": no element on the page has it.
 ```
 
-## `openJourneyLink`
-
-`openJourneyLink(page, url, options)` opens a journey link and checks that the page was filled and
-that the run stopped at the first `confirm`. It never presses the confirm: a link never submits.
-Pass `fields` to check what the link put in each field, by marker.
-
-The check looks only at the linked journey. A run of another journey that ends while the link
-opens, such as one the person finished on the page before, does not fail it.
-
 ## `provideJourneys`
 
 A site's own code holds no journeys: they are written in the dashboard and served in the site
@@ -100,5 +91,5 @@ bundle. A test that has no bundle to load hands the page its fixture journeys in
 is set, on every page load of that page and on the page that is already open. It takes the same
 `journeys` values as `runJourney`.
 
-The helper only listens to the page's events and calls `perform` as a test. It never changes what
+The helper only listens to the page's events and runs the journey as a test. It never changes what
 the visitor sees.

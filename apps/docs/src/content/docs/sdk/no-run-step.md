@@ -58,10 +58,8 @@ page.
 
 ## Run a journey from a test
 
-`perform(args)` is a function the SDK calls when a link opens a journey, or when an agent or your
-[own chatbot](/sdk/chatbot/) calls its tool. A test can call it, through the helper in
-`@stephook/sdk/testing`. It is not code you put in a journey, and it goes through the same observer and
-the same confirmation as any other run.
+[`runJourney`](/sdk/testing/#runjourney) from `@stephook/sdk/testing` runs a journey in a test. It goes
+through the same observer and the same confirmation as any other run.
 
 ## Make a custom widget work
 

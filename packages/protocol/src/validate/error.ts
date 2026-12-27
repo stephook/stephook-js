@@ -1,5 +1,4 @@
 import type { z } from 'zod';
-import type { BriefRule } from '../brief';
 import { pathText, type DocumentPath } from '../path';
 
 /** What is wrong, by a name that never changes: a tool can act on it, and the message can improve. */
@@ -20,16 +19,12 @@ export const validationCodes = [
   'needs_id',
   /** Two things that must differ have the same id, or a list names one twice. */
   'duplicate',
-  /** The id has a meaning of its own, in a run or in a link. */
+  /** The id has a meaning of its own in a run. */
   'reserved_id',
-  /** A name leads to nothing: no such step, variant or catalog. */
+  /** A name leads to nothing: no such step or variant. */
   'unknown_reference',
   /** The journey is offered to agents with no tool name or description. */
   'needs_tool',
-  /** The journey is offered by link with no page to start on. */
-  'needs_start',
-  /** The journey changes something, and there is a way through it with no `confirm`. */
-  'needs_confirm',
   /** No step acts on the page. */
   'needs_action',
   /** The confirmation's level doesn't allow this. */
@@ -38,13 +33,11 @@ export const validationCodes = [
   'invalid_variable',
   /** Advice: nothing tells the run when an out-of-band approval arrived. */
   'no_approved_marker',
-  /** Advice: a link fills in something that moves money or changes an account. */
-  'sensitive_link',
-  /** Advice: a link or an agent may replace a value of the page in such a journey. */
+  /** Advice: an agent may replace a value of the page in such a journey. */
   'sensitive_override',
 ] as const;
 
-export type ValidationCode = (typeof validationCodes)[number] | BriefRule;
+export type ValidationCode = (typeof validationCodes)[number];
 
 export interface ValidationError {
   /** For example `$.steps[3].branch[1].steps[0]`. For people: a tool reads `at`. */

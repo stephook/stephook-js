@@ -31,10 +31,7 @@ export async function check(ctx: Context, options: CheckOptions): Promise<number
   }
 
   const scan = await scanMarkers(project.root);
-  const findings = applyLevels(
-    runChecks(raw, scan, { briefPrefix: project.config.briefPrefix }),
-    project.config.checks,
-  );
+  const findings = applyLevels(runChecks(raw, scan), project.config.checks);
   const passed = !findings.some((finding) => finding.level === 'error');
   if (format === 'json') {
     ctx.report?.({ passed, findings, summary: counts(findings) });

@@ -16,16 +16,16 @@ journey against. A journey with a field that is not listed here is refused.
 
 ## A journey
 
-| Field    |          | Holds                                | What it says                                                                                                                                                                                         |
-| -------- | -------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`     | Required | A name                               | Never changes once published.                                                                                                                                                                        |
-| `intent` | Required | An intent                            |                                                                                                                                                                                                      |
-| `title`  | Optional | Text                                 | A short name for people. Never the tool name.                                                                                                                                                        |
-| `tool`   | Optional | An object with `name`, `description` | How agents find and call the journey as a tool. Needed when expose lists an adapter.                                                                                                                 |
-| `expose` | Optional | A list of: `webmcp`, `url`           | The adapters that offer the journey as a tool. Defaults to none: the journey is observed only.                                                                                                       |
-| `start`  | Optional | A name                               | The path of the page the journey starts on, such as /book. A * stands for one segment. Needed when expose lists url. With it, agents are offered the tool only on this page and while a run goes on. |
-| `goal`   | Required | An object with `start`, `done`       |                                                                                                                                                                                                      |
-| `steps`  | Required | A list of: A step                    |                                                                                                                                                                                                      |
+| Field    |          | Holds                                | What it says                                                                                                                                                           |
+| -------- | -------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`     | Required | A name                               | Never changes once published.                                                                                                                                          |
+| `intent` | Required | An intent                            |                                                                                                                                                                        |
+| `title`  | Optional | Text                                 | A short name for people. Never the tool name.                                                                                                                          |
+| `tool`   | Optional | An object with `name`, `description` | How agents find and call the journey as a tool. Needed when expose lists an adapter.                                                                                   |
+| `expose` | Optional | A list of: `webmcp`                  | The adapters that offer the journey as a tool. Defaults to none: the journey is observed only.                                                                         |
+| `start`  | Optional | A name                               | The path of the page the journey starts on, such as /book. A * stands for one segment. With it, agents are offered the tool only on this page and while a run goes on. |
+| `goal`   | Required | An object with `start`, `done`       |                                                                                                                                                                        |
+| `steps`  | Required | A list of: A step                    |                                                                                                                                                                        |
 
 ## The goal
 
@@ -60,32 +60,31 @@ A step has exactly one of these kinds, and the fields beside it.
 
 Type into the marked field.
 
-| Field      |          | Holds                                    | What it says                                                                                                                                        |
-| ---------- | -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fill`     | Required | A name, or An object with `key`, `value` | Type into the marked field.                                                                                                                         |
-| `schema`   | Required | A JSON Schema                            |                                                                                                                                                     |
-| `optional` | Optional | `true` or `false`                        |                                                                                                                                                     |
-| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out. |
-| `override` | Optional | `true` or `false`                        | With variable: a link or an agent may give another value, and theirs is then used.                                                                  |
-| `id`       | Optional | A name                                   | Names the step.                                                                                                                                     |
-| `timeout`  | Optional | A whole number                           |                                                                                                                                                     |
-| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind.                              |
+| Field      |          | Holds                                    | What it says                                                                                                           |
+| ---------- | -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `fill`     | Required | A name, or An object with `key`, `value` | Type into the marked field.                                                                                            |
+| `schema`   | Required | A JSON Schema                            |                                                                                                                        |
+| `optional` | Optional | `true` or `false`                        |                                                                                                                        |
+| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument.       |
+| `override` | Optional | `true` or `false`                        | With variable: an agent may give another value, and it is then used.                                                   |
+| `id`       | Optional | A name                                   | Names the step.                                                                                                        |
+| `timeout`  | Optional | A whole number                           |                                                                                                                        |
+| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind. |
 
 ### `choose`
 
 Pick from the marked list.
 
-| Field      |          | Holds                                    | What it says                                                                                                                                        |
-| ---------- | -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `choose`   | Required | A name, or An object with `key`, `value` | Pick from the marked list.                                                                                                                          |
-| `from`     | Optional | A name                                   | The id of a catalog. The argument is the public id of one of its items, and the option picked is the one whose data-stephook-id is that id.         |
-| `schema`   | Required | A JSON Schema                            |                                                                                                                                                     |
-| `optional` | Optional | `true` or `false`                        |                                                                                                                                                     |
-| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument: a link's value for it is left out. |
-| `override` | Optional | `true` or `false`                        | With variable: a link or an agent may give another value, and theirs is then used.                                                                  |
-| `id`       | Optional | A name                                   | Names the step.                                                                                                                                     |
-| `timeout`  | Optional | A whole number                           |                                                                                                                                                     |
-| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind.                              |
+| Field      |          | Holds                                    | What it says                                                                                                           |
+| ---------- | -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `choose`   | Required | A name, or An object with `key`, `value` | Pick from the marked list.                                                                                             |
+| `schema`   | Required | A JSON Schema                            |                                                                                                                        |
+| `optional` | Optional | `true` or `false`                        |                                                                                                                        |
+| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument.       |
+| `override` | Optional | `true` or `false`                        | With variable: an agent may give another value, and it is then used.                                                   |
+| `id`       | Optional | A name                                   | Names the step.                                                                                                        |
+| `timeout`  | Optional | A whole number                           |                                                                                                                        |
+| `maxGap`   | Optional | A whole number                           | Milliseconds with nothing happening on the page, at this step, before the run is abandoned as stale. Defaults by kind. |
 
 ### `click`
 

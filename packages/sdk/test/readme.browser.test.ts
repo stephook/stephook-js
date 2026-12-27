@@ -25,7 +25,7 @@ const journey = {
   id: 'book-visit',
   intent: 'create.appointment',
   tool: { name: 'book_visit', description: 'Book a visit to the garage.' },
-  expose: ['url'],
+  expose: ['webmcp'],
   start: '/book',
   goal: { start: { marker: 'visit-form' }, done: { marker: 'booked' } },
   steps: [
@@ -39,7 +39,7 @@ let browser: Browser;
 beforeAll(async () => void (browser = await browserType.launch()));
 afterAll(() => browser?.close());
 
-it("opens the README's link on the README's form, and stops at the site's own button", async () => {
+it("calls the README's tool on the README's form, and stops at the site's own button", async () => {
   // The tag pins the published file. The build under test stands in for it, with its own hash;
   // scripts/check-sri.mjs checks the pinned hash against npm.
   const tag = block('html', '<script')
@@ -76,15 +76,13 @@ it("opens the README's link on the README's form, and stops at the site's own bu
     tab.evaluate(() => (window as never as { events: Record<string, unknown>[] }).events);
   const submits = () => tab.evaluate(() => (window as never as { submits: number }).submits);
 
-  await tab.goto(block('text', '#sh.journey='));
-  await expect
-    .poll(async () => (await events()).map(({ type }) => type))
-    .toContain('link_performed');
+  await tab.goto('https://garage.example/book');
+  const answer = await tab.evaluate(
+    `(async () => { ${block('ts', 'stephook.tools()')}\n return answer; })()`,
+  );
+  expect(answer).toMatchObject({ status: 'waiting_for_confirmation' });
   expect(await tab.getByLabel('Day').inputValue()).toBe('2027-03-01');
   expect(await tab.getByLabel('Service').inputValue()).toBe('tyres');
-  expect((await events()).find(({ type }) => type === 'link_performed')).toMatchObject({
-    status: 'waiting_for_confirmation',
-  });
   expect(await submits()).toBe(0);
 
   await tab.getByRole('button', { name: 'Book' }).click();

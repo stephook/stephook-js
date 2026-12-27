@@ -29,41 +29,6 @@ const FRAMEWORKS: [dependency: string, name: string, where: string][] = [
   ['vite', 'Vite', 'your entry file, such as src/main.ts'],
 ];
 
-/**
- * Where a framework's brief route goes, the line it exports, and what else it needs, for the
- * frameworks the docs show.
- */
-const BRIEF_ROUTES: Record<string, [file: string, line: string, also?: string]> = {
-  'Next.js': [
-    'app/steps/[slug]/route.ts',
-    'export const GET = (request: Request) => brief(request, { siteKey: SITE_KEY });',
-  ],
-  Astro: [
-    'src/pages/steps/[slug].ts',
-    'export const GET = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
-  ],
-  SvelteKit: [
-    'src/routes/steps/[slug]/+server.ts',
-    'export const GET = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
-  ],
-  Remix: [
-    'app/routes/steps.$slug.ts',
-    'export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
-  ],
-  'React Router': [
-    'app/routes/steps.$slug.ts',
-    'export const loader = ({ request }: { request: Request }) => brief(request, { siteKey: SITE_KEY });',
-    "Unless app/routes.ts uses flatRoutes(), list it there: route('steps/:slug', 'routes/steps.$slug.ts')",
-  ],
-};
-
-export function briefRoute(
-  name: string,
-): { file: string; line: string; also: string | undefined } | undefined {
-  const route = BRIEF_ROUTES[name];
-  return route ? { file: route[0], line: route[1], also: route[2] } : undefined;
-}
-
 export function framework(
   pkg: Record<string, unknown>,
 ): { name: string; where: string } | undefined {
@@ -145,25 +110,6 @@ export async function init(ctx: Context): Promise<void> {
         `Write the path from that file to ${existing ? relative(root, existing) || existing : 'stephook.config.ts'}. With no site key yet, the SDK runs your local drafts on localhost and does nothing anywhere else.`,
       ),
     );
-    const route = found && briefRoute(found.name);
-    ctx.out('');
-    if (route) {
-      ctx.out(p.bold(`Serve your briefs from ${route.file}:`));
-      ctx.out('');
-      ctx.out(code(`import { brief } from '${SDK}/server';`));
-      ctx.out(code(route.line.replace('SITE_KEY', "'YOUR_SITE_KEY'")));
-      if (route.also) {
-        ctx.out('');
-        ctx.out(p.dim(route.also));
-      }
-    } else {
-      ctx.out(p.bold('Briefs, when your product team writes one, need a server route.'));
-      ctx.out(
-        p.dim(
-          `A site with only static files can serve them from an edge function with brief() from ${SDK}/server. This step can wait: ${p.underline('https://docs.stephook.com/cli/init/')}`,
-        ),
-      );
-    }
   } else {
     ctx.out(p.bold('No package.json here, so add the script tag to every page instead:'));
     ctx.out('');

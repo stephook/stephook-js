@@ -21,7 +21,7 @@ and in Canada outside Quebec.
 
 What stays in your region:
 
-- Your journeys, catalogs, briefs and settings, and their history.
+- Your journeys and settings, and their history.
 - The events your pages send, and the results built from them.
 - Your export destinations and their keys.
 
@@ -34,8 +34,8 @@ A few things are kept in one place for every region, as most hosted services do:
   different regions.
 - **The site registry.** For each site key: its organization, region, allowed hosts and whether it
   is on. It holds no content.
-- **The CDN.** Your signed site bundle and briefs are served from AWS CloudFront's edge locations
-  around the world, close to your visitors. They hold no personal data.
+- **The CDN.** Your signed site bundle is served from AWS CloudFront's edge locations
+  around the world, close to your visitors. It holds no personal data.
 
 ## Subprocessors
 

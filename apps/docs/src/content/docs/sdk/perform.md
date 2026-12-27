@@ -1,13 +1,13 @@
 ---
 title: How a journey is performed
-description: The one function behind every way in to a journey, what it does at a confirmation, what it answers with, and the channel each run records.
+description: What StepHook does on your page when a chatbot, an agent or a test runs a journey, what it does at a confirmation, what it answers with, and the channel each run records.
 sidebar:
   order: 5
 ---
 
 A journey can be walked by hand, and it can be performed: StepHook does the steps on the page for
-whoever asked. The ways in are your [own chatbot](/sdk/chatbot/), a [link to the page](/sdk/links/) and the
-journey's WebMCP tool. All call the same function, so a journey behaves the same whichever way it is
+whoever asked. The ways in are your [own chatbot](/sdk/chatbot/) and the
+journey's WebMCP tool. Both call the same function, so a journey behaves the same whichever way it is
 reached.
 
 Your code reaches it through [`stephook.tools()`](/sdk/chatbot/), and a test through a helper. Your team
@@ -77,7 +77,6 @@ Every run records what drove it. The channel is in every event of the run, such 
 | --------- | ------------------------------------------------------------------------------- |
 | `page`    | Nobody performed it: a person, or an agent that uses the page as a person does. |
 | `webmcp`  | An agent that called the journey's tool.                                        |
-| `url`     | A [link](/sdk/links/) that filled the page.                                     |
 | `bot`     | Your own code on the page, such as your [chatbot](/sdk/chatbot/).               |
 | `test`    | A test.                                                                         |
 

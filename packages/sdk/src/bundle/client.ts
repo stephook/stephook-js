@@ -129,8 +129,6 @@ const stopsOf = (bundle: SiteBundle): SiteBundle => ({
   configHash: bundle.configHash,
   publishedAt: bundle.publishedAt,
   journeys: [],
-  catalogs: [],
-  briefs: [],
   killed: bundle.killed,
   ...(bundle.allowedHosts && { allowedHosts: bundle.allowedHosts }),
   settings: {

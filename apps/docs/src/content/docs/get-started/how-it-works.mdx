@@ -24,7 +24,7 @@ there are, what they are called and what they do, and learns where they fail.
 2. **Your product team writes journeys.** A journey is data: the steps a person takes on the page,
    built on your markers in StepHook. No journey is written in your repository.
 3. **The SDK runs them.** It loads your site's journeys, watches the page, and performs a journey
-   when a link or an agent asks for it. It acts on your real page, so the user sees what happens.
+   when your chatbot or an agent asks for it. It acts on your real page, so the user sees what happens.
 
 ## One journey
 
@@ -40,31 +40,25 @@ See [journeys](/sdk/journeys/).
 A journey has one user. It never says whether a person or an agent walks it. At a `confirm`, it
 always stops for the user to press your own button, here the one marked `book-button`.
 
-## One function behind every way in
+## One piece of code behind every way in
 
-Whatever the way in, the SDK calls one function, [`perform`](/sdk/perform/). It checks the
+Whatever the way in, [the same code performs the journey](/sdk/perform/). It checks the
 arguments against the journey's schemas, then fills and clicks your marked elements as a person
 would, and stops at every confirmation. No argument skips one.
 
-The ways in call `perform`:
+There are two ways in:
 
 - **Your own chatbot** gets the page's tools as plain JavaScript from
   [`stephook.tools()`](/sdk/chatbot/), with any model and in any browser.
-- **A [link](/sdk/links/)** works with any agent today. The agent writes a link to the journey's
-  start page with its values after the `#`, such as
-  `/visit#sh.journey=book-visit&sh.service=haircut&sh.visit-date=2027-02-04`. The user opens it,
-  sees your page filled in, and presses your button. A link never gets past the first confirmation.
 - **WebMCP** is experimental. Where the product team turns it on, the SDK offers a journey to
   agents in the browser as a WebMCP tool. The tool fills and clicks the same page.
 
-An agent finds out which journeys exist from a [brief](/reference/briefs/): a short page of plain
-Markdown on your own domain, which you serve with one route. Tests can call `perform` too, through
-[`@stephook/sdk/testing`](/sdk/testing/).
+A test runs a journey with [`runJourney`](/sdk/testing/) from `@stephook/sdk/testing`.
 
 ## One observer
 
 The [observer](/sdk/observer/) follows every run of a journey on the page, whoever acts: a
-person, an agent using the page like a person, a link or a WebMCP tool call. It listens to the
+person, an agent using the page like a person, your chatbot or a WebMCP tool call. It listens to the
 page and never changes it. Each run ends with a path (`completed`, `declined`, `abandoned` or
 `failed`) and a goal (`met`, `not_met` or `unknown`), tagged with the channel that drove it. See
 [goals and run results](/sdk/goals/).
@@ -72,11 +66,10 @@ page and never changes it. Each run ends with a path (`completed`, `declined`, `
 ## Changes without a release
 
 With a site key, the SDK gets everything about your journeys from one signed file that StepHook
-serves: the [site bundle](/sdk/settings/). It holds the journeys, catalogs, briefs and their
-settings. When your product team publishes, your pages pick up the change without a release of
+serves: the [site bundle](/sdk/settings/). It holds the journeys and their settings. When your product team publishes, your pages pick up the change without a release of
 your app. They can:
 
-- turn a journey on or off, or choose its ways in;
+- turn a journey on or off, or offer it over WebMCP;
 - change the name and description agents read about its tool;
 - stop one journey, or every journey on the site, with a [kill switch](/security/kill-switches/).
 
@@ -94,9 +87,9 @@ Without a site key, nothing leaves the page: the events go only to the handlers 
 
 ## Next
 
-- [What runs where](/get-started/architecture/): the parts in your page, on your server and in
+- [What runs where](/get-started/architecture/): the parts in your page, in your CI and in
   StepHook, and the trust boundary between them.
-- [Journeys, catalogs and briefs](/get-started/concepts/): the model, page by page.
+- [Journeys and markers](/get-started/concepts/): the model, page by page.
 - [Glossary](/reference/glossary/): the words these pages use.
 - [Browsers and agents](/reference/browsers-and-agents/): where the SDK runs, and how it tells
   agents from people.
