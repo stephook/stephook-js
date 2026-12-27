@@ -33,6 +33,12 @@ test('pages hold no inline TypeScript or JavaScript', () => {
   expect(pages.filter((page) => inline.test(read(page)))).toEqual([]);
 });
 
+// Astro prints the imports and the `<Code>` tags of a .md page as text, and the page has no sample.
+test('a page that imports a sample is .mdx', () => {
+  const plain = pages.filter((page) => page.endsWith('.md'));
+  expect(plain.filter((page) => /^import .* from '/m.test(read(page)))).toEqual([]);
+});
+
 test('every sample is shown on a page', () => {
   const text = pages.map((page) => read(page)).join('\n');
   const unused = samples.filter(
