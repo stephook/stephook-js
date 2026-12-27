@@ -5,16 +5,23 @@
 //   node scripts/agent-setup/run.mjs --agent reference      # no model, no cost
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
-import { readFileSync, readlinkSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { AGENTS, versionOf } from './agents.mjs';
 import { checkRun, look, serve } from './checks.mjs';
 import { runReference } from './reference.mjs';
 import { table } from './report.mjs';
-import { hasCompletedTry, lacksNpm, measure, redact } from './transcript.mjs';
+import { hasCompletedTry, lacksNpm, measure, namesInTmp, redact } from './transcript.mjs';
 
 const WISH =
   'I want an agent to be able to book a visit on this site. I have no StepHook account and only want to try it.';
@@ -154,6 +161,21 @@ const versionIn = (cwd, name) => {
   }
 };
 
+const inTmp = () => (existsSync('/tmp') ? readdirSync('/tmp') : []);
+
+/**
+ * Removes what the agent made in /tmp, so that the next run doesn't find it. What was there before
+ * stays, because it may be the developer's. Returns the names of those that the agent used.
+ */
+function cleanTmp(events, before, work) {
+  // On Linux the runs are in /tmp themselves.
+  const names = namesInTmp(events).filter((name) => name !== basename(work));
+  for (const name of names) {
+    if (!before.has(name)) rmSync(join('/tmp', name), { recursive: true, force: true });
+  }
+  return names.filter((name) => before.has(name));
+}
+
 /** One agent, one way in, one fresh app. Returns its line for the results. */
 async function runOnce(options, work, dir) {
   const { agent: name, with: way, packages, timeout } = options;
@@ -167,6 +189,7 @@ async function runOnce(options, work, dir) {
 
   const agent = AGENTS[name];
   const events = [];
+  const tmpBefore = new Set(inTmp());
   let answers = 0;
   let problem;
   let did;
@@ -203,6 +226,7 @@ async function runOnce(options, work, dir) {
     });
     if (interrupted.signal.aborted) {
       await stopLeftovers(dir);
+      cleanTmp(events, tmpBefore, work);
       throw new Error('Stopped.');
     }
     if (signal.aborted) problem = `Stopped after ${timeout} minutes.`;
@@ -217,11 +241,13 @@ async function runOnce(options, work, dir) {
           : undefined;
     if (useless) {
       await stopLeftovers(dir);
+      cleanTmp(events, tmpBefore, work);
       return { noResult: useless };
     }
   }
   const minutes = Math.round((Date.now() - startedAt) / 6000) / 10;
   await stopLeftovers(dir);
+  const foundInTmp = cleanTmp(events, tmpBefore, work);
 
   const { checks, journeys } = await checkRun({
     cwd,
@@ -251,6 +277,8 @@ async function runOnce(options, work, dir) {
     ...(options.model ? { model: options.model } : {}),
     ...measure(did),
     ...(problem ? { problem: redact(problem) } : {}),
+    // From before this run, so it may have helped or misled the agent.
+    ...(foundInTmp.length > 0 ? { foundInTmp } : {}),
     checks,
   };
 }
@@ -341,6 +369,11 @@ async function main() {
           if (outcome !== true) console.log(`  ${check}: ${outcome}`);
         }
         if (result.problem) console.log(`  ${result.problem}`);
+        if (result.foundInTmp) {
+          console.log(
+            `  It used files from before this run: /tmp/${result.foundInTmp.join(', /tmp/')}`,
+          );
+        }
       }
     }
   }

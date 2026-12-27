@@ -11,6 +11,7 @@ import {
   hasCompletedTry,
   lacksNpm,
   measure,
+  namesInTmp,
   readClaude,
   readCodex,
   redact,
@@ -262,4 +263,30 @@ test('sees a try that reached the end, with other commands after it', () => {
   expect(line(several, `${COMPLETED}\nfatal: not a git repository`, true)).toBe(true);
   expect(line(several, '✖ The journey stopped.\n{ "id": "book-visit" }')).toBe(false);
   expect(line('npx stephook drafts show book-visit', COMPLETED)).toBe(false);
+});
+
+test('does not blame StepHook for a command that Claude Code never ran', () => {
+  const run = (said) =>
+    measure(
+      readClaude([uses('1', 'Bash', { command: 'npx stephook try x' }), got('1', said, true)]),
+    );
+  expect(run('Command contains a quoted newline.')).toMatchObject({ blocked: 1, wrongTurns: [] });
+  expect(run('Exit code 1\n✖ No drafts are saved yet.')).toMatchObject({
+    blocked: 0,
+    wrongTurns: [{ command: 'try', said: 'No drafts are saved yet.' }],
+  });
+});
+
+test('knows what an agent put in the /tmp that all runs share', () => {
+  const events = [
+    uses('1', 'Write', { file_path: '/tmp/stephook-draft/journey.json', content: '' }),
+    uses('2', 'Bash', {
+      command: 'cat\n/private/tmp/a.json > /tmp/b; ls /tmp /var/tmp/c /tmp/../etc',
+    }),
+    got('2', 'made /tmp/not-by-the-agent'),
+    { type: 'item.completed', item: { type: 'command_execution', command: "cat '/tmp/d.json'" } },
+    { type: 'item.completed', item: { type: 'file_change', changes: [{ path: '/tmp/e.json' }] } },
+    uses('3', 'Bash', { command: 'ls /tmp/claude-501/x' }),
+  ];
+  expect(namesInTmp(events)).toEqual(['stephook-draft', 'a.json', 'b', 'd.json', 'e.json']);
 });

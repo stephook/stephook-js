@@ -10,8 +10,11 @@
  * @property {boolean} [blocked] Whether it never ran, because this test didn't allow it.
  */
 
-/** What Claude Code answers when nobody is there to allow a command. */
+/** What Claude Code answers when nobody is there to allow a tool. */
 const BLOCKED = /requires? approval|haven't granted|Permission to use .* denied/;
+
+/** How Claude Code starts the output of a command that ran and failed. Without it, none ran. */
+const RAN = /^(?:Exit code \d+|Command timed out)/;
 
 const textOf = (content) =>
   typeof content === 'string'
@@ -41,7 +44,8 @@ export function readClaude(events) {
         const call = calls.get(part.tool_use_id);
         call.output = textOf(part.content);
         call.failed = part.is_error === true;
-        if (call.failed && BLOCKED.test(call.output)) call.blocked = true;
+        const never = call.command !== undefined && !RAN.test(call.output.trim());
+        if (call.failed && (never || BLOCKED.test(call.output))) call.blocked = true;
       }
     }
   }
@@ -163,6 +167,26 @@ export const lacksNpm = (calls) =>
   calls.some(({ output }) =>
     /np[mx]: (?:command )?not found|command not found: np[mx]/.test(output),
   ) && !stephookCalls(calls).some(({ failed }) => !failed);
+
+/**
+ * The names right under /tmp that the agent wrote in its commands and edits. All runs share that
+ * folder, so what one leaves there can mislead the next.
+ */
+export function namesInTmp(events) {
+  const inputs = events.flatMap((event) => [
+    ...(Array.isArray(event.message?.content) ? event.message.content : [])
+      .filter(({ type }) => type === 'tool_use')
+      .map(({ input }) => input),
+    ...(event.type === 'item.completed' ? [event.item.command, event.item.changes] : []),
+  ]);
+  // A line break is two characters in JSON, and the second would look like part of the path.
+  const text = JSON.stringify(inputs).replaceAll(/\\[nrt]/g, ' ');
+  const found = text.matchAll(/(?<![\w.-])(?:\/private)?\/tmp\/([A-Za-z0-9_][\w.-]*)/g);
+  // The agents keep files of their own there.
+  return [...new Set([...found].map(([, name]) => name))].filter(
+    (name) => !/^(?:claude|codex)/i.test(name),
+  );
+}
 
 /** The numbers of a run that come from its transcript. */
 export function measure({ calls, tokens, costUsd, model }) {
