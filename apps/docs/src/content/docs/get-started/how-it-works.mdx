@@ -50,8 +50,8 @@ The ways in call `perform`:
 
 - **Your own chatbot** gets the page's tools as plain JavaScript from
   [`stephook.tools()`](/sdk/chatbot/), with any model and in any browser.
-- **A [link](/sdk/links/)** is for an agent that can only open a web page. It writes a link to the
-  journey's start page with its values after the `#`, such as
+- **A [link](/sdk/links/)** works with any agent today. The agent writes a link to the journey's
+  start page with its values after the `#`, such as
   `/visit#sh.journey=book-visit&sh.service=haircut&sh.visit-date=2027-02-04`. The user opens it,
   sees your page filled in, and presses your button. A link never gets past the first confirmation.
 - **WebMCP** is experimental. Where the product team turns it on, the SDK offers a journey to

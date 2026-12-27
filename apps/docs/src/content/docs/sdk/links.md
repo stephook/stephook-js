@@ -5,8 +5,8 @@ sidebar:
   order: 7
 ---
 
-A link is the way in to a journey for an agent that can only open a web page. The agent writes a link
-to your page, with the journey's values after the `#`. The user opens it and sees your real page, filled
+A link is the way in to a journey that works with any agent today. The agent writes a link to your
+page, with the journey's values after the `#`. The user opens it and sees your real page, filled
 in. They review it and press your own button.
 
 Nothing else is needed: no WebMCP, no browser support, no route of your own. Your team adds
