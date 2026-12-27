@@ -9,9 +9,9 @@
 [![Size: at most 20 kB gzipped](https://img.shields.io/badge/gzipped-at_most_20_kB-blue)](packages/sdk/.size-limit.json)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/stephook/stephook-js/badge)](https://scorecard.dev/viewer/?uri=github.com/stephook/stephook-js)
 
-**StepHook is the control plane for how AI agents use your website.** You mark the elements a task
-uses, once. Your product team decides what agents can do with them, and changes it without a
-release.
+**StepHook lets a product team build tools for chatbots and AI agents out of the website they already
+have, and change them without a release.** You mark the elements a task uses, once. Your product team
+builds the tools on those marks.
 
 This repository has the open-source SDK, command line and journey format. They are in preview:
 0.x, and may change before 1.0.

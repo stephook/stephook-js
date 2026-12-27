@@ -23,7 +23,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: 'StepHook',
           description:
-            'StepHook lets a site describe the tasks people do there as journeys, so AI agents can do them through the page.',
+            'StepHook lets a product team build tools for chatbots and AI agents out of the website they already have, and change them without a release.',
           optionalLinks: [
             {
               label: 'Product guides',

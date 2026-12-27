@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-StepHook adds a way for AI agents to do tasks on your site. It does this through your page as it
-is. This page says what that means for trust.
+StepHook builds tools for chatbots and AI agents out of your page as it is. This page says what
+that means for trust.
 
 ## What StepHook serves
 
