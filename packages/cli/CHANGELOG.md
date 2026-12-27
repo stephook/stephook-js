@@ -1,5 +1,15 @@
 # @stephook/cli
 
+## 0.11.0
+
+### Minor Changes
+
+- [#196](https://github.com/stephook/stephook-js/pull/196) [`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook register` and `stephook check` find the variables your code gives `stephook.init`, as in `variables: { phone: … }`. They no longer look for `stephook.setVariable`, which SDK 0.13.0 removes. What coding agents are told says the same, and warns against returning a value kept in browser storage.
+
+### Patch Changes
+
+- [#192](https://github.com/stephook/stephook-js/pull/192) [`74c9122`](https://github.com/stephook/stephook-js/commit/74c912200f435773efaa6f7d14ab74397fa7b570) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.12.0, the first with `stephook.tools()` for the site's own chatbot.
+
 ## 0.10.0
 
 ### Minor Changes
