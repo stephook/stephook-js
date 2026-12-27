@@ -61,3 +61,8 @@ h3 {
 .site-title img {
   height: 2rem;
 }
+
+/* Room for a tab for each AI SDK in one row. */
+starlight-tabs [role='tab'] {
+  padding-inline: 0.85rem;
+}
