@@ -615,7 +615,7 @@
             "variable": {
               "type": "string",
               "pattern": "^[a-z][a-zA-Z0-9]{0,63}$",
-              "description": "The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument."
+              "description": "The name of a variable the page gives stephook.init a function for. The step takes its value and is not an argument."
             },
             "override": {
               "type": "boolean",
@@ -694,7 +694,7 @@
             "variable": {
               "type": "string",
               "pattern": "^[a-z][a-zA-Z0-9]{0,63}$",
-              "description": "The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument."
+              "description": "The name of a variable the page gives stephook.init a function for. The step takes its value and is not an argument."
             },
             "override": {
               "type": "boolean",

@@ -40,7 +40,7 @@ const entry = `
     stephook.on('event', ({ at, journeyId, journeyVersion, runId, schemaVersion, eventId, pageVisitId, source, sdkVersion, install, intent, ...event }) =>
       window.events.push({ ...event, ...(event.error && { error: String(event.error) }) }));
     stephook.init();
-    window.stop = stephook.register(journey);
+    window.stop = stephook[Symbol.for('stephook.register')](journey);
   };
 `;
 

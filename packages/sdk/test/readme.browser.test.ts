@@ -56,7 +56,7 @@ it("calls the README's tool on the README's form, and stops at the site's own bu
         document.body.insertAdjacentHTML('beforeend', '<p data-stephook="booked">Booked</p>');
       });
       stephook.on('event', ({ type, path, goal, status }) => events.push({ type, path, goal, status }));
-      stephook.register(${JSON.stringify(journey)});
+      stephook[Symbol.for('stephook.register')](${JSON.stringify(journey)});
     </script>`;
 
   const tab = await browser.newPage();

@@ -65,8 +65,7 @@ beforeAll(async () => {
               ? `import { stephook } from ${JSON.stringify(new URL('../src/browser.ts', import.meta.url).pathname)};
                  window.heard = [];
                  stephook.on('event', ({ type }) => heard.push(type));
-                 stephook.identify({ sessionId: 'visit-1' });
-                 stephook.init(${init});`
+                 stephook.init({ ...${init}, identify: () => ({ sessionId: 'visit-1' }) });`
               : null,
         },
       ],

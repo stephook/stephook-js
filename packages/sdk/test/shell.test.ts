@@ -6,7 +6,7 @@ import { createStephook } from '../src/shell';
 import { DEV, PERFORM, type DevView, type Performs } from '../src/dev-hook';
 import type { Parts } from '../src/seams';
 import type { Recognition, Recognizer } from '../src/agent';
-import { fakes, file, killed, omit, quote, settle } from './fakes';
+import { fakes, file, killed, omit, quote, settle, register } from './fakes';
 
 const claim = {
   ...quote,
@@ -30,23 +30,108 @@ afterEach(() => void vi.restoreAllMocks());
 describe('variables', () => {
   const names = (stephook: object) => (stephook as Record<symbol, () => DevView>)[DEV]!().variables;
 
-  it('are known by name, and go when they are emptied or cleared', () => {
+  const phone = () => '+1';
+
+  it('are known by name, and never asked for it', () => {
     const { stephook } = setup();
-    stephook.setVariable('phone', '+1');
-    stephook.setVariable('visits', 0);
-    stephook.setVariable('email', '');
+    const ask = vi.fn();
+    stephook.init({ variables: { phone: ask, visits: () => 0 } });
     expect(names(stephook)).toEqual(['phone', 'visits']);
-    stephook.setVariable('phone', null);
-    expect(names(stephook)).toEqual(['visits']);
-    stephook.clearVariables();
-    expect(names(stephook)).toEqual([]);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('must be functions: a value would be the one of whoever was there at the start', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { stephook } = setup();
+    stephook.init({ variables: { phone, email: 'maya@example.com' as never } });
+    expect(names(stephook)).toEqual(['phone']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain('"email" is not a function');
+    expect(warn.mock.calls[0]![0]).not.toContain('maya');
+  });
+
+  it('come from the latest init that gives them, all of them, and nothing else does', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { stephook, observed } = setup();
+    stephook.init({ debug: true, variables: { phone, name: phone } });
+    stephook.init({ variables: { phone } });
+    stephook.init({ identify: () => ({}) });
+    expect(names(stephook)).toEqual(['phone']);
+    expect(warn).not.toHaveBeenCalled();
+    stephook.init({ journeys: [quote] });
+    expect(observed.size).toBe(0);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('are not kept on a server, which has many users', () => {
     const { parts } = setup();
     const stephook = createStephook({ ...parts, hasPage: () => false });
-    stephook.setVariable('phone', '+1');
+    stephook.init({ variables: { phone } });
     expect(names(stephook)).toEqual([]);
+  });
+});
+
+describe('identify', () => {
+  /** An event of the page, and what was reported. */
+  const emit = ({ observed, events }: ReturnType<typeof setup>) => {
+    events.length = 0;
+    observed.get('get-quote')!.emit({ type: 'run_started' });
+    return events;
+  };
+
+  it('is asked for each event, so nobody gets the ids of the user before', () => {
+    const all = setup();
+    let personId: string | undefined = 'maya';
+    all.stephook.init({ journeys: [quote], identify: () => ({ sessionId: 1735325, personId }) });
+    expect(emit(all)).toMatchObject([{ sessionId: '1735325', personId: 'maya' }]);
+    personId = 'sam';
+    expect(emit(all)).toMatchObject([{ personId: 'sam' }]);
+    personId = undefined;
+    expect(emit(all)[0]).not.toHaveProperty('personId');
+  });
+
+  it.each([
+    ['an email address', 'maya@example.com'],
+    ['more than 128 characters', 'x'.repeat(129)],
+    ['nothing', ''],
+    ['no text or number', {}],
+  ])('leaves out an id that is %s', (_, personId) => {
+    const all = setup();
+    all.stephook.init({
+      journeys: [quote],
+      identify: () => ({ sessionId: 's1', personId: personId as string }),
+    });
+    const [event] = emit(all);
+    expect(event).toMatchObject({ sessionId: 's1' });
+    expect(event).not.toHaveProperty('personId');
+  });
+
+  it.each([
+    [
+      'throws',
+      () => {
+        throw new Error('not loaded');
+      },
+    ],
+    ['returns a promise', () => Promise.resolve({ personId: 'maya' })],
+    ['returns a promise that fails', () => Promise.reject(new Error('offline'))],
+  ])('sends the event without ids when it %s, and reports it once', (_, identify) => {
+    const all = setup();
+    const heard = vi.fn();
+    all.stephook.on('sdk_error', heard);
+    all.stephook.init({ journeys: [quote], identify: identify as never });
+    emit(all);
+    const [event] = emit(all);
+    expect(event).toMatchObject({ type: 'run_started' });
+    expect(event).not.toHaveProperty('personId');
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ during: 'identify' }));
+  });
+
+  it('gives nothing when there is nothing, and that is no error', () => {
+    const all = setup();
+    all.stephook.init({ journeys: [quote], identify: () => undefined });
+    expect(emit(all)).toHaveLength(1);
   });
 });
 
@@ -62,7 +147,7 @@ describe('init and register', () => {
   it('registers and removes a journey after init, adapters first', async () => {
     const { stephook, log } = setup();
     stephook.init();
-    const remove = stephook.register(quote);
+    const remove = register(stephook, quote);
     await settle();
     remove();
     remove();
@@ -76,8 +161,8 @@ describe('init and register', () => {
 
   it('holds a journey registered before init until init', async () => {
     const { stephook, observed } = setup();
-    stephook.register(quote);
-    stephook.register(claim)();
+    register(stephook, quote);
+    register(stephook, claim)();
     expect(observed.size).toBe(0);
     stephook.init();
     expect([...observed.keys()]).toEqual(['get-quote']);
@@ -95,7 +180,7 @@ describe('init and register', () => {
   it('keeps the first of two journeys with one id, and reports the second', () => {
     const { stephook, observed, events } = setup();
     stephook.init({ journeys: [quote] });
-    const removeSecond = stephook.register(quote);
+    const removeSecond = register(stephook, quote);
     expect(events).toMatchObject([{ type: 'sdk_error', during: 'register' }]);
     removeSecond();
     expect(observed.has('get-quote')).toBe(true);
@@ -104,8 +189,8 @@ describe('init and register', () => {
   it('does not attach an adapter that loads after the journey was removed', async () => {
     const { stephook, driven } = setup();
     stephook.init();
-    stephook.register(quote)();
-    const again = stephook.register(claim);
+    register(stephook, quote)();
+    const again = register(stephook, claim);
     await settle();
     expect([...driven.keys()]).toEqual(['file-claim']);
     again();
@@ -118,8 +203,8 @@ describe('init and register', () => {
     stephook.init({ journeys: [observedOnly] });
     await settle();
     expect(webmcp).not.toHaveBeenCalled();
-    stephook.register(quote);
-    stephook.register(claim);
+    register(stephook, quote);
+    register(stephook, claim);
     await settle();
     expect(webmcp).toHaveBeenCalledTimes(1);
   });
@@ -463,13 +548,13 @@ describe('tool names', () => {
   it('are free again when the journey that had one is removed or stopped', async () => {
     const { stephook, driven, publish } = setup(clash);
     stephook.init({ siteKey });
-    const remove = stephook.register(quote);
-    stephook.register(claim);
+    const remove = register(stephook, quote);
+    register(stephook, claim);
     await settle();
     remove();
     await settle();
     expect([...driven.keys()]).toEqual(['file-claim']);
-    stephook.register(quote);
+    register(stephook, quote);
     publish(file({ 'file-claim': { tool: { name: 'get_quote' }, enabled: false } }));
     await settle();
     expect([...driven.keys()]).toEqual(['get-quote']);
@@ -523,7 +608,7 @@ describe('runs', () => {
   it('stops a run when the next one starts, and when the journey is detached', () => {
     const { stephook, observed, runs } = setup();
     stephook.init();
-    const remove = stephook.register(quote);
+    const remove = register(stephook, quote);
     const context = observed.get('get-quote')!;
     context.startRun();
     context.startRun();

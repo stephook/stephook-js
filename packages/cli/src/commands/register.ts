@@ -62,13 +62,13 @@ export async function reportKeys(
   return { elements, variables: ofVariables };
 }
 
-const foundVariables = (total: number) => `Found ${count(total, 'variable')} the page sets`;
+const foundVariables = (total: number) => `Found ${count(total, 'variable')} the page gives`;
 
 /**
  * Reports the repository's marker keys to the linked site, so the product team can build journeys
- * from them, and the names of the variables the source sets. Only keys, whether each is a row,
+ * from them, and the names of the variables the source gives. Only keys, whether each is a row,
  * names and relative file paths are sent: no file contents, marker values, absolute paths or
- * repository address, and never what a variable is set to.
+ * repository address, and never what a variable holds.
  */
 export async function register(ctx: Context, options: { dryRun?: boolean | undefined }) {
   const p = paint(ctx);

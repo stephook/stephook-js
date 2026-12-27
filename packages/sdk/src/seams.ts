@@ -70,8 +70,13 @@ export interface ObserverContext extends JourneyContext {
 export interface PerformContext extends JourneyContext {
   /** Runs one synchronous action on the page, such as a click, so the observer knows who acted. */
   act(action: () => void): void;
-  /** A variable the page has set, or `undefined`. It goes into a field and nowhere else. */
-  variable(name: string): unknown;
+  /**
+   * Asks the page's own function for a variable, now. The value goes into a field and nowhere else.
+   * `undefined` when the function failed: then nothing is known, not even that there is no value.
+   */
+  variable(name: string): Promise<{ value?: unknown } | undefined>;
+  /** Ends the run in progress as `abandoned`: the user it was for is gone. */
+  abandon(): void;
   /** Says a caller is waiting for the journey's results. Returns a function that ends the call. */
   startCall(): () => void;
 }

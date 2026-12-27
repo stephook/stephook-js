@@ -79,7 +79,7 @@ nothing. See [working without an account](/guides/offline/).
 product team turns that on. Its words can change without a release.
 
 **Variable.** A value your page knows about its customer, such as a phone number, that a journey can
-fill a field with. Your code sets it; StepHook never receives it. See [variables](/sdk/variables/).
+fill a field with. Your code gives a function for it; StepHook never receives it. See [variables](/sdk/variables/).
 
 **WebMCP.** A proposed browser standard that lets a page offer tools to agents in the browser. The
 SDK supports it through the WebMCP adapter, which is experimental.

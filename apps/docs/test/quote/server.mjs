@@ -48,4 +48,9 @@ const serve = (port, html) =>
 // The reader's app on their own machine: its journeys come from the pulled file.
 serve(5304, page('<script src="/sdk.js" data-site-key="us1_abc123"></script>'));
 // Stands in for their deployed site. No test asks StepHook for a bundle, so the page holds it.
-serve(5305, page(`<script src="/sdk.js"></script><script>stephook.register(${journey})</script>`));
+serve(
+  5305,
+  page(
+    `<script src="/sdk.js"></script><script>stephook[Symbol.for('stephook.register')](${journey})</script>`,
+  ),
+);

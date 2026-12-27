@@ -107,7 +107,7 @@ export function stepSchemas<T extends z.ZodType>(step: T) {
     optional: z.boolean().optional(),
     variable: described(
       z.string().regex(variableNamePattern),
-      'The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument.',
+      'The name of a variable the page gives stephook.init a function for. The step takes its value and is not an argument.',
     ).optional(),
     override: described(
       z.boolean(),

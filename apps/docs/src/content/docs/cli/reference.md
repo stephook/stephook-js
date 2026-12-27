@@ -190,7 +190,7 @@ stephook pull [--drafts] [--out <file>] [--json]
 
 ## `register`
 
-Finds every `data-stephook` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code sets with `stephook.setVariable`, never their values.
+Finds every `data-stephook` written in the files git tracks and reports the keys to your site as elements, so your product team can build journeys on them. It also reports the names of the variables your code gives `stephook.init`, never their values.
 
 ```sh
 stephook register [--dry-run] [--json]
@@ -207,7 +207,7 @@ stephook register [--dry-run] [--json]
 
 ## `check`
 
-Checks your local drafts, or the journeys you pulled, against the markers in your code, and fails when a live journey uses a marker your code lacks, or a variable it never sets. See the [rules](#check-rules) below.
+Checks your local drafts, or the journeys you pulled, against the markers in your code, and fails when a live journey uses a marker your code lacks, or a variable it never gives. See the [rules](#check-rules) below.
 
 ```sh
 stephook check [--file <path>] [--format text|json|sarif|prompt] [--json]
@@ -348,19 +348,19 @@ stephook logout
 Each check has an id and a level. A level of `error` makes `check` exit with 1. Change a level, or
 turn a check `off`, under `checks` in `stephook.config.ts`.
 
-| Check                    | Level | Finds                                                                             |
-| ------------------------ | ----- | --------------------------------------------------------------------------------- |
-| `bundle-invalid`         | error | A journey or setting in the file is not valid.                                    |
-| `bundle-advice`          | warn  | Something in the file is valid but worth fixing.                                  |
-| `marker-missing`         | error | A live journey uses a data-stephook that is not in the source.                    |
-| `draft-marker-missing`   | warn  | A draft or switched-off journey uses a data-stephook that is not in the source.   |
-| `marker-unused`          | warn  | A data-stephook in the source that no journey uses.                               |
-| `variable-missing`       | error | A live journey fills in a variable that the source does not set.                  |
-| `draft-variable-missing` | warn  | A draft or switched-off journey fills in a variable that the source does not set. |
-| `variable-name`          | warn  | The source sets a variable with a name that no journey can use.                   |
-| `value-on-field`         | warn  | data-stephook-id on a form field, where the value is what the user types.         |
-| `value-personal`         | warn  | A data-stephook-id that looks like an email address or a long number.             |
-| `secret-field`           | error | A journey takes a password, payment detail or one-time code.                      |
+| Check                    | Level | Finds                                                                              |
+| ------------------------ | ----- | ---------------------------------------------------------------------------------- |
+| `bundle-invalid`         | error | A journey or setting in the file is not valid.                                     |
+| `bundle-advice`          | warn  | Something in the file is valid but worth fixing.                                   |
+| `marker-missing`         | error | A live journey uses a data-stephook that is not in the source.                     |
+| `draft-marker-missing`   | warn  | A draft or switched-off journey uses a data-stephook that is not in the source.    |
+| `marker-unused`          | warn  | A data-stephook in the source that no journey uses.                                |
+| `variable-missing`       | error | A live journey fills in a variable that the source does not give.                  |
+| `draft-variable-missing` | warn  | A draft or switched-off journey fills in a variable that the source does not give. |
+| `variable-name`          | warn  | The source gives a variable with a name that no journey can use.                   |
+| `value-on-field`         | warn  | data-stephook-id on a form field, where the value is what the user types.          |
+| `value-personal`         | warn  | A data-stephook-id that looks like an email address or a long number.              |
+| `secret-field`           | error | A journey takes a password, payment detail or one-time code.                       |
 
 ## Exit codes
 

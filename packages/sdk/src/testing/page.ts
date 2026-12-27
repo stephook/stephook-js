@@ -54,7 +54,6 @@ export function listen(journeys?: readonly unknown[]): void {
     __stephookTest?: PageState;
     stephook?: {
       on(type: 'event', handler: (event: Record<string, unknown>) => void): void;
-      register(journey: unknown): void;
     };
   };
   const state = (w.__stephookTest ??= { events: [] });
@@ -79,7 +78,9 @@ export function listen(journeys?: readonly unknown[]): void {
       const id = (journey as { id: string }).id;
       if (known.ids.has(id)) continue;
       known.ids.add(id);
-      handle.register(journey);
+      (handle as unknown as Record<symbol, ((journey: unknown) => void) | undefined>)[
+        Symbol.for('stephook.register')
+      ]?.(journey);
     }
   };
   // An SDK from npm, made before a helper marked the page, is only under its registry symbol.

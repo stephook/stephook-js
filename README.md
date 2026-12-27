@@ -52,9 +52,8 @@ JavaScript. The call fills the page in and stops at your own Book button, for th
 and press.
 
 ```ts
-const tools = await stephook.tools(); // each with a name, a description and an inputSchema
-const bookVisit = tools.find((tool) => tool.name === 'book_visit');
-const answer = await bookVisit?.call({ day: '2027-03-01', service: 'tyres' });
+const tools = await stephook.tools(); // for your model: names, descriptions and input schemas
+const answer = await stephook.callTool('book_visit', { day: '2027-03-01', service: 'tyres' });
 // { status: 'waiting_for_confirmation', … }
 ```
 

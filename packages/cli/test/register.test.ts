@@ -84,20 +84,50 @@ describe('the marker search', () => {
     expect(keysInText('<a data-stephook={key} /><a data-stephook={`row-${id}`} />')).toEqual([]);
   });
 
-  it('finds the variables a page sets, by a name written out', () => {
+  it('finds the variables a page gives init, by a name written out', () => {
+    const template = '`${a}, b: ${b}`';
     const source = `
-      stephook.setVariable('customerName', user.fullName);
-      window.stephook?.setVariable("phone", user.phone);
-      stephook.setVariable(
-        \`usualGarage\`, id);
-      stephook.setVariable(name, value);
-      stephook.setVariable(\`extra\${n}\`, value);
-      rive.setVariable('colour', 'red');`;
+      stephook.init({
+        siteKey: 'us1_abc', // it's "here": { no: 1 }
+        identify: () => ({ personId: ids.person, variables: { not: 1 } }),
+        variables: {
+          customerName: async () => (await getUser({ fresh: true }))?.fullName,
+          'phone': () => { const { phone, fax } = session.user ?? {}; return phone; },
+          /* the garage, they said */
+          async usualGarage() { return ${template}.replace(/[,}]/g, ''); },
+          visits,
+          [computed]: () => 1,
+          ...others,
+          "Bad-Name": () => 1,
+        },
+        debug: true,
+      });
+      rive.init({ variables: { colour: () => 'red' } });`;
     expect(variablesInText(source)).toEqual([
-      { name: 'customerName', line: 2 },
-      { name: 'phone', line: 3 },
-      { name: 'usualGarage', line: 4 },
+      { name: 'customerName', line: 6 },
+      { name: 'phone', line: 7 },
+      { name: 'usualGarage', line: 9 },
+      { name: 'visits', line: 10 },
+      { name: 'Bad-Name', line: 13 },
     ]);
+  });
+
+  it('follows a constant of the same file, and gives up on anything else', () => {
+    const names = (source: string) => variablesInText(source).map(({ name }) => name);
+    const known = 'const known: Record<string, Variable> = { phone: () => user()?.phone };';
+    expect(names(`${known} stephook.init({ siteKey, variables: known });`)).toEqual(['phone']);
+    expect(
+      names(`const variables = { phone: ask };\nwindow.stephook?.init({ variables });`),
+    ).toEqual(['phone']);
+    expect(names('const o = { variables: { phone: ask } }; stephook.init(o)')).toEqual(['phone']);
+    for (const other of [
+      "import { known } from './known'; stephook.init({ variables: known });",
+      'stephook.init();',
+      'stephook.init({ siteKey',
+      'stephook.init({ variables: make() });',
+    ]) {
+      expect(names(other)).toEqual([]);
+    }
   });
 
   it('respects .gitignore and skips dependencies and build output', async () => {
@@ -163,7 +193,7 @@ describe('stephook register', () => {
     h.credentials.tokens.set(ORIGIN, 'shu_user');
     await writeFile(
       join(h.cwd, 'src/account.ts'),
-      "stephook.setVariable('phone', '+15550142');\nstephook.setVariable('Bad-Name', 1);\n",
+      "stephook.init({ variables: { phone: () => '+15550142', 'Bad-Name': () => 1 } });\n",
     );
     const result = await h.run('register');
     expect(result.code).toBe(0);
@@ -171,7 +201,7 @@ describe('stephook register', () => {
     expect(JSON.parse(put.body!)).toEqual({
       variables: [{ name: 'phone', sources: ['src/account.ts'] }],
     });
-    expect(result.out).toContain('Found 1 variable the page sets');
+    expect(result.out).toContain('Found 1 variable the page gives');
     expect(result.out).toContain('Variables: 1 new, 0 unchanged, 1 gone');
     expect(result.out).toContain('+ phone');
 
@@ -185,7 +215,10 @@ describe('stephook register', () => {
     const h = await project(api);
     h.credentials.tokens.set(ORIGIN, 'shu_user');
     expect((await h.run('register')).out).not.toContain('ariable');
-    await writeFile(join(h.cwd, 'src/account.ts'), "stephook.setVariable('phone', 1);\n");
+    await writeFile(
+      join(h.cwd, 'src/account.ts'),
+      'stephook.init({ variables: { phone: () => 1 } });\n',
+    );
     const result = await h.run('register');
     expect(result.code).toBe(0);
     expect(result.out).toContain("StepHook doesn't keep variables yet");
