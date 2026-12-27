@@ -123,7 +123,7 @@ function stepsOf(data: JourneyData | undefined) {
 }
 
 const attr = (key: string, value?: string) =>
-  `:is(${withKey(key)})${value === undefined ? '' : `:is(${withId(value)})`}`;
+  `${withKey(key)}${value === undefined ? '' : withId(value)}`;
 
 /** How long a control has, once pressed, to ask for a passkey. */
 const PASSKEY_WAIT = 1_000;

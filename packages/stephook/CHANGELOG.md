@@ -1,5 +1,12 @@
 # stephook
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [[`55d9b4c`](https://github.com/stephook/stephook-js/commit/55d9b4cbae5b16bfb60bbb15e3d2ccdc880ad68c), [`f2ab9b6`](https://github.com/stephook/stephook-js/commit/f2ab9b6cc51f865742918a0a5a16ee6b1feedf6c), [`55d9b4c`](https://github.com/stephook/stephook-js/commit/55d9b4cbae5b16bfb60bbb15e3d2ccdc880ad68c)]:
+  - @stephook/cli@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

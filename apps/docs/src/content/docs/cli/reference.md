@@ -379,7 +379,6 @@ turn a check `off`, under `checks` in `stephook.config.ts`.
 | `marker-missing`            | error | A live journey or catalog uses a data-stephook that is not in the source.             |
 | `draft-marker-missing`      | warn  | A draft or switched-off journey uses a data-stephook that is not in the source.       |
 | `marker-unused`             | warn  | A data-stephook in the source that no journey or catalog uses.                        |
-| `marker-old-name`           | warn  | The source uses data-stephook-key or data-stephook-value, the old attribute names.    |
 | `variable-missing`          | error | A live journey fills in a variable that the source does not set.                      |
 | `draft-variable-missing`    | warn  | A draft or switched-off journey fills in a variable that the source does not set.     |
 | `variable-name`             | warn  | The source sets a variable with a name that no journey can use.                       |

@@ -171,18 +171,3 @@ describe('a key that repeats', () => {
     expect((await events()).map(({ type }) => type)).not.toContain('step_error');
   });
 });
-
-describe('a page with the old attribute names', () => {
-  it('runs a step as before, and beside the new ones', async () => {
-    const show = `this.insertAdjacentHTML('afterend', '<p data-stephook-key=result>Done</p>')`;
-    const rows = `<button type="button" data-stephook-key="row" data-stephook-value="a" onclick="${show}">A</button>
-      <button type="button" data-stephook="row" data-stephook-id="b">B</button>`;
-    const { page, story } = await begin(rows, { id: 'k', click: { key: 'row', value: 'a' } });
-    await page.getByText('B', { exact: true }).click();
-    await page.clock.runFor(100);
-    expect(await story()).not.toContain('k done');
-    await page.getByText('A', { exact: true }).click();
-    await page.clock.runFor(100);
-    expect(await story()).toContain('k done');
-  });
-});

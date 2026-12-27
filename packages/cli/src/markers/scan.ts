@@ -6,9 +6,6 @@ import { join, relative, sep } from 'node:path';
  * Finds `data-stephook` values by plain text search, the same in any framework or template
  * language. A key built at run time (from a variable or a template string) can't be found, by
  * design: only literal keys are reported.
- *
- * Up to SDK 0.8 the attributes were `data-stephook-key` and `data-stephook-value`. The SDK still
- * reads those, so they are found too.
  */
 
 /** Folders that hold dependencies or build output, never a site's own source. */
@@ -43,17 +40,15 @@ const MAX_BYTES = 2 * 1024 * 1024;
  * quotes. An unquoted value counts only where HTML allows it, so a JSX variable never matches.
  */
 const KEY =
-  /data-stephook(?:-key)?["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(?:(["'`])([a-z0-9-]{1,64})\1|([a-z0-9-]{1,64})(?=[\s>/]))/g;
+  /data-stephook["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(?:(["'`])([a-z0-9-]{1,64})\1|([a-z0-9-]{1,64})(?=[\s>/]))/g;
 /** The DOM's own ways to set the attribute from a script: `dataset` and `setAttribute`. */
 const SCRIPTED = [
-  /dataset\.stephook(?:Key)?\s*=\s*(["'`])([a-z0-9-]{1,64})\1/g,
-  /setAttribute\(\s*["']data-stephook(?:-key)?["']\s*,\s*(["'`])([a-z0-9-]{1,64})\1/g,
+  /dataset\.stephook\s*=\s*(["'`])([a-z0-9-]{1,64})\1/g,
+  /setAttribute\(\s*["']data-stephook["']\s*,\s*(["'`])([a-z0-9-]{1,64})\1/g,
 ];
-const VALUE = /data-stephook-(?:id|value)\b/;
+const VALUE = /data-stephook-id\b/;
 /** A file without this holds no marker. */
 const MARKED = /data-stephook|dataset\.stephook/;
-/** An attribute under its old name, however it is set. A mention in prose doesn't count. */
-const OLD_NAME = /data-stephook-(?:key|value)["']?\s*[=:,]|dataset\.stephook(?:Key|Value)\b/;
 /** `stephook.setVariable('phone', …)`: the page gives a value. Only a name written out is found. */
 const VARIABLE = /\bstephook\w*\s*[?!]?\.\s*setVariable\s*\(\s*(["'`])([^"'`$\n]{1,100})\1/g;
 
@@ -93,8 +88,6 @@ export interface ScanResult {
   values: (Place & { value: string })[];
   /** `data-stephook-id` on a form field, where a value is what the user types. */
   valuesOnFields: Place[];
-  /** The first old attribute name in each file: `data-stephook-key` or `data-stephook-value`. */
-  oldNames: Place[];
   /** Signs that the site routes with `#`. */
   hashRouting: Place[];
   /** Every file named `llms.txt`, with its path from `base` and its text. */
@@ -102,9 +95,9 @@ export interface ScanResult {
 }
 
 const VALUE_LITERAL =
-  /data-stephook-(?:id|value)["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(["'`])([^"'`$\n]{1,256})\1/g;
-const SCRIPTED_VALUE = /\bstephook(?:Id|Value)\b/;
-const FIELD_WITH_VALUE = /<(input|textarea|select)\b[^>]*data-stephook-(?:id|value)\b/g;
+  /data-stephook-id["']?\s*[=:]\s*\{?\s*(?:["']\s*)?(["'`])([^"'`$\n]{1,256})\1/g;
+const SCRIPTED_VALUE = /\bstephookId\b/;
+const FIELD_WITH_VALUE = /<(input|textarea|select)\b[^>]*data-stephook-id\b/g;
 const SECRET =
   /type\s*=\s*\{?\s*["']password["']|autoComplete\s*=\s*\{?\s*["'][^"']*\b(cc-|(current|new)-password|one-time-code)/i;
 const HASH_ROUTING =
@@ -140,7 +133,7 @@ export function keysInText(
   return found;
 }
 
-/** What else a file says that the check looks at: values, old names, hash routing. */
+/** What else a file says that the check looks at: values and hash routing. */
 export function extrasInText(text: string) {
   const values = [...text.matchAll(VALUE_LITERAL)].map((m) => ({
     value: m[2] ?? '',
@@ -148,9 +141,7 @@ export function extrasInText(text: string) {
   }));
   const valuesOnFields = [...text.matchAll(FIELD_WITH_VALUE)].map((m) => lineAt(text, m.index));
   const hashRouting = [...text.matchAll(HASH_ROUTING)].map((m) => lineAt(text, m.index));
-  const old = OLD_NAME.exec(text);
-  const oldNames = old ? [lineAt(text, old.index)] : [];
-  return { values, valuesOnFields, oldNames, hashRouting };
+  return { values, valuesOnFields, hashRouting };
 }
 
 /** The variables one file's text sets. */
@@ -227,7 +218,6 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
   const result: Omit<ScanResult, 'keys' | 'variables' | 'files' | 'base'> = {
     values: [],
     valuesOnFields: [],
-    oldNames: [],
     hashRouting: [],
     llmsTxt: [],
   };
@@ -263,7 +253,6 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
     const extras = extrasInText(text);
     result.values.push(...extras.values.map((v) => ({ ...v, file: source })));
     result.valuesOnFields.push(...extras.valuesOnFields.map((line) => ({ file: source, line })));
-    result.oldNames.push(...extras.oldNames.map((line) => ({ file: source, line })));
     result.hashRouting.push(...extras.hashRouting.map((line) => ({ file: source, line })));
   }
   return {

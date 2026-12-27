@@ -61,9 +61,6 @@ names a kind of thing. It may repeat, as on the rows of a list. Each such elemen
 { click: { key: 'service-row', value: 'haircut' } }
 ```
 
-Up to version 0.8 of the SDK the two attributes were `data-stephook-key` and `data-stephook-value`.
-The SDK still reads those.
-
 A value is never an internal id or personal data, and never the value to type into a field. The
 goal's markers and a branch's `when` markers are keys. Validation rejects any other way of naming an
 element, and a malformed key, with a message that says what to use.
@@ -357,7 +354,6 @@ them and presses the button on the page. Opening a link changes nothing.
 
 The service id comes from the catalog at https://salon.example/services.
 Each item there has data-stephook="service-row", and its id is in data-stephook-id.
-Some pages name these data-stephook-key and data-stephook-value.
 
 | Field   | Meaning                | Needed | Rules                  |
 |---------|------------------------|--------|------------------------|

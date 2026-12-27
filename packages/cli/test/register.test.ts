@@ -75,18 +75,9 @@ describe('the marker search', () => {
     ]);
   });
 
-  it('finds the old names, in markup and in a script', () => {
-    const source = `<li data-stephook-key="plan" data-stephook-value="basic">
-      <li data-stephook="row" data-stephook-value={slug}>
-      <script>el.dataset.stephookKey = 'booked'; el.setAttribute('data-stephook-key', 'total');`;
-    expect(keysInText(source).map(({ key, repeats }) => [key, repeats])).toEqual([
-      ['plan', true],
-      ['row', true],
-      ['booked', false],
-      ['total', false],
-    ]);
-    // The new attributes are not mistaken for each other.
-    expect(keysInText('<li data-stephook-id="basic" data-stephook-value="basic">')).toEqual([]);
+  it('finds only the exact attribute names', () => {
+    expect(keysInText('<li data-stephook-id="basic" data-stephook-key="plan">')).toEqual([]);
+    expect(keysInText("el.dataset.stephookKey = 'booked';")).toEqual([]);
   });
 
   it('ignores keys built at run time', () => {

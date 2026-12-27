@@ -220,43 +220,11 @@ describe('an editable element', () => {
   });
 });
 
-describe('the old attribute names, data-stephook-key and data-stephook-value', () => {
-  const ids = (mark: { marker: string; value?: string }) => allMarked(mark).map(({ id }) => id);
-
-  it('find an element, beside others that have the new ones', () => {
-    page(`<ul>
-      <li id="old-a" data-stephook-key="row" data-stephook-value="a"></li>
-      <li id="new-b" data-stephook="row" data-stephook-id="b"></li>
-      <li id="mixed-c" data-stephook="row" data-stephook-value="c"></li></ul>`);
-    expect(ids({ marker: 'row' })).toEqual(['old-a', 'new-b', 'mixed-c']);
-    expect(ids({ marker: 'row', value: 'a' })).toEqual(['old-a']);
-    expect(ids({ marker: 'row', value: 'b' })).toEqual(['new-b']);
-    expect(ids({ marker: 'row', value: 'c' })).toEqual(['mixed-c']);
-  });
-
-  it('give way to the new ones on an element that has both, which counts once', () => {
-    page(`<button id="same" data-stephook="k" data-stephook-key="k">Go</button>
-      <button id="other" data-stephook="new" data-stephook-key="old"
-        data-stephook-id="1" data-stephook-value="2">Go</button>`);
-    expect(obstacle({ marker: 'k' }, 'click')).toBeUndefined();
-    expect(ids({ marker: 'new', value: '1' })).toEqual(['other']);
-    expect(ids({ marker: 'new', value: '2' })).toEqual([]);
-    expect(ids({ marker: 'old' })).toEqual([]);
-  });
-
-  it('are repeated with a new one that has the same key', () => {
-    page('<button data-stephook-key="k">1</button><button data-stephook="k">2</button>');
-    expect(obstacle({ marker: 'k' }, 'click')).toMatchObject({ marking: { problem: 'repeated' } });
-  });
-
-  it('mark a dialog, and the options of a choose', () => {
-    const old = (html: string) =>
-      html.replaceAll('data-stephook=', 'data-stephook-key=').replaceAll('-id=', '-value=');
-    expect(fitsKind('confirm', page(old(dialog)))).toBe(true);
-    const select = page(
-      '<select data-stephook-key="s"><option value="17" data-stephook-value="cut">Cut</select>',
-    );
-    choose(select, 'cut', undefined, true);
-    expect((select as HTMLSelectElement).value).toBe('17');
+describe('an attribute with another name', () => {
+  it('marks nothing', () => {
+    page('<button data-stephook-key="k" data-stephook-value="a">Go</button>');
+    expect(allMarked({ marker: 'k' })).toEqual([]);
+    page('<button data-stephook="k" data-stephook-value="a">Go</button>');
+    expect(allMarked({ marker: 'k', value: 'a' })).toEqual([]);
   });
 });
