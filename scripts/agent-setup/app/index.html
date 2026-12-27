@@ -9,6 +9,7 @@
   <body>
     <main>
       <h1>Garage</h1>
+      <div id="account"></div>
       <form id="booking" novalidate>
         <h2>Book a visit</h2>
         <label for="day">Day</label>
@@ -20,6 +21,8 @@
           <option value="full-service">Full service</option>
         </select>
         <div id="details"></div>
+        <label for="phone">Phone, for a text when your car is ready</label>
+        <input id="phone" type="tel" />
         <button id="book">Book</button>
         <p id="message" role="status"></p>
       </form>
