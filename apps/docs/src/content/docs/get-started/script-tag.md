@@ -84,7 +84,7 @@ try yours, add a button to the journey's start page for now:
 <script>
   document.getElementById('try-it').addEventListener('click', async () => {
     const [tool] = await stephook.tools();
-    console.log(await tool.call({ 'book-date': '2027-03-01' }));
+    console.log(await stephook.callTool(tool.name, { 'book-date': '2027-03-01' }));
   });
 </script>
 ```

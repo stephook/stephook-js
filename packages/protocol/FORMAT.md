@@ -147,8 +147,8 @@ JSON Schema 2020-12; both `validateJourney` and the published schema check it.
 
 ### From a variable of the page
 
-A `fill` or `choose` step with `variable: 'phone'` takes its value from what the page sets with
-`stephook.setVariable('phone', …)`. It is a name, not a template.
+A `fill` or `choose` step with `variable: 'phone'` takes its value from the function the page
+gives `stephook.init` as `variables: { phone: () => … }`. It is a name, not a template.
 
 - **It is not an argument**, so agents aren't offered it. Where the page has
   no value, the user fills the field in.

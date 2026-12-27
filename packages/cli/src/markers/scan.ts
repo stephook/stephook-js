@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
+import { variablesIn } from './variables';
 
 /**
  * Finds `data-stephook` values by plain text search, the same in any framework or template
@@ -49,8 +50,6 @@ const SCRIPTED = [
 const VALUE = /data-stephook-id\b/;
 /** A file without this holds no marker. */
 const MARKED = /data-stephook|dataset\.stephook/;
-/** `stephook.setVariable('phone', …)`: the page gives a value. Only a name written out is found. */
-const VARIABLE = /\bstephook\w*\s*[?!]?\.\s*setVariable\s*\(\s*(["'`])([^"'`$\n]{1,100})\1/g;
 
 export interface FoundKey {
   key: string;
@@ -64,10 +63,10 @@ export interface FoundKey {
   secret: boolean;
 }
 
-/** A variable the source sets, for journeys to fill a field with. */
+/** A variable the source gives a function for, for journeys to fill a field with. */
 export interface FoundVariable {
   name: string;
-  /** Where it is set, relative to the repository's root, with `/`. */
+  /** Where it is given, relative to the repository's root, with `/`. */
   sources: string[];
   /** The first place in each file. */
   at: Place[];
@@ -141,9 +140,9 @@ export function extrasInText(text: string) {
   return { values, valuesOnFields, hashRouting: HASH_ROUTING.test(text) };
 }
 
-/** The variables one file's text sets. */
+/** The variables one file's text gives StepHook a function for. */
 export function variablesInText(text: string): { name: string; line: number }[] {
-  return [...text.matchAll(VARIABLE)].map((m) => ({ name: m[2]!, line: lineAt(text, m.index) }));
+  return variablesIn(text).map(({ name, at }) => ({ name, line: lineAt(text, at) }));
 }
 
 const git = (cwd: string, args: string[]) =>

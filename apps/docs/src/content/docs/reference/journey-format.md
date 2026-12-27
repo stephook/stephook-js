@@ -65,7 +65,7 @@ Type into the marked field.
 | `fill`     | Required | A name, or An object with `key`, `value` | Type into the marked field.                                                                                            |
 | `schema`   | Required | A JSON Schema                            |                                                                                                                        |
 | `optional` | Optional | `true` or `false`                        |                                                                                                                        |
-| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument.       |
+| `variable` | Optional | A name                                   | The name of a variable the page gives stephook.init a function for. The step takes its value and is not an argument.   |
 | `override` | Optional | `true` or `false`                        | With variable: an agent may give another value, and it is then used.                                                   |
 | `id`       | Optional | A name                                   | Names the step.                                                                                                        |
 | `timeout`  | Optional | A whole number                           |                                                                                                                        |
@@ -80,7 +80,7 @@ Pick from the marked list.
 | `choose`   | Required | A name, or An object with `key`, `value` | Pick from the marked list.                                                                                             |
 | `schema`   | Required | A JSON Schema                            |                                                                                                                        |
 | `optional` | Optional | `true` or `false`                        |                                                                                                                        |
-| `variable` | Optional | A name                                   | The name of a variable the page sets with stephook.setVariable. The step takes its value and is not an argument.       |
+| `variable` | Optional | A name                                   | The name of a variable the page gives stephook.init a function for. The step takes its value and is not an argument.   |
 | `override` | Optional | `true` or `false`                        | With variable: an agent may give another value, and it is then used.                                                   |
 | `id`       | Optional | A name                                   | Names the step.                                                                                                        |
 | `timeout`  | Optional | A whole number                           |                                                                                                                        |

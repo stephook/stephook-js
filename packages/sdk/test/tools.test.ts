@@ -4,7 +4,7 @@ import { createTool } from '../src/adapters/tool';
 import type { CallResult } from '../src/perform/result';
 import type { PerformRequest } from '../src/seams';
 import { createStephook } from '../src/shell';
-import { fakes, file, killed, omit, quote } from './fakes';
+import { fakes, file, killed, omit, quote, settle } from './fakes';
 
 const claim = {
   ...omit(quote, 'expose'),
@@ -118,8 +118,7 @@ describe('tools', () => {
       runId: 'r1',
     });
     stephook.init({ journeys: [quote] });
-    const [tool] = await stephook.tools();
-    expect(await tool!.call({ zip: '94103' })).toEqual({
+    expect(await stephook.callTool('get_quote', { zip: '94103' })).toEqual({
       status: 'waiting_for_confirmation',
       message: 'Tell the user.',
     });
@@ -136,12 +135,58 @@ describe('tools', () => {
   it('answers "turned off" on a tool the bot still holds', async () => {
     const { stephook, publish } = setup(undefined, file());
     stephook.init({ siteKey: 'sk_test', journeys: [quote] });
-    const [tool] = await stephook.tools();
     publish(file({}, killed));
-    expect(await tool!.call({ zip: '94103' })).toMatchObject({
+    expect(await stephook.callTool('get_quote', { zip: '94103' })).toMatchObject({
       status: 'not_run',
       error: { kind: 'turned_off' },
     });
+  });
+
+  it('answers a name the page does not have, and never rejects', async () => {
+    const { stephook, calls } = setup();
+    const missing = { status: 'not_run', error: { kind: 'not_registered' } };
+    expect(await stephook.callTool('get_quote')).toMatchObject(missing);
+    stephook.init({ journeys: [quote] });
+    expect(await stephook.callTool('get_quotes')).toMatchObject(missing);
+    expect(await stephook.callTool('constructor')).toMatchObject(missing);
+    expect(calls).toEqual([]);
+  });
+
+  it('gives a list that is plain data, so a chat can send it to its server', async () => {
+    const { stephook } = setup();
+    stephook.init({ journeys: [quote] });
+    const tools = await stephook.tools();
+    expect(JSON.parse(JSON.stringify(tools))).toEqual(tools);
+  });
+
+  it('does one call at a time, and looks a tool up in its turn', async () => {
+    const all = fakes();
+    const answers: ((result: CallResult) => void)[] = [];
+    const stephook = createStephook({
+      ...all.parts,
+      createTool: async () => createTool,
+      performer: async () => ({
+        perform: () => new Promise<CallResult>((resolve) => answers.push(resolve)),
+      }),
+    });
+    stephook.init({ siteKey: 'sk_test', journeys: [quote, claim] });
+    const stop = new AbortController();
+    const first = stephook.callTool('get_quote');
+    const second = stephook.callTool('file_claim');
+    const stopped = stephook.callTool('file_claim', {}, { signal: stop.signal });
+    const last = stephook.callTool('file_claim');
+    await settle();
+    expect(answers).toHaveLength(1);
+    stop.abort();
+    answers[0]!({ status: 'completed' });
+    expect(await first).toEqual({ status: 'completed' });
+    await settle();
+    expect(answers).toHaveLength(2);
+    answers[1]!({ status: 'declined' });
+    expect(await second).toEqual({ status: 'declined' });
+    expect(await stopped).toMatchObject({ status: 'not_run', error: { kind: 'cancelled' } });
+    all.publish(file({ 'file-claim': { enabled: false } }));
+    expect(await last).toMatchObject({ status: 'not_run' });
   });
 
   it('gives an empty list and reports it when its code does not load', async () => {

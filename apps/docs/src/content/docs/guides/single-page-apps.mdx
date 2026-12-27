@@ -34,8 +34,10 @@ while your route loads. See [Markers](/sdk/markers/).
 
 ## When the customer changes and the page doesn't
 
-If you set [variables](/sdk/variables/), they stay across routes. Call `stephook.clearVariables()` when
-the customer signs out or changes account, or the next one's form could get the last one's details.
+StepHook has nothing to clear. It asks your [variables](/sdk/variables/) and your
+[analytics ids](/sdk/events/#join-runs-with-your-own-analytics) afresh each time, so give it functions that look up who is
+signed in now, and never [a stored copy](/sdk/variables/#never-return-a-stored-copy). Reset your own forms when
+a customer signs out: what someone typed is still in them.
 
 ## When agents are offered the tool
 

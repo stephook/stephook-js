@@ -42,13 +42,12 @@ the CLI keeps them in the home folder, and `stephook link` uploads them once. A 
 
 The observer follows each journey, whoever acts. The WebMCP adapter offers it to agents as a tool when the journey allows it.
 
-- **`init(options)`** starts the SDK. Only the first call counts. Options: `siteKey` (the SDK loads
+- **`init(options)`** starts the SDK. Only the first call does; a later one can replace `variables` and `identify`, which is how a page with the script tag gives them. Options: `siteKey` (the SDK loads
   the site's journeys and settings from StepHook with it), `journeys` (journey data for local
   development and tests; the product team builds production journeys in StepHook), `bundleUrl`
   (a bundle served on your own machine in development) and `debug`.
-- **`register(journey)`** adds a journey, before or after `init`, and returns a function that
-  removes it. Ids are unique: the first journey with an id stays.
-- **`tools()`** lists the page's tools for your own chatbot, each with a `call`. See
+- **`tools()`** lists the page's tools for your own chatbot, as plain data, and
+  **`callTool(name, args, { signal })`** calls one. Calls take turns, across all tools. See
   [Tools for the page's own code](#tools-for-the-pages-own-code). It is the one way for a page's own code to run a journey.
 - **`on(type, handler)`** subscribes to one type of event, or to all of them with `event`, and
   returns a function that unsubscribes. Subscribe before `init` to hear what goes wrong in it.
@@ -299,9 +298,16 @@ A `fill` or `choose` step with a `variable` takes the page's value (`#own` in `p
 Without `override` it is not an argument: `collectArgs` leaves it out, and a call that gives it is
 refused.
 
-- The value is read when the field is filled, checked against the step's schema, and never put into
+- The page's function is asked just before the field is filled (`#ask`), and again if the field was not
+  ready. An answer after 3 seconds is dropped.
+- With it, the page is asked again about every field that calls have filled in, all at one moment. If one answer
+  differs, someone else is signed in: `#takeBack` empties the fields that still show what was put
+  there and ends the run as `abandoned`, and the call answers `failed`. If one can't be had, the field is left
+  to the user. `memory.filled` holds a salted 32-bit print to compare by, never a value. It outlives the
+  run, as the form does.
+- The value is checked against the step's schema, and never put into
   a secret field or a checkbox. Text that is already in the field stays.
-- With none, a call waits 3 seconds, then answers `waiting_for_confirmation`: the user fills it in.
+- With none, a call answers `waiting_for_confirmation`: the user fills it in.
 - A `variable` event says what came of the step. The last one of a run stands.
 - When the site refuses the value, neither its message nor the control's is passed on: both can
   quote it.
@@ -348,18 +354,18 @@ state and the four final paths. There are no parallel or history states and no d
 
 Every module emits through one bus (`src/events.ts`), which adds what every event carries: the
 format's version, a random id, the time, the site key, the bundle in use, the SDK's version and how
-it was installed, and the ids from `stephook.identify`. The types are `EventMap` in
+it was installed, and the ids from `identify`. The types are `EventMap` in
 `@stephook/protocol`, and its `event.v1.json` is what StepHook checks each event against. The tests
 check every event they hear against it too.
 
 - **`stephook.on(type, handler)`** is typed by the event's `type`, and `on('event', handler)` hears
   all of them. Augment `JourneySteps` in `@stephook/protocol` and `journeyId` and `stepId` are your
   own ids. A handler only listens: what it throws is reported once as an `sdk_error`.
-- **`stephook.identify({ sessionId, personId })`** gives the ids your own analytics uses, so results
-  can be joined with it. Each is a string of at most 128 characters. Never a name or an address.
-- **`stephook.setVariable(name, value)`** gives what the page knows for the journeys that take it, and
-  `clearVariables()` forgets it all. The shell holds the values in a `Map` and hands them to the
-  performer alone, one name at a time, through `PerformContext.variable`. They go into a field and
+- **`init({ identify })`** gives a function for the ids your own analytics uses, so results can be joined
+  with it. The bus asks it as it stamps each event, so it is synchronous: an answer that came later could be
+  the next user's. Each id is text or a number of at most 128 characters, and one with an `@` is left out.
+- **`init({ variables })`** gives a function for each thing the page knows. The shell holds the
+  functions, never an answer, and the performer asks one through `PerformContext.variable`. An answer goes into a field and
   nowhere else: not into `memory.values`, a saved run, a message or an event.
 - **`pageVisitId`** is on every event: a random id made once for each load of a page and kept
   nowhere. It says which events came from one visit to a page, and nothing about the person.

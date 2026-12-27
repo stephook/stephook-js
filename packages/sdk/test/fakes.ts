@@ -14,6 +14,7 @@ import type {
   PerformRequest,
 } from '../src/seams';
 import type { BundleClient } from '../src/bundle';
+import { REGISTER, type Register } from '../src/dev-hook';
 
 /** A site bundle with these settings for its journeys, and no journey of its own. */
 export const file = (
@@ -49,6 +50,10 @@ export const quote = defineJourney({
     { confirm: 'remind', required: false },
   ],
 });
+
+/** Adds a journey the way the testing helper does. */
+export const register = (stephook: object, journey: JourneyData) =>
+  (stephook as Record<symbol, Register>)[REGISTER]!(journey);
 
 /** Lets pending promises settle: an adapter loads in a few microtasks. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve));

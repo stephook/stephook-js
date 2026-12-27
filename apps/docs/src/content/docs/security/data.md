@@ -28,7 +28,7 @@ An event describes where a journey is, not what the person typed.
 - A random id for the event and for the run, and a fingerprint of the journey's version.
 - Your site key, the release of the site bundle in use, and the SDK's version.
 - The ids your own analytics uses for the visit and the person, only if your code gives them
-  with `stephook.identify`.
+  with [`identify`](/sdk/events/#join-runs-with-your-own-analytics). An id with an `@` in it is left out.
 - For a step: which step, where the run went, and for a failure only the kind of failure.
 - For the end of a run: how the journey went, whether its goal was met, the step it ended on, how
   long it took, and what drove it (the page, a tool call, your own code, or a test).
@@ -51,8 +51,8 @@ the same for everyone who reads it, and says nothing about the visitor.
 
 - **What a person types.** The SDK doesn't record it. A site's own error message can quote it, so
   an event carries the kind of error and never the message.
-- **[Variables](/sdk/variables/).** What your code gives with `stephook.setVariable` goes into a field
-  on the page and stays in the page's memory. An event says whether a step used one, never the value.
+- **[Variables](/sdk/variables/).** What your functions return goes into a field on the page. StepHook
+  keeps no copy, also not in the page's memory. An event says whether a step used one, never the value.
 - **Response bodies.** A journey can name fields of a response to report. Only those fields are
   read, and they are in the event that ends the run. Nothing else of the response is.
 - **What was thrown.** When something goes wrong inside the SDK, your handlers get the error. An

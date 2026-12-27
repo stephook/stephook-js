@@ -29,15 +29,16 @@ export type EventOf<Type extends EventType> = Type extends Thrower ? EventMap[Ty
 export interface InitOptions {
     bundleUrl?: string;
     debug?: boolean;
+    // Warning: (ae-forgotten-export) The symbol "AnalyticsIds" needs to be exported by the entry point index.d.ts
+    identify?: () => AnalyticsIds | null | undefined;
     journeys?: readonly JourneyData[];
     siteKey?: string | undefined;
+    // Warning: (ae-forgotten-export) The symbol "Variable" needs to be exported by the entry point index.d.ts
+    variables?: Record<string, Variable>;
 }
 
 // @public
 export interface PageTool {
-    call(args?: Record<string, unknown>, options?: {
-        signal?: AbortSignal;
-    }): Promise<ToolResult>;
     description: string;
     inputSchema: {
         additionalProperties: false;
@@ -82,17 +83,13 @@ export type RejectReason = 'bad_shape' |
 
 // @public (undocumented)
 export interface Stephook {
-    clearVariables(): void;
-    identify(ids: {
-        personId?: string;
-        sessionId?: string;
-    }): void;
+    callTool(name: string, args?: unknown, options?: {
+        signal?: AbortSignal;
+    }): Promise<ToolResult>;
     init(options?: InitOptions): void;
     on<Type extends EventType>(type: Type, handler: EventHandler<Type>): () => void;
     // (undocumented)
     on(type: 'event', handler: (event: StephookEvent) => void): () => void;
-    register(journey: JourneyData): () => void;
-    setVariable(name: string, value: string | number | null | undefined): void;
     tools(): Promise<PageTool[]>;
 }
 

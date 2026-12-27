@@ -122,15 +122,16 @@ describe('stephook check', () => {
   describe('a journey that fills in a variable', () => {
     const [first, ...rest] = JOURNEY.steps;
     const journeys = [{ ...JOURNEY, steps: [{ ...first, variable: 'visitDay' }, ...rest] }];
-    const set = (name: string) => `${PAGE}<script>stephook.setVariable('${name}', day);</script>`;
+    const set = (name: string) =>
+      `${PAGE}<script>stephook.init({ variables: { '${name}': () => day } });</script>`;
 
-    it('passes when the source sets it, and fails when it no longer does', async () => {
+    it('passes when the source gives it, and fails when it no longer does', async () => {
       const found = await project(set('visitDay'), bundle({ journeys }));
       expect((await found.run('check')).code).toBe(0);
       const gone = await (await project(PAGE, bundle({ journeys }))).run('check');
       expect(gone.code).toBe(1);
       expect(gone.out).toContain(
-        'The journey "book-visit", step "day", fills in the variable "visitDay", which the source doesn\'t set.',
+        'The journey "book-visit", step "day", fills in the variable "visitDay", which the source doesn\'t give.',
       );
       expect(gone.out).toContain('  variable-missing');
     });

@@ -80,10 +80,10 @@ async function open(path: string) {
       ),
     );
   const call = (args: Record<string, unknown>): Promise<ToolResult> =>
-    page.evaluate(async (args) => {
-      const [tool] = await (window as unknown as { stephook: Stephook }).stephook.tools();
-      return tool!.call(args);
-    }, args);
+    page.evaluate(
+      (args) => (window as unknown as { stephook: Stephook }).stephook.callTool('buy_cover', args),
+      args,
+    );
   return { page, list, call };
 }
 

@@ -266,7 +266,7 @@ export type PartialFillEvent = EventEnvelope &
  *
  * - `used`: the page's value was filled in.
  * - `not_needed`: the field already had a value, or an agent gave one it may give.
- * - `not_set`: the page has not set the variable.
+ * - `not_set`: the page had no value for the variable, or its function failed or took too long.
  * - `invalid`: the step can't take the value: it breaks the step's schema, or the field takes a
  *   secret or is a checkbox.
  * - `refused`: the site refused the value, or doesn't offer it.

@@ -144,7 +144,7 @@ interface StepBase {
 /** Where a `fill` or `choose` step takes its value from, when it is the page. */
 interface FromVariable {
   /**
-   * The name of a variable the page sets, with `stephook.setVariable('phone', user.phone)`. The
+   * The name of a variable the page gives `stephook.init` a function for: `variables: { phone }`. The
    * step takes its value, and is no longer an argument: agents aren't offered it. Where the page has
    * none, the user fills the field in. 1 to 64 letters and digits, starting with a lowercase letter.
    *
