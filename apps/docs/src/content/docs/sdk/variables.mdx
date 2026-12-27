@@ -42,10 +42,19 @@ in. When someone else signs in, it returns their value.
   the ones it has filled in.
 - **A value** is text or a number, at most 1,024 characters. There are no yes-or-no values, and a
   variable never ticks a checkbox, so a site can't give its customer's consent for them.
-- **A name** has 1 to 64 letters and digits and starts with a lowercase letter. Write the names out
-  in the call to `init`, or in a constant of the same file. `npx stephook register` finds them with a text search and tells
-  your product team, and [`stephook check`](/cli/check/) fails when a live journey uses one your code no
-  longer gives.
+- **A name** has 1 to 64 letters and digits and starts with a lowercase letter.
+
+### How your product team sees it
+
+You declare a variable once, in `init`. There is no second place to add it. The
+[`npx stephook register`](/cli/register/) you already run for your markers also reads the names of your variables
+from your code, and puts them in the dashboard for your product team to pick from.
+
+The names don't come from the live page, because your site key is public: anyone could send names with it. They
+come from a developer who is signed in, or from your CI with a site token.
+
+It is a text search, so write each name out in the call to `init`, or in a constant of the same file.
+[`stephook check`](/cli/check/) fails when a live journey uses a variable your code no longer gives.
 
 ### With the script tag
 
