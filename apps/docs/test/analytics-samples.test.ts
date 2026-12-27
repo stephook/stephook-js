@@ -105,7 +105,7 @@ async function finish(
     const settings = { integrations: { 'Segment.io': { apiKey: 'key' } } };
     return route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: request.url().includes('cdn.segment.com') ? settings : {},
+      json: new URL(request.url()).hostname === 'cdn.segment.com' ? settings : {},
     });
   });
   await page.goto('https://shop.example/');
