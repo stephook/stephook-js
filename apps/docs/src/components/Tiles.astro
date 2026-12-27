@@ -9,17 +9,19 @@
 import browser from '../icons/browser.svg?raw';
 import code from '../icons/code.svg?raw';
 import desktop from '../icons/desktop.svg?raw';
+import langchain from '../icons/langchain.svg?raw';
 import tanstack from '../icons/tanstack.svg?raw';
 import vercel from '../icons/vercel.svg?raw';
 
+const logo = (svg: string) => `<span class="logo">${svg}</span>`;
 const letter = (text: string) => `<span class="letter" data-letter="${text}"></span>`;
 const icons: Record<string, string> = {
-  'Vercel AI SDK': vercel,
-  'TanStack AI': tanstack,
+  'Vercel AI SDK': logo(vercel),
+  'TanStack AI': logo(tanstack),
   'OpenAI SDK': letter('O'),
   'Claude SDK': letter('C'),
   'Google Gen AI SDK': letter('G'),
-  LangChain: letter('L'),
+  LangChain: logo(langchain),
   'Custom loop': code,
   ChatGPT: desktop,
   Opera: browser,
@@ -77,6 +79,14 @@ const html = (await Astro.slots.render('default')).replace(
   .tiles .icon svg {
     width: 1.5rem;
     height: 1.5rem;
+  }
+  /* The makers offer their logos in black and in white, and don't allow another colour. */
+  .tiles .logo {
+    display: contents;
+    color: #000;
+  }
+  :root[data-theme='dark'] .tiles .logo {
+    color: #fff;
   }
   .tiles .letter {
     display: grid;
