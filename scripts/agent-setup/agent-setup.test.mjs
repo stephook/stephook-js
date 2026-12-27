@@ -131,11 +131,11 @@ test('a try that stopped at the confirmation is not a completed one', () => {
 
 test('gives a journey the values of one service, whatever its steps are called', () => {
   const fields = {
-    'visit-day': 'day',
-    'visit-service': 'service',
-    'tyre-size': 'size',
-    mileage: 'mileage',
-    'visit-phone': 'phone',
+    'visit-day': ['day'],
+    'visit-service': ['service'],
+    'tyre-size': ['size'],
+    mileage: ['mileage'],
+    'visit-phone': ['phone'],
   };
   expect(valuesFor(JOURNEY, 'tyres', fields)).toEqual({
     'visit-day': '2027-03-01',
@@ -152,6 +152,13 @@ test('gives a journey the values of one service, whatever its steps are called',
   };
   expect(valuesFor(asks, 'tyres', fields)).toHaveProperty('visit-phone');
   expect(withVariable([asks], fields)).toEqual([]);
+  // One marker on both fields that a service swaps gets the value of the one that shows.
+  const shared = { ...fields, 'visit-detail': ['size', 'mileage'] };
+  const detail = {
+    steps: [{ choose: 'visit-service' }, { id: 'detail', fill: 'visit-detail' }],
+  };
+  expect(valuesFor(detail, 'tyres', shared)).toHaveProperty('detail', '205/55 R16');
+  expect(valuesFor(detail, 'full-service', shared)).toHaveProperty('detail', '42000');
   // A journey that does one service only does not let the visitor pick.
   const steps = JOURNEY.steps.filter(({ choose }) => !choose);
   expect(valuesFor({ steps }, 'tyres', fields)).toBeUndefined();

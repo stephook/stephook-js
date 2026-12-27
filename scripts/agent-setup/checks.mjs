@@ -76,6 +76,7 @@ const launch = () =>
 export async function look(url) {
   const browser = await launch();
   const seen = {};
+  /** By marker: the ids of the fields that carry it. One marker may serve two that never show at once. */
   const fields = {};
   try {
     for (const [value, label] of Object.entries(SERVICES)) {
@@ -88,7 +89,9 @@ export async function look(url) {
             await page.screenshot({ style: 'stephook-dev-overlay { display: none !important }' })
           ).toString('base64'),
         };
-        for (const [key, id] of await page.evaluate(marked)) fields[key] = id;
+        for (const [key, id] of await page.evaluate(marked)) {
+          fields[key] = [...new Set([...(fields[key] ?? []), id])];
+        }
       };
       await page.goto(url, { waitUntil: 'networkidle' });
       await keep('as it opens');
@@ -149,13 +152,14 @@ export function valuesFor(journey, service, fields) {
   const values = {};
   let picks = false;
   for (const { name, key, variable } of takers(journey.steps)) {
-    const field = fields[key];
-    if (field === 'service') {
+    const isFor = (id) => fields[key]?.includes(id);
+    if (isFor('service')) {
       values[name] = service;
       picks = true;
-    } else if (field === 'day' || field === own) values[name] = VALUES[field];
+    } else if (isFor('day')) values[name] = VALUES.day;
+    else if (isFor(own)) values[name] = VALUES[own];
     // With a variable the page has to give it. Its value is left out, so the run shows that it does.
-    else if (field === 'phone' && variable === undefined) values[name] = VALUES.phone;
+    else if (isFor('phone') && variable === undefined) values[name] = VALUES.phone;
   }
   return picks ? values : undefined;
 }
@@ -163,7 +167,7 @@ export function valuesFor(journey, service, fields) {
 /** The journeys that take the phone number from a variable of the page. */
 export const withVariable = (journeys, fields) =>
   journeys.filter(({ steps }) =>
-    [...takers(steps)].some(({ key, variable }) => fields[key] === 'phone' && variable),
+    [...takers(steps)].some(({ key, variable }) => fields[key]?.includes('phone') && variable),
   );
 
 /* global window */
