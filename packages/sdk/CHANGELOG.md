@@ -1,5 +1,29 @@
 # @stephook/sdk
 
+## 0.12.0
+
+### Minor Changes
+
+- [#187](https://github.com/stephook/stephook-js/pull/187) [`3b1edc2`](https://github.com/stephook/stephook-js/commit/3b1edc2c7a08980e530bc13b5a76bf37ce53075b) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook.tools()` gives your own chatbot the tools your product team built for the page: a name, a description, a JSON Schema and a `call` function for each. It works with any model and needs no WebMCP. Where the user has to confirm, `call` answers `waiting_for_confirmation` straight away instead of waiting. WebMCP registers the same tools, where it is turned on.
+
+- [#190](https://github.com/stephook/stephook-js/pull/190) [`7fa6bcb`](https://github.com/stephook/stephook-js/commit/7fa6bcbfc6c8545e93b1720d6cc091bde099d450) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Links to journeys, briefs and catalogs are gone. A journey is a tool: your own chatbot gets it from `stephook.tools()`, and agents in the browser get it over WebMCP where your product team turns that on.
+
+  - **Format:** `expose` takes `webmcp` only, a `choose` step has no `from`, and settings have no `links`. `renderBrief`, `checkBrief` and the brief and catalog schemas are removed. The SDK ignores all of these in a bundle made before.
+  - **SDK:** `@stephook/sdk/server` and `openJourneyLink` are removed. A `choose` step still matches an option by its `data-stephook-id`. A page with `#sh.journey=…` in its address opens as any other page.
+  - **One way to run a journey:** `stephook.journey(id).perform()` is removed. Use the tools of `stephook.tools()` in your own code, and `runJourney` from `@stephook/sdk/testing` in tests.
+  - **CLI:** `stephook brief`, `dev --host`, `drafts --kind`, the `llms_txt` tool and the `link-` and `llms-` checks are removed. A new check, `secret-field`, fails a journey that takes a password, payment detail or one-time code.
+
+  To upgrade, remove the route that serves your briefs and `briefPrefix` from `stephook.config.ts`.
+
+### Patch Changes
+
+- [#190](https://github.com/stephook/stephook-js/pull/190) [`7fa6bcb`](https://github.com/stephook/stephook-js/commit/7fa6bcbfc6c8545e93b1720d6cc091bde099d450) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `runJourney` and `stephook try` say when the page loaded again while a journey ran, for example because a dev server reloaded it. Before, they failed with "Cannot read properties of undefined".
+
+- [#189](https://github.com/stephook/stephook-js/pull/189) [`04eb6c1`](https://github.com/stephook/stephook-js/commit/04eb6c15eab3b0cc894d37bff0a9613e3da5b21d) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The README opens with what StepHook is: tools for chatbots and AI agents, built out of the website
+  you already have.
+- Updated dependencies [[`7fa6bcb`](https://github.com/stephook/stephook-js/commit/7fa6bcbfc6c8545e93b1720d6cc091bde099d450)]:
+  - @stephook/protocol@0.11.0
+
 ## 0.11.0
 
 ### Minor Changes
