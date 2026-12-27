@@ -34,6 +34,11 @@ export const stephook = createStephook({
     await observer.ready();
     return (await import('./perform')).performer;
   },
+  async createTool() {
+    // A run from the page before goes on only once something observes this one.
+    await observer.ready();
+    return (await import('./adapters/tool')).createTool;
+  },
   hasPage: () => typeof document !== 'undefined',
   recognize: async (isActing) => (await import('./agent')).createRecognizer(isActing),
 });

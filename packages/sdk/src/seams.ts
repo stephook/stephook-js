@@ -3,12 +3,13 @@
  * API. The shell owns the order things happen in and catches what a module throws.
  */
 import type { Adapter, Install, JourneyData, PerformChannel, RunChannel } from '@stephook/protocol';
+import type { AgentTool } from './adapters/connection';
 import type { Recognizer } from './agent';
 import type { Beacon } from './beacon';
 import type { JourneyEngine, Run, RunSnapshot, RunView } from './engine';
 import type { EventInput } from './events';
 import type { LinkLeft } from './perform/args';
-import type { CallResult } from './perform/result';
+import type { CallResult, ToolResult } from './perform/result';
 import type { Resolved } from './resolver';
 import type { BundleClient, BundleOptions } from './bundle';
 
@@ -142,6 +143,16 @@ export interface AdapterContext extends JourneyContext {
   perform(input: unknown, signal: AbortSignal, link?: LinkCall): Promise<CallResult>;
 }
 
+/** A journey as one tool, for whoever calls it: the page's own code or an adapter. */
+export interface JourneyTool {
+  /** What an agent reads of it, as settings have it now. */
+  describe(): AgentTool;
+  /** Whether a call can do something on this page: it starts here, or its run is still going on. */
+  isUseful(): boolean;
+  /** One call. It returns at a confirmation, and never rejects. */
+  call(input: unknown, signal: AbortSignal): Promise<ToolResult>;
+}
+
 /** Turns what happens on the page into step events, whoever acts. Attached to every journey. */
 export interface Observer {
   attach(journey: JourneyData, context: ObserverContext): void;
@@ -168,6 +179,10 @@ export interface Parts {
   links?: LinkSource;
   /** Loaded the first time a journey is performed, as its own chunk. */
   performer?: () => Promise<Performer>;
+  /** Loaded the first time the page asks for its tools, as its own chunk. */
+  createTool?: () => Promise<
+    (journey: JourneyData, context: AdapterContext, channel: PerformChannel) => JourneyTool
+  >;
   /** Called only with a site key or a local bundle, so without them nothing is fetched. */
   createBundle: (options: BundleOptions) => BundleClient;
   /** How the SDK got onto the page. Defaults to `npm`. */

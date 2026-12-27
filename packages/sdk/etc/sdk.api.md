@@ -7,9 +7,19 @@
 import { EventMap } from '@stephook/protocol';
 import { EventType } from '@stephook/protocol';
 import { JourneyData } from '@stephook/protocol';
+import { JsonSchema } from '@stephook/protocol';
 import { RunGoal } from '@stephook/protocol';
 import { RunPath } from '@stephook/protocol';
 import { StepErrorKind } from '@stephook/protocol';
+
+// @public
+export interface CallResult extends Omit<PerformResult, 'status'> {
+    // (undocumented)
+    status: CallStatus;
+}
+
+// @public
+export type CallStatus = PerformStatus | 'waiting_for_confirmation';
 
 // @public (undocumented)
 export type EventHandler<Type extends EventType = EventType> = (event: EventOf<Type>) => void;
@@ -34,6 +44,22 @@ export interface JourneyHandle {
     // (undocumented)
     readonly id: string;
     perform(args?: Record<string, unknown>, options?: PerformOptions): Promise<PerformResult>;
+}
+
+// @public
+export interface PageTool {
+    call(args?: Record<string, unknown>, options?: {
+        signal?: AbortSignal;
+    }): Promise<ToolResult>;
+    description: string;
+    inputSchema: {
+        additionalProperties: false;
+        properties: Record<string, JsonSchema>;
+        required: string[];
+        type: 'object';
+    };
+    name: string;
+    title?: string;
 }
 
 // @public (undocumented)
@@ -104,10 +130,14 @@ export interface Stephook {
     on(type: 'event', handler: (event: StephookEvent) => void): () => void;
     register(journey: JourneyData): () => void;
     setVariable(name: string, value: string | number | null | undefined): void;
+    tools(): Promise<PageTool[]>;
 }
 
 // @public
 export type StephookEvent = { [Type in EventType]: EventOf<Type>; }[EventType];
+
+// @public
+export type ToolResult = Omit<CallResult, 'runId'>;
 
 
 export * from "@stephook/protocol";

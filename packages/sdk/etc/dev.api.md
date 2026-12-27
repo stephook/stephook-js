@@ -7,6 +7,7 @@
 import { EventMap } from '@stephook/protocol';
 import { EventType } from '@stephook/protocol';
 import { JourneyData } from '@stephook/protocol';
+import { JsonSchema } from '@stephook/protocol';
 import { RunGoal } from '@stephook/protocol';
 import { RunPath } from '@stephook/protocol';
 import { StepErrorKind } from '@stephook/protocol';

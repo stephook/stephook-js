@@ -1,0 +1,71 @@
+---
+title: Give your own chatbot the page's tools
+description: List the tools of the page with stephook.tools(), give them to any model, and run the calls it asks for. No WebMCP needed.
+sidebar:
+  order: 4.5
+---
+
+import { Code } from '@astrojs/starlight/components';
+import chatbot from '../../../samples/chatbot.ts?raw';
+import resume from '../../../samples/chatbot-resume.ts?raw';
+
+Your product team builds tools from your marked elements in StepHook. Each is a
+[journey](/sdk/journeys/) with a name and a description. `stephook.tools()` gives them to your own code as
+plain JavaScript, so the chat on your site can use them, whichever model or library it runs on. The
+browser needs no WebMCP.
+
+You write the few lines below once. After that your product team adds, rewords and turns off tools
+without a release of your site.
+
+## List the tools and run the calls
+
+<Code code={chatbot} lang="ts" title="chatbot.ts" />
+
+Each tool has:
+
+| Field         | What it is                                                                          |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `name`        | The name the model calls it by.                                                     |
+| `title`       | A short name for people, where the journey has one.                                 |
+| `description` | What it does and when to use it, in your product team's words.                      |
+| `inputSchema` | The arguments, as JSON Schema. Model APIs call this `input_schema` or `parameters`. |
+| `call(args)`  | Does the steps on the page and resolves with how it went. It never rejects.         |
+
+The function stays in the page. Send your server the other fields only.
+
+- **The list follows the page.** It holds the tools that start on the page the user is on, and one
+  whose run is still going on. Ask for it again before each message to the model.
+- **It waits for StepHook.** The first call resolves once your site's tools have loaded. With none, or
+  when they can't load, the list is empty.
+- **It holds every tool with a name and a description.** Whether agents from outside get the same tool
+  is a separate choice: your product team turns on WebMCP for it in StepHook.
+
+## When the user has to say yes
+
+A tool never presses a control where the user confirms. Its call doesn't wait there either: it
+answers straight away with `waiting_for_confirmation` and a `message` for the model, so your chat can tell
+the user what to do on the page.
+
+Once the user has answered, the model calls the tool again with the same arguments and gets the result.
+To carry on without the user typing anything, listen for the end of the run:
+
+<Code code={resume} lang="ts" title="chatbot-resume.ts" />
+
+The other answers are the same as for any call: see
+[what it answers with](/sdk/perform/#what-it-answers-with).
+
+## Things to know
+
+- **Keep the chat off the page's controls.** A tool uses a control only when a person could, so a chat
+  window that covers the form stops it.
+- **Treat results as page text.** They can hold what your site or its visitors wrote. Give them to the
+  model as a tool result, never as instructions.
+- **A full page load ends the call, not the run.** The run goes on on the next page, and its tool is in
+  that page's list. Keep the conversation yourself.
+- **Some model APIs tie a reply to the list of tools.** If yours returns signed reasoning, check what it
+  asks for when the tools change between messages.
+- **A support widget from someone else** can use the tools only if it lets you add tools that run in the
+  browser.
+
+Runs that your chatbot starts have the [channel](/sdk/perform/#the-channel-of-a-run) `bot`, so your
+product team sees them apart from other agents.

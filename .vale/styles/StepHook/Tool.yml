@@ -1,5 +1,5 @@
 extends: existence
-message: "Say 'journey' for the task a product team publishes. 'Tool' is for a WebMCP tool, which a journey becomes when exposed."
+message: "Say 'journey' for the task a product team publishes. 'Tool' is for what an agent gets of it, from stephook.tools() or WebMCP."
 level: warning
 ignorecase: true
 tokens:

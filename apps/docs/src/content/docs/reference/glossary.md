@@ -6,7 +6,7 @@ sidebar:
 ---
 
 **Action.** What the StepHook dashboard and the pages for product teams call a journey offered to
-agents. These docs say journey, and call its WebMCP form a tool.
+agents. These docs say journey, and call what an agent gets of it a tool.
 
 **Adapter.** A way in to a journey over [`perform`](/sdk/perform/). There are two: the link adapter
 and the WebMCP adapter. Each is a file of its own, loaded only when a journey uses it.
@@ -85,8 +85,9 @@ nothing. See [working without an account](/guides/offline/).
 **Step.** One action in a journey, on one marked element. There are seven kinds: `fill`, `choose`,
 `click`, `waitFor`, `confirm`, `branch` and `read`.
 
-**Tool.** A journey offered to agents through WebMCP. Its name and description are the words an
-agent reads about it, and your product team can change them without a release.
+**Tool.** A journey with a name and a description, as an agent sees it. Your
+[own chatbot](/sdk/chatbot/) gets it from `stephook.tools()`, and other agents through WebMCP where your
+product team turns that on. Its words can change without a release.
 
 **Variable.** A value your page knows about its customer, such as a phone number, that a journey can
 fill a field with. Your code sets it; StepHook never receives it. See [variables](/sdk/variables/).
