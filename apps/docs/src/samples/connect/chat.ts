@@ -36,10 +36,8 @@ export async function chat(message: string): Promise<string> {
     }
 
     const results = [];
-    // One at a time: they act on the same page.
     for (const { id, name, args } of reply.calls) {
-      const tool = tools.find((each) => each.name === name);
-      const result = tool ? await tool.call(args) : { status: 'not_run' };
+      const result = await stephook.callTool(name, args);
       results.push({ id, name, result: JSON.stringify(result) });
     }
     next = { input: results, state: reply.state };

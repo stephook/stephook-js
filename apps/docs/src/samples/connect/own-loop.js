@@ -20,10 +20,8 @@ export async function chat(text) {
     messages.push({ role: 'assistant', ...reply });
     if (reply.calls.length === 0) return reply.text;
 
-    // One at a time: they act on the same page.
     for (const { id, name, args } of reply.calls) {
-      const tool = tools.find((each) => each.name === name);
-      const result = tool ? await tool.call(args) : { status: 'not_run' };
+      const result = await stephook.callTool(name, args);
       messages.push({ role: 'tool', id, name, result });
     }
   }

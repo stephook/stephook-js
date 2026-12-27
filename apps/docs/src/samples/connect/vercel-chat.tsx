@@ -16,10 +16,7 @@ export function Chat() {
     // Once the page has run the calls, the model gets the results.
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
-      const tool = (await stephook.tools()).find(({ name }) => name === toolCall.toolName);
-      const output = tool
-        ? await tool.call(toolCall.input as Record<string, unknown>)
-        : { status: 'not_run' };
+      const output = await stephook.callTool(toolCall.toolName, toolCall.input);
       // Don't await this one: the AI SDK would wait for itself.
       void addToolOutput({ tool: toolCall.toolName, toolCallId: toolCall.toolCallId, output });
     },

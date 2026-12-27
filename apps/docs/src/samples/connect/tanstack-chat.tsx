@@ -20,7 +20,7 @@ export function Chat() {
         description: tool.description,
         inputSchema: tool.inputSchema as JSONSchema,
       }).client(async (args) => {
-        const result = await tool.call(args as Record<string, unknown>);
+        const result = await stephook.callTool(tool.name, args);
         // The call can have led to another page, which has other tools.
         await readTools();
         return result;
