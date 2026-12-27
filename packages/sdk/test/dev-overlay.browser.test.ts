@@ -118,16 +118,22 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
   });
 
-  it('says whether the page has set a variable, and never what to', async () => {
+  it('says whether the page has a function for a variable, and never asks it', async () => {
     const [day, ...rest] = journey.steps;
     const the = { ...journey, steps: [{ ...day, variable: 'visitDay' }, ...rest] };
     const { page, panel } = await open(undefined, the);
     const first = panel.locator('li').first();
-    await expect.poll(() => first.textContent()).toContain('{{visitDay}}: not set on this page');
+    await expect
+      .poll(() => first.textContent())
+      .toContain('{{visitDay}}: this page has no function for it');
     await page.evaluate(() =>
-      (window as unknown as { stephook: Stephook }).stephook.setVariable('visitDay', '2027-04-09'),
+      (window as unknown as { stephook: Stephook }).stephook.init({
+        variables: { visitDay: () => '2027-04-09' },
+      }),
     );
-    await expect.poll(() => first.textContent()).toContain('{{visitDay}}: set on this page');
+    await expect
+      .poll(() => first.textContent())
+      .toContain('{{visitDay}}: this page has a function for it');
     expect(await panel.textContent()).not.toContain('2027-04-09');
   });
 

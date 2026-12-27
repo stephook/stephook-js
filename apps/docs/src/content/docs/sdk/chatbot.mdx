@@ -29,9 +29,13 @@ Each tool has:
 | `title`       | A short name for people, where the journey has one.                                 |
 | `description` | What it does and when to use it, in your product team's words.                      |
 | `inputSchema` | The arguments, as JSON Schema. Model APIs call this `input_schema` or `parameters`. |
-| `call(args)`  | Does the steps on the page and resolves with how it went. It never rejects.         |
 
-The function stays in the page. Send your server the other fields only.
+That is plain data, so you can send the list to your server as it is.
+
+`stephook.callTool(name, args)` does the steps on the page and resolves with how it went. It never
+rejects: a name the page doesn't have answers `not_run`, so you can pass on whatever the model asks
+for. Calls take turns, since a model can ask for several at once and the page can do one at a time. To
+stop a call, give it a `signal`: `callTool(name, args, { signal })`.
 
 - **The list follows the page.** It holds the tools that start on the page the user is on, and one
   whose run is still going on. Ask for it again before each message to the model.

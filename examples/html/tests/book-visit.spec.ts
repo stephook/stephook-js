@@ -41,7 +41,8 @@ interface Agent {
 
 /** The page's tools, as its own code gets them from the SDK. */
 interface Chat {
-  tools(): Promise<{ name: string; call(args: object): Promise<object> }[]>;
+  tools(): Promise<{ name: string }[]>;
+  callTool(name: string, args: object): Promise<object>;
 }
 
 /** What the SDK reported when the run ended. Listens before the confirmation is pressed. */
@@ -74,8 +75,8 @@ test("the site's own chatbot calls the tool, which waits for the person to confi
   // What the page's own code does: take the list for its model, then run the call it asks for.
   const answer = await page.evaluate(async () => {
     const { stephook } = window as unknown as { stephook: Chat };
-    const tool = (await stephook.tools()).find(({ name }) => name === 'book_visit');
-    return tool?.call({ day: '2027-03-01', service: 'tyres' });
+    const [tool] = await stephook.tools();
+    return stephook.callTool(tool!.name, { day: '2027-03-01', service: 'tyres' });
   });
   expect(answer).toMatchObject({ status: 'waiting_for_confirmation' });
   await expect(page.locator('[data-stephook="day"]')).toHaveValue('2027-03-01');

@@ -9,7 +9,7 @@ Until 1.0, a breaking change raises the minor version (see
 [RELEASING.md](https://github.com/stephook/stephook-js/blob/main/RELEASING.md)). Each one is listed
 in the package's changelog and links a guide here that says what changed and what to do.
 
-No version has a breaking change yet.
+- [SDK 0.13.0](/changelog/upgrade/0-13-0/): variables and analytics ids are functions, and `callTool`.
 
 ## For maintainers
 

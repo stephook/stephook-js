@@ -29,7 +29,7 @@ No model key and no network call to StepHook. The tests build the app with
 `NEXT_PUBLIC_STEPHOOK_TEST=true`, which also sets `window.stephook` so the Playwright helper in
 `@stephook/sdk/testing` can listen to it. They cover:
 
-- **The site's own chatbot.** `stephook.tools()` gives the page's code the tool. Its call fills the real
+- **The site's own chatbot.** `stephook.tools()` gives the page's code the tool, and `callTool` fills the real
   form and stops at the site's own confirm button, which the test then presses as the person.
 - **WebMCP.** With `expose: ['webmcp']`, the visitor moves from the home page to `/book` with the
   app's own link. An agent's call then fills the real form, gets `waiting_for_confirmation`, and
