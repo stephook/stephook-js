@@ -1,6 +1,6 @@
 ---
 title: How StepHook works
-description: 'Why agents should use your page as it is, the one journey behind every way in, and who owns which part.'
+description: 'How a tool is built from your page as it is, the one journey behind every way in, and who owns which part.'
 sidebar:
   order: 1
 ---
@@ -8,13 +8,13 @@ sidebar:
 import { Code } from '@astrojs/starlight/components';
 import bookVisit from '../../../samples/book-visit.journey.json?raw';
 
-Every interface will ship a way for agents to use it, and that way will mirror the interface people
-already use. StepHook is built on that bet. An agent doing a task on your site should do it through
-your real page: the same fields, the same buttons, the same confirmations a person sees. Nothing is
-built beside your page for agents only.
+StepHook lets your product team build tools for chatbots and AI agents out of the website you already
+have, and change them without a release.
 
-StepHook lets your product team decide, without a release, what agents can do on your site, and
-learn where they fail.
+A tool is a task on your real page, such as booking a visit. It fills the same fields and clicks the
+same buttons a person would, so it can do nothing a person couldn't. It stops where the user has to
+confirm. In StepHook you build one as a [journey](/sdk/journeys/). Your product team decides which
+there are, what they are called and what they do, and learns where they fail.
 
 ## Who owns what
 

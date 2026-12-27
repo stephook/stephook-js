@@ -6,8 +6,9 @@ sidebar:
   order: 0
 ---
 
-StepHook is the control plane for how AI agents use your website. You mark the elements a task uses,
-once. Your product team decides what agents can do with them, and changes it without a release.
+StepHook lets your product team build tools for chatbots and AI agents out of the website you already
+have, and change them without a release. You mark the elements a task uses, once. Your product team
+builds the rest on those marks.
 
 ## Try it
 
