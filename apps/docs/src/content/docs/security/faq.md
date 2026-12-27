@@ -70,9 +70,10 @@ and asks StepHook for nothing. See [working without an account](/guides/offline/
 **How do people sign in to StepHook?** With an email address and a password or a passkey, and
 optionally an authenticator app as a second factor.
 
-**Who in our organization can change journeys?** Members have one of three roles: `admin`,
-`editor` or `viewer`. Viewers can only read. StepHook records who changed each draft, element and
-setting, and who published, and when.
+**Who in our organization can change journeys?** Members have one of four roles: `admin`,
+`editor`, `contributor` or `viewer`. A contributor can publish to staging and not to production.
+Viewers can only read. The [audit log](/product-teams/audit-log/) shows who changed each draft, element
+and setting, and who published, and when.
 
 **How are tenants kept apart?** Every record carries its organization's id, every query is scoped to
 it, and the database enforces the same rule with row-level security as a second guard.
@@ -93,8 +94,6 @@ ML-DSA-65 signature. Only browsers that support the algorithm check it. See
 ## Not available today
 
 - A SOC 2 or ISO 27001 report.
-- A page in the dashboard that shows the record of changes. The Releases page shows who made each
-  release.
 - An approval step before a publish.
 - Single sign-on with your company's identity provider.
 - A region outside the United States.

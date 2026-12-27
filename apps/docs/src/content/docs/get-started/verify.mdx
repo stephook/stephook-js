@@ -20,6 +20,10 @@ It fills in your page as far as the first `confirm`, says which steps worked, an
 the marker when one didn't. [Try it](/cli/drafts/#try-it) has the options. To watch it yourself, add the
 [dev overlay](/cli/dev-overlay/), open your page and press **Run** beside the journey.
 
+Runs on `localhost` never count in your product team's [results](/product-teams/results/), so try a
+journey as often as you like. StepHook keeps runs only from your site's allowed hosts, and `localhost`
+can't be one. To see a run counted, use a [staging environment](/product-teams/environments/).
+
 If the page has no journey, look for the first of these that is true:
 
 1. **The SDK isn't on the page.** Run `npx stephook doctor` in your project. On the page, the
