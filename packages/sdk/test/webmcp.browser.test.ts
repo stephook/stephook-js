@@ -220,7 +220,13 @@ describe.each(bindings)('an agent calling the tool, answered by the $binding', (
     // The run went on to its end while the agent was away. The next call says how it went.
     await expect
       .poll(() => call({ zip: '94103', plan: 'full' }), { timeout: 3000 })
-      .toEqual({ status: 'completed', goal: 'met', results: { price: 'full: $82' } });
+      .toEqual({
+        status: 'completed',
+        goal: 'met',
+        results: { price: 'full: $82' },
+        message:
+          'This call did nothing: this is how the run before it ended. Call get_quote again to start a new one.',
+      });
   });
 
   it('does what a call of perform does: the same steps, path and goal, on another channel', async () => {

@@ -4,7 +4,7 @@
  */
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Performs } from '../src/dev-hook';
 import type { SentEvent } from '../src/events';
 import type { CallResult } from '../src/perform/result';
@@ -84,7 +84,7 @@ interface Shop {
   asked: string[];
   document: {
     modelContext: {
-      getTools(): Promise<{ inputSchema?: unknown }[]>;
+      getTools(): Promise<{ name: string; inputSchema?: unknown }[]>;
       executeTool(tool: unknown, input: object): Promise<string>;
     };
   };
@@ -133,6 +133,8 @@ beforeAll(async () => {
   await (await browser.newPage()).close();
 }, 60_000);
 afterAll(() => browser?.close());
+// Firefox takes too long to close with every page of the file still open.
+afterEach(() => Promise.all(browser.contexts().map((context) => context.close())));
 
 /** A tab on the site, whose functions answer with what is in `known` when they are asked. */
 async function visit(address: string, the: object, known: Record<string, unknown> = {}) {
@@ -183,13 +185,17 @@ async function visit(address: string, the: object, known: Record<string, unknown
       required: string[];
     };
   };
-  const call = async (input: object): Promise<CallResult> => {
-    await tool();
-    const answer = await page.evaluate(async (given) => {
-      const { modelContext } = (window as unknown as Shop).document;
-      const [first] = await modelContext.getTools();
-      return modelContext.executeTool(first, given);
-    }, input);
+  const call = async (input: object, status?: string): Promise<CallResult> => {
+    if (!status) await tool();
+    const answer = await page.evaluate(
+      async ([given, status]) => {
+        const { modelContext } = (window as unknown as Shop).document;
+        const tools = await modelContext.getTools();
+        const one = status ? tools.find(({ name }) => name === status) : tools[0];
+        return modelContext.executeTool(one, given);
+      },
+      [input, status] as const,
+    );
     return JSON.parse(answer) as CallResult;
   };
   /** Nothing the SDK writes, sends or says holds the value. */
@@ -427,7 +433,7 @@ describe('a call of the tool', { timeout: 30_000 }, () => {
     expect(await call({ day: 'Tuesday' })).toMatchObject({
       status: 'waiting_for_confirmation',
       message:
-        'The user fills in "phone" on the page. Tell them. Once they have, call book_repair again with the same arguments.',
+        'The user fills in "phone" on the page. Tell them. When they write again, call book_repair_status first.',
     });
     expect(await value('day')).toBe('');
     await type('phone', '+1 555');
@@ -494,6 +500,85 @@ describe('a call of the tool', { timeout: 30_000 }, () => {
     expect(await value('phone')).toBe('+442079460000');
   });
 });
+
+describe(
+  'when the page loads again while a call waits at the confirmation',
+  { timeout: 30_000 },
+  () => {
+    const waiting = {
+      status: 'waiting_for_confirmation',
+      message: expect.stringContaining('waiting for confirmation on the page') as string,
+    };
+    const inForm = async ({ value }: Awaited<ReturnType<typeof visit>>) => [
+      await value('name'),
+      await value('phone'),
+      await value('day'),
+    ];
+
+    it('fills the form in again, says no value, and tells it once', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, told, expectKept } = visited;
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      await page.goto(page.url());
+      expect(await inForm(visited)).toEqual(['', '', '']);
+      const again = await call({ day: 'Tuesday' });
+      expect(again).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual([NAME, PHONE, 'Tuesday']);
+      expect(await told()).toEqual(['name: used', 'phone: used']);
+      await expectKept(PHONE, again);
+    });
+
+    it('picks the option again', async () => {
+      const garage = { choose: 'garage', variable: 'usualGarage', schema: text };
+      const the = { ...journey(garage, steps.day, steps.book), start: '/garages' };
+      const { page, call, value } = await visit('/garages', the, { usualGarage: 'harbour' });
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      await page.goto(page.url());
+      expect(await value('garage')).toBe('');
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await value('garage')).toBe('2');
+    });
+
+    it('uses what the page knows now, and still sees the user change after that', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, set } = visited;
+      await call({ day: 'Tuesday' });
+      await page.goto(page.url());
+      await set({ customerName: 'Sam', phone: OTHER });
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual(['Sam', OTHER, 'Tuesday']);
+      await set(known);
+      expect((await call({ day: 'Tuesday' })).status).toBe('failed');
+      expect((await inForm(visited)).slice(0, 2)).toEqual(['', '']);
+    });
+
+    it('leaves a field to the user where the form lost what they put over the variable', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, type } = visited;
+      await call({ day: 'Tuesday' });
+      await type('phone', OTHER);
+      await page.goto(page.url());
+      expect((await call({ day: 'Tuesday' })).message).toContain('The user fills in "phone"');
+      expect(await inForm(visited)).toEqual([NAME, '', 'Tuesday']);
+      await type('phone', OTHER);
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual([NAME, OTHER, 'Tuesday']);
+    });
+
+    it('leaves what the user typed, and a field the page knows nothing for', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, set, type } = visited;
+      await call({ day: 'Tuesday' });
+      await page.goto(page.url());
+      await set({ phone: undefined });
+      await type('name', 'M. Okonkwo');
+      expect((await call({ day: 'Tuesday' })).message).toContain('The user fills in "phone"');
+      await type('phone', '+1 555');
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual(['M. Okonkwo', '+1 555', 'Tuesday']);
+    });
+  },
+);
 
 describe('when someone else signs in and the page never loads again', { timeout: 30_000 }, () => {
   const sam = { customerName: 'Sam Lindqvist', phone: OTHER };
@@ -599,5 +684,41 @@ describe('when someone else signs in and the page never loads again', { timeout:
     const told = await call({});
     expect(told).toMatchObject({ status: 'completed', goal: 'met' });
     expect(told).not.toHaveProperty('results');
+    // The same, less what it says to a call that started nothing.
+    const { message, ...rest } = told;
+    expect(message).toContain('This call did nothing');
+    expect(await call({}, 'book_repair_status')).toEqual(rest);
+  });
+
+  it('says the same to the one who asks how it went, however often', async () => {
+    const the = {
+      ...journey(steps.name, steps.book, { read: 'booked', schema: text }),
+    };
+    const { page, set, call, events } = await visit('/repairs', the, known);
+    await call({});
+    await page.getByText('Book repair').click();
+    await expect.poll(() => ends(events)).toEqual(['completed']);
+    const check = () => call({}, 'book_repair_status');
+    expect(await check()).toHaveProperty('results');
+    expect(await check()).toHaveProperty('results');
+    await set(sam);
+    for (let i = 0; i < 2; i++) {
+      const told = await check();
+      expect(told).toMatchObject({ status: 'completed', goal: 'met' });
+      expect(told).not.toHaveProperty('results');
+    }
+    // Nor when the first user is there again: it is out of the answer for good.
+    await set(known);
+    expect(await check()).not.toHaveProperty('results');
+  });
+
+  it('is told so when it asks how a run is going, and the page is left as it is', async () => {
+    const { set, call, value } = await visit('/repairs', all, known);
+    await call({ day: 'Tuesday' });
+    await set(sam);
+    expect(await call({}, 'book_repair_status')).toMatchObject(stopped);
+    expect(await value('name')).toBe(NAME);
+    expect(await call({ day: 'Tuesday' })).toMatchObject(stopped);
+    expect(await value('name')).toBe('');
   });
 });

@@ -28,4 +28,5 @@ overrides:
 allowBuilds:
   core-js: false # only prints a request for donations; through posthog-js
   esbuild: true
+  protobufjs: false # only warns about version ranges; through @google/genai, for the docs samples
   sharp: true

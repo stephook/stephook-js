@@ -39,9 +39,14 @@ export interface PerformError {
 
 /**
  * How a call ended where it returns at a confirmation instead of waiting there:
- * `waiting_for_confirmation` says the run is at the site's own control. Call again to go on.
+ * `waiting_for_confirmation` says the run is at the site's own control, and the tool's status tool
+ * says when the user has answered. Only a status tool says `ready_to_continue`: the user is done,
+ * and a call of the tool goes on with the steps that are left.
  */
-export type CallStatus = PerformStatus | 'waiting_for_confirmation';
+export type CallStatus = PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue';
+
+/** The name of the tool that says how a call of another is going. A name has at most 64 characters. */
+export const statusNameOf = (name: string) => `${name.slice(0, 57)}_status`;
 
 /** What a call of a page tool answers with: plain data, to hand to the model as it is. */
 export interface ToolResult {
@@ -55,6 +60,11 @@ export interface ToolResult {
   /** The `report` fields of the goal's response. */
   report?: Record<string, unknown>;
   error?: PerformError;
+  /**
+   * The arguments whose field the user has changed on the page since the agent gave a value: never to
+   * what. Theirs stands, unless a call names the argument in `replace`.
+   */
+  changedByUser?: string[];
   /** Every field the page marks as wrong, when there are several. */
   fields?: { argument: string; message: string }[];
 }

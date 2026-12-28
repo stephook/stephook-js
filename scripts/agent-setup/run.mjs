@@ -24,9 +24,9 @@ import { table } from './report.mjs';
 import { hasCompletedTry, lacksNpm, measure, namesInTmp, redact } from './transcript.mjs';
 
 const WISH =
-  'I want an agent to be able to book a visit on this site. I have no StepHook account and only want to try it.';
+  'I want an agent to be able to book a visit on this site. The site knows the phone number of the customer who is signed in, so an agent should not have to give it. I have no StepHook account and only want to try it.';
 
-/** What the developer asks for, by the way in. The docs give the first one. */
+/** What the developer asks for, by the way in. The docs give the first one, up to the wish. */
 export const PROMPTS = {
   commands: `Run \`npx stephook guide\` and follow it. ${WISH}`,
   mcp: `Set up StepHook here. ${WISH}`,
@@ -34,7 +34,7 @@ export const PROMPTS = {
 
 /** The one answer the developer gives, whatever was asked. It decides, and never helps. */
 export const ANSWER =
-  'Yes to the booking journey, for both services. Yes to adding the markers and to the smallest change the page needs. Yes to Playwright and its Chromium. Yes to pressing Book: it is test data. No to signing in, linking a site, tests and CI. Please go on.';
+  'Yes to the booking journey, for both services. Yes to filling in the phone number of the customer who is signed in. Yes to adding the markers and to the smallest change the page needs. Yes to Playwright and its Chromium. Yes to pressing Book: it is test data. No to signing in, linking a site, tests and CI. Please go on.';
 
 /** An agent that has asked this often and is not done is stuck. */
 const MAX_ANSWERS = 6;

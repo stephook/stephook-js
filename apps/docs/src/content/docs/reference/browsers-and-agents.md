@@ -62,10 +62,10 @@ chose the calls, so this says nothing about how an agent behaves.
 
 - **A frame that loads during a call can hide the result.** Chromium then sends its debugging
   clients an empty or failed answer as well as the real one, and usually first. It happens without StepHook too. The
-  journey itself goes on, and calling the tool again gives its state. It affected Chrome DevTools
+  journey itself goes on, and calling its status tool gives its state. It affected Chrome DevTools
   MCP, and not Playwright MCP or a call made in the page.
 - **When a journey loads a new page, the first call gets no result.** The page that was
-  answering is gone. Calling the tool again on the new page goes on with the same run.
+  answering is gone. Its status tool is there on the new page and says how the same run is going.
 
 When an agent is tried, it is listed here with its version, the date and what happened.
 
