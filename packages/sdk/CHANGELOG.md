@@ -1,5 +1,21 @@
 # @stephook/sdk
 
+## 0.14.0
+
+### Minor Changes
+
+- [#207](https://github.com/stephook/stephook-js/pull/207) [`77de882`](https://github.com/stephook/stephook-js/commit/77de8821f0dec0a0032255a46dbbc6c0bf5f3f4e) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Agents can ask how a tool is going. While a call's run is going on, the page has a second tool, named after the first with `_status` at its end. It takes nothing, changes nothing and starts nothing, and gives the same `status` however often it is asked. Before, an agent had to repeat its call, which could start the task a second time.
+
+  What the user changes on the page now stands against any call, unless the call names the argument in `replace`. Answers list what the user changed in `changedByUser`. While a run waits for the user, a tool requires only the arguments of the steps that are left.
+
+  `CallStatus` has a new value, `ready_to_continue`: the user is done, and there are steps left. The script-tag build is about 0.8 kB larger.
+
+### Patch Changes
+
+- [#204](https://github.com/stephook/stephook-js/pull/204) [`0a07c27`](https://github.com/stephook/stephook-js/commit/0a07c27390ae0bf56b94a0facf0b18d90facfba7) Thanks [@spandrelsys](https://github.com/spandrelsys)! - What the user changes on the page stands. When a user corrected a field that a call had filled in, the next call with the same arguments put the old value back. Now their value stays, also after the page loads again, and the answer's `message` names the field they changed, never its value.
+- Updated dependencies [[`9ea9034`](https://github.com/stephook/stephook-js/commit/9ea9034176de70231bcb200f6bd92039039e0d8f)]:
+  - @stephook/protocol@0.11.2
+
 ## 0.13.1
 
 Not published on npm. Its changes are in 0.14.0.
