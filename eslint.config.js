@@ -58,6 +58,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/docs/src/samples/connect/*.js'],
+    languageOptions: { globals: { fetch: 'readonly' } },
+  },
+  {
     // A page's own script, in a browser.
     files: ['examples/html/app.js', 'scripts/agent-setup/app/*.js'],
     languageOptions: { globals: { document: 'readonly', setTimeout: 'readonly' } },
