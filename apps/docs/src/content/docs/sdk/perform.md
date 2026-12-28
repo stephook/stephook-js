@@ -51,13 +51,15 @@ starts nothing, so an agent can call it as often as it likes.
 Each answer lists in `changedByUser` the arguments that the user changed on the page.
 
 - **It stays until the user leaves the page where the agent heard the end.** Until then it gives the same
-  answer each time, also when the user's yes took them to another page.
+  `status` each time, also when the user's yes took them to another page.
 - **A call of the first tool after that starts a new run.** The user can book the same visit twice, and has
   to say yes to each. If the run ended and the agent never heard, its next call says how that
   run ended and starts nothing.
 - **Nothing on the page moves by itself.** Steps after the user's yes wait for the agent's call.
-- **Only the same user hears what the page said.** When your page gives other
-  [variables](/sdk/variables/) than the run was filled in with, the answer has no `results` and no `report`.
+- **What the page said is told once.** The first answer after the end has `results` and `report`. Later ones
+  have them only while your page's [variables](/sdk/variables/) show that the same user is there. If
+  your site signs users out without a page load, load the page again or go to another address then. Otherwise,
+  if the agent had not asked yet and the journey has no variables, the first answer goes to whoever is there next.
 - **It raises no event,** so asking doesn't count in your results.
 
 A name longer than 57 characters is cut before `_status` is added.

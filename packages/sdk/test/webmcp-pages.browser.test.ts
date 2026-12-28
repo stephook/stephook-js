@@ -193,11 +193,10 @@ describe.each(bindings)('a tool, answered by the $binding', { timeout: 20_000 },
       await settle(page);
       // The run is over, and the agent can ask how it went as often as it likes.
       for (let i = 0; i < 2; i++) {
-        expect(await check()).toMatchObject({
-          status: 'completed',
-          goal: 'met',
-          results: { number: 'P-1' },
-        });
+        // What the page said is told once: nothing here shows that the same user asks again.
+        const { results, ...rest } = await check();
+        expect(rest).toEqual({ status: 'completed', goal: 'met' });
+        expect(results).toEqual(i === 0 ? { number: 'P-1' } : undefined);
         await expect.poll(tools).toEqual(['get_quote_status']);
       }
       await open('Account', 'Account');
@@ -224,11 +223,9 @@ describe.each(bindings)('a tool, answered by the $binding', { timeout: 20_000 },
     await expect.poll(tools).toEqual(['get_quote', 'get_quote_status']);
     await settle(page);
     for (let i = 0; i < 2; i++) {
-      expect(await check()).toMatchObject({
-        status: 'completed',
-        goal: 'met',
-        results: { number: 'P-1' },
-      });
+      const { results, ...rest } = await check();
+      expect(rest).toEqual({ status: 'completed', goal: 'met' });
+      expect(results).toEqual(i === 0 ? { number: 'P-1' } : undefined);
     }
     await page.goto(`${ORIGIN}/account`);
     await settle(page);

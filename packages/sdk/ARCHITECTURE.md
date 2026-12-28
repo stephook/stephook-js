@@ -227,7 +227,8 @@ the WebMCP adapter registers the same ones, so WebMCP is a switch (`expose`) on 
   `bot` and raises `tool_call`.
 - **The status tool** (`<name>_status`) takes nothing, acts on nothing and raises no event: `check` in
   `perform/call.ts`. It is there from a call's run until the visitor leaves the page where the agent
-  heard the end (`RunKeep.told`), and gives the same outcome each time.
+  heard the end (`RunKeep.told`), and gives the same status each time. `results` and `report` are
+  told once, and again only while the page's variables show the same user (`Memory.others`).
 - While a run waits for the user, the journey's own tool no longer requires the arguments of past
   steps, and offers `replace`. After a refusal it stays as it was, since an agent tries again at once with
   the tool it knows.

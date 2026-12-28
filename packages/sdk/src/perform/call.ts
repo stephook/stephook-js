@@ -341,12 +341,11 @@ class Performance {
       }
       const snapshot = run.snapshot();
       if (snapshot.status !== 'active') {
-        // The answer can be asked for long after, so it takes more to give what the page said: that the
-        // page still knows the user. After a page load there is nothing left to compare by.
+        // What the page said is for the user it was for. It is told once, and again only while the
+        // page's variables show that the same user is there.
         const isSame = answers
           ? !hasChanged && [...answers.values()].every(Boolean)
-          : context.keep().told === undefined ||
-            !Object.values(machine.states).some((each) => (each as StepState).variable);
+          : context.keep().told === undefined;
         if (!isSame) memory.others = run;
         return this.#outcome();
       }
