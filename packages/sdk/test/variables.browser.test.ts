@@ -185,8 +185,15 @@ async function visit(address: string, the: object, known: Record<string, unknown
       required: string[];
     };
   };
+  const names = () =>
+    page.evaluate(async () => {
+      const tools = await (window as unknown as Shop).document.modelContext.getTools();
+      return tools.map(({ name }) => name);
+    });
   const call = async (input: object, status?: string): Promise<CallResult> => {
     if (!status) await tool();
+    // The status tool comes just after the answer to the call it is about.
+    else await expect.poll(names, { timeout: 5000 }).toContain(status);
     const answer = await page.evaluate(
       async ([given, status]) => {
         const { modelContext } = (window as unknown as Shop).document;
