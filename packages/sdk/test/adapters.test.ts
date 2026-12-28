@@ -11,6 +11,9 @@ import { createStephook } from '../src/shell';
 import { fakeConnection, pageObserver } from './adapters.fakes';
 import { fakeBundle, file, killed, settle, register } from './fakes';
 
+// jsdom lays nothing out, so everything on the page counts as shown.
+Element.prototype.checkVisibility = () => true;
+
 const journey = defineJourney({
   id: 'get-quote',
   intent: 'check.quote',

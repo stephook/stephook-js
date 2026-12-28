@@ -8,25 +8,30 @@ import {
 } from '@stephook/protocol';
 import type { Run, RunSnapshot } from '../engine';
 import type { EventInput } from '../events';
-import { describeMark, markedAround, type Mark } from '../markers';
+import {
+  hasValue,
+  describeMark,
+  find,
+  isAmbiguous,
+  isVisible,
+  markedAround,
+  problemWith,
+  type Mark,
+} from '../markers';
 import type { ObserverContext } from '../seams';
 import {
   answersField,
   boxOf,
-  find,
-  hasValue,
-  isAmbiguous,
   isButton,
   isMarkerVisible,
   isOptionOf,
   isUsable,
-  isVisible,
-  problemWith,
   rejectionOf,
   textOf,
   within,
 } from './dom';
 import type { Page } from './page';
+import { newId } from '../id';
 import { isAt } from '../path';
 import { clearRun, loadRun, saveRun, type SavedAnswer } from './saved';
 import { watchResponses, type GoalEvent } from './responses';
@@ -85,10 +90,6 @@ const token = describeMark;
 const isField = ({ kind }: StepState) => kind === 'fill' || kind === 'choose';
 const isPassive = ({ kind }: StepState) =>
   kind === 'waitFor' || kind === 'read' || kind === 'branch';
-
-/** `randomUUID` is only there on a secure page. Elsewhere any random id will do. */
-const uuid = () =>
-  crypto.randomUUID?.() ?? String(crypto.getRandomValues(new Uint32Array(4))).replaceAll(',', '-');
 
 export function observeJourney(
   journey: JourneyData,
@@ -359,7 +360,7 @@ export function observeJourney(
     const started = context.startRun();
     if (started === undefined) return;
     run = started;
-    runId = uuid();
+    runId = newId();
     context.keep().id = runId;
     startedAt = Date.now();
     told = false;

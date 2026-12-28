@@ -26,6 +26,8 @@ import type {
 } from './seams';
 import type { BundleClient } from './bundle';
 import { sdkVersion } from './version';
+import { newId } from './id';
+import { loadValidate } from './loaders';
 import { DEV, PERFORM, REGISTER, type DevView, type PerformById, type Register } from './dev-hook';
 
 /**
@@ -172,12 +174,6 @@ const idOf = (id: unknown) => {
   const text = Number.isFinite(id) ? String(id) : id;
   return typeof text === 'string' && /^[^@]{1,128}$/.test(text) ? text : undefined;
 };
-
-/**
- * One per event, so that an event received twice is counted once. `randomUUID` is only there on a
- * secure page. Elsewhere the time and a random number tell two events apart well enough.
- */
-const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${String(Math.random()).slice(2)}`;
 
 export function createStephook(parts: Parts): Stephook {
   const registry = new Map<string, Registered>();
@@ -669,7 +665,7 @@ export function createStephook(parts: Parts): Stephook {
   const check = async (entry: Registered) => {
     const { id } = entry.journey;
     try {
-      const { validateJourney } = await import('@stephook/protocol/validate');
+      const { validateJourney } = await loadValidate();
       const result = validateJourney(entry.journey);
       if (!result.ok) {
         const why = result.errors.map(({ path, message }) => `${path}: ${message}`).join('\n');

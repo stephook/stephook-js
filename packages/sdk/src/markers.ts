@@ -47,6 +47,62 @@ export function markedAround(target: Element, mark: Mark): Element | null {
   return null;
 }
 
+/** Whether a person can see the element. One that is only scrolled out of view counts. */
+export const isVisible = (element: Element) =>
+  element.checkVisibility?.({ visibilityProperty: true }) ?? element.getClientRects().length > 0;
+
+/** The element with a mark: the first visible one, or else the first. A changing page can hold two. */
+export function find(mark: Mark): HTMLElement | undefined {
+  const all = allMarked(mark);
+  return all.find(isVisible) ?? all[0];
+}
+
+/** The labels a click on which reaches the element: many sites hide the radio and style its label. */
+export const labelsOf = (element: Element): Element[] => [
+  ...((element as HTMLInputElement).labels ?? []),
+];
+
+/** The marked elements a person can see, or whose label they can. */
+const shown = (mark: Mark) =>
+  allMarked(mark).filter((each) => [each, ...labelsOf(each)].some(isVisible));
+
+/**
+ * Whether two separate elements a person can see have the mark. One may be a copy, such as in a
+ * review that a visitor wrote. One inside the other is the same control.
+ */
+export function isAmbiguous(mark: Mark): boolean {
+  const [first, ...others] = shown(mark);
+  return others.some((other) => !first!.contains(other));
+}
+
+/** What is wrong with how a step's element is marked: missing, the wrong kind, or repeated. */
+export const problemWith = (kind: StepKind, mark: Mark): MarkerProblem | undefined =>
+  markerProblem(kind, allMarked(mark), shown(mark), isAmbiguous(mark));
+
+export const NATIVE = 'input, select, textarea';
+/** The options of a custom list. */
+export const PICKS = '[role=option], [role=radio], [role=menuitemradio]';
+
+/** The native control an element is or holds. A group of radio buttons gives its first. */
+export const controlOf = (element: Element) =>
+  (element.matches(NATIVE) ? element : element.querySelector(NATIVE)) as
+    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+
+/** Whether a field has an answer, given or preset. An unticked checkbox is an answer. */
+export function hasValue(element: Element, mark?: Mark): boolean {
+  // Radio buttons that share a key are one field: any of them may hold the answer.
+  if (mark && element.matches('[type=radio]')) {
+    return allMarked(mark).some((each) => each.matches(':checked'));
+  }
+  const control = controlOf(element);
+  if (control?.matches('[type=radio]'))
+    return element.querySelector(':checked') !== null || control.matches(':checked');
+  if (control?.matches('[type=checkbox]')) return true;
+  if (control) return control.value !== '';
+  if (element.querySelector('[aria-checked=true], [aria-selected=true]')) return true;
+  return element.matches(PICKS) ? false : (element.textContent ?? '').trim() !== '';
+}
+
 /** What a person can press. */
 const PRESSABLE =
   'button, a[href], input[type=submit], input[type=button], input[type=checkbox], input[type=radio], summary, [role=button], [role=link], [role=checkbox], [role=menuitem], [role=tab], [role=option]';

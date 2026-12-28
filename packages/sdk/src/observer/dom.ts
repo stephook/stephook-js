@@ -1,52 +1,13 @@
 /** What the observer reads from the page. Nothing here writes to it. */
-import type { StepKind } from '@stephook/protocol';
-import { allMarked, markedAround, markerProblem, type Mark, type MarkerProblem } from '../markers';
-
-const NATIVE = 'input, select, textarea';
-const PICKS = '[role=option], [role=radio], [role=menuitemradio]';
+import { controlOf, find, isVisible, markedAround, NATIVE, PICKS, type Mark } from '../markers';
 
 /** Whether an event's target is the marked element, or inside it. */
 export const within = (target: Element, mark: Mark) => markedAround(target, mark) !== null;
-
-/** Whether a person can see the element. One that is only scrolled out of view counts. */
-export const isVisible = (element: Element) =>
-  element.checkVisibility?.({ visibilityProperty: true, contentVisibilityAuto: false }) ??
-  element.getClientRects().length > 0;
-
-/** The element with a mark: the first visible one, or else the first. */
-export function find(mark: Mark): Element | undefined {
-  const all = allMarked(mark);
-  return all.find(isVisible) ?? all[0];
-}
-
-/** The marked elements a person can see. Many sites hide a checkbox and style its label. */
-const shown = (mark: Mark) =>
-  allMarked(mark).filter((each) =>
-    [each, ...((each as HTMLInputElement).labels ?? [])].some(isVisible),
-  );
-
-/**
- * Whether two separate elements a person can see have the mark. One may be a copy, such as in a
- * review that a visitor wrote. One inside the other is the same control.
- */
-export function isAmbiguous(mark: Mark): boolean {
-  const [first, ...others] = shown(mark);
-  return others.some((other) => !first!.contains(other));
-}
-
-/** What is wrong with how a step's element is marked: missing, the wrong kind, or repeated. */
-export const problemWith = (kind: StepKind, mark: Mark): MarkerProblem | undefined =>
-  markerProblem(kind, allMarked(mark), shown(mark), isAmbiguous(mark));
 
 export function isMarkerVisible(mark: Mark): boolean {
   const element = find(mark);
   return element !== undefined && isVisible(element);
 }
-
-/** The native control an element is or holds. A group of radio buttons gives its first. */
-const controlOf = (element: Element) =>
-  (element.matches(NATIVE) ? element : element.querySelector(NATIVE)) as
-    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
 
 const isToggle = (element: Element) => element.matches('input[type=radio], input[type=checkbox]');
 
@@ -77,21 +38,6 @@ export function isUsable(element: Element): boolean {
   const control = controlOf(element) ?? element;
   if (control.matches(':disabled') || element.closest('[aria-disabled=true]')) return false;
   return !isCovered(element);
-}
-
-/** Whether a field has an answer, given or preset. An unticked checkbox is an answer. */
-export function hasValue(element: Element, mark?: Mark): boolean {
-  // Radio buttons that share a key are one field: any of them may hold the answer.
-  if (mark && element.matches('[type=radio]')) {
-    return allMarked(mark).some((each) => each.matches(':checked'));
-  }
-  const control = controlOf(element);
-  if (control?.matches('[type=radio]'))
-    return element.querySelector(':checked') !== null || control.matches(':checked');
-  if (control?.matches('[type=checkbox]')) return true;
-  if (control) return control.value !== '';
-  if (element.querySelector('[aria-checked=true], [aria-selected=true]')) return true;
-  return element.matches(PICKS) ? false : (element.textContent ?? '').trim() !== '';
 }
 
 /**

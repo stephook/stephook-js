@@ -8,8 +8,11 @@ import {
   allMarked,
   describeMark,
   explainProblem,
+  find,
   idOf,
-  markerProblem,
+  isVisible,
+  labelsOf,
+  problemWith,
   type Mark,
   type MarkerProblem,
 } from '../markers';
@@ -21,28 +24,12 @@ export type Obstacle = {
   marking?: MarkerProblem;
 };
 
-export function isVisible(element: Element): boolean {
-  if (typeof element.checkVisibility !== 'function') return element.isConnected;
-  return element.checkVisibility({ visibilityProperty: true });
-}
-
-/** The marked element, the visible one first: a page that is changing can hold two. */
-export function find(mark: Mark): HTMLElement | undefined {
-  const found = allMarked(mark);
-  return found.find(isVisible) ?? found[0];
-}
-
 export const isShown = (mark: Mark) => allMarked(mark).some(isVisible);
 
 export const isDisabled = (element: Element) =>
   element.matches(':disabled') ||
   element.closest('[aria-disabled="true"], [inert]') !== null ||
   (element as HTMLInputElement).readOnly === true;
-
-/** The labels a click on which reaches the element: many sites hide the radio and style its label. */
-export const labelsOf = (element: Element): Element[] => [
-  ...((element as HTMLInputElement).labels ?? []),
-];
 
 /** Whether something else, such as a cookie banner, is on top of the element. */
 export function isCovered(element: Element): boolean {
@@ -72,10 +59,7 @@ export function isCovered(element: Element): boolean {
  * a review that a visitor wrote. One inside the other is the same control.
  */
 export function obstacle(mark: Mark, kind: StepKind): Obstacle | undefined {
-  const all = allMarked(mark);
-  const seen = all.filter((each) => [each, ...labelsOf(each)].some(isVisible));
-  const separate = seen.slice(1).some((other) => !seen[0]!.contains(other));
-  const marking = markerProblem(kind, all, seen, separate);
+  const marking = problemWith(kind, mark);
   if (marking) {
     return {
       kind: marking.problem === 'missing' ? 'not_found' : 'not_operable',

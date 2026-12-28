@@ -16,7 +16,7 @@ import {
   type VariableOutcome,
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
-import { allMarked, describeMark, type Mark } from '../markers';
+import { allMarked, describeMark, find, type Mark } from '../markers';
 import type { PerformContext } from '../seams';
 import { checkArgs, PATTERN_INPUT_MAX, problem, type Args } from './args';
 import { Cancelled, Pacer } from './pacer';
@@ -25,7 +25,6 @@ import {
   click,
   complaint,
   fill,
-  find,
   holds,
   isSecret,
   isShown,

@@ -2,6 +2,7 @@
  * The only file that names WebMCP's API. It reads and calls `document.modelContext` and never
  * writes to it. Where the browser has none, it loads the official polyfill, unmodified.
  */
+import { loadPolyfill } from '../../loaders';
 import type { AgentConnection, Registration, UnavailableReason } from '../connection';
 
 /** The part of the WebMCP draft this uses. */
@@ -38,8 +39,6 @@ const isNative = () => {
   const getter = Object.getOwnPropertyDescriptor(Document.prototype, 'modelContext')?.get;
   return getter !== undefined && /\[native code\]/.test(Function.prototype.toString.call(getter));
 };
-
-const loadPolyfill = () => import('@w3c/webmcp-polyfill/auto');
 
 export function createWebMcpConnection(polyfill: () => Promise<unknown> = loadPolyfill) {
   let loading: Promise<unknown> | undefined;

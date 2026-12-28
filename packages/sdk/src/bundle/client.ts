@@ -1,3 +1,4 @@
+import { loadVerify } from '../loaders';
 import {
   isLoopback,
   type BundleSource,
@@ -196,7 +197,7 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     flag?: boolean,
   ): Promise<{ payload: unknown } | RejectReason> {
     try {
-      const { verifyBundle, verifyFlags } = await import('./verify');
+      const { verifyBundle, verifyFlags } = await loadVerify();
       const result = await (flag
         ? verifyFlags(parse(text), options.flagKeys)
         : verifyBundle(parse(text), publicKeys));
