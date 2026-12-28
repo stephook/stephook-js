@@ -431,7 +431,7 @@ describe('a call of the tool', { timeout: 30_000 }, () => {
     expect(await call({ day: 'Tuesday' })).toMatchObject({
       status: 'waiting_for_confirmation',
       message:
-        'The user fills in "phone" on the page. Tell them. Once they have, call book_repair_status.',
+        'The user fills in "phone" on the page. Tell them. When they write again, call book_repair_status first.',
     });
     expect(await value('day')).toBe('');
     await type('phone', '+1 555');
@@ -682,7 +682,10 @@ describe('when someone else signs in and the page never loads again', { timeout:
     const told = await call({});
     expect(told).toMatchObject({ status: 'completed', goal: 'met' });
     expect(told).not.toHaveProperty('results');
-    expect(await call({}, 'book_repair_status')).toEqual(told);
+    // The same, less what it says to a call that started nothing.
+    const { message, ...rest } = told;
+    expect(message).toContain('This call did nothing');
+    expect(await call({}, 'book_repair_status')).toEqual(rest);
   });
 
   it('says the same to the one who asks how it went, however often', async () => {

@@ -108,7 +108,14 @@ describe("a page's own chatbot", () => {
     expect(await list()).toEqual(['buy_cover', 'buy_cover_status']);
     await expect
       .poll(() => call({ zip: '94103' }), { timeout: 3000 })
-      .toEqual({ status: 'completed', goal: 'met', results: { policy: 'P-7' } });
+      .toEqual({
+        status: 'completed',
+        goal: 'met',
+        results: { policy: 'P-7' },
+        // Or an agent that was asked for a second one would take this for it.
+        message:
+          'This call did nothing: this is how the run before it ended. Call buy_cover again to start a new one.',
+      });
     // The agent can ask again until the user goes elsewhere.
     expect(await list()).toEqual(['buy_cover_status']);
     await page.evaluate(() => history.pushState(null, '', '/account'));

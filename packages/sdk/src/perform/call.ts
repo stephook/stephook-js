@@ -387,9 +387,15 @@ class Performance {
    * for anyone but the user it was for.
    */
   #outcome(): CallResult {
-    const { pacer } = this;
+    const { pacer, call } = this;
+    const { isCheck, name } = call;
     this.#follow(pacer.run);
     const { results, report, ...result } = this.#finished(pacer.run!.snapshot());
+    // Without this, an agent asked for a second booking takes the first one's outcome for it.
+    if (!isCheck) {
+      result.message =
+        `This call did nothing: this is how the run before it ended. Call ${name} again to start a new one. ${result.message ?? ''}`.trim();
+    }
     const keep = this.call.context.keep();
     delete keep.owed;
     keep.told = location.href;
@@ -408,7 +414,7 @@ class Performance {
   #wait(message: string): CallResult {
     return this.#result({
       status: 'waiting_for_confirmation',
-      message: `${message} Once they have, call ${statusNameOf(this.call.name!)}.`,
+      message: `${message} When they write again, call ${statusNameOf(this.call.name!)} first.`,
     });
   }
 

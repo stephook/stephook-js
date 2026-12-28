@@ -145,7 +145,7 @@ export function createTool(
     status: {
       describe: () => ({
         name: statusNameOf(context.toolName),
-        description: `Says how ${context.toolName} is going, and what the user changed on the page. Call it once the user says they are done there. It changes nothing. Calling ${context.toolName} once it is done starts a new one.`,
+        description: `Says how ${context.toolName} is going, and what the user changed on the page. Call it when the user next writes: they may be done there, or have changed something, without saying so. It changes nothing. Calling ${context.toolName} once it is done starts a new one.`,
         inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
         outputSchema: tool.describe().outputSchema,
         consequential: false,
