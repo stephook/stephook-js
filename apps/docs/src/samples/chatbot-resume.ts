@@ -9,5 +9,5 @@ export const chat = { isWaiting: false };
 stephook.on('run_ended', () => {
   if (!chat.isWaiting) return;
   chat.isWaiting = false;
-  void tellModel('The user has finished on the page. Call the tool again for the result.');
+  void tellModel('The user has finished on the page. Call the status tool for the result.');
 });

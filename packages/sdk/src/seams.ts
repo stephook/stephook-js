@@ -41,10 +41,15 @@ export interface RunKeep {
   /** The run's id, as in its events. The observer sets it. */
   id?: string;
   /**
-   * A call left the run waiting for the user, and was told to come back. Until one has, the caller
-   * is owed the result, also once the run is over and on a later page.
+   * A call returned while the run goes on. Until the caller has been told how it ended, it is owed
+   * the result, also once the run is over and on a later page.
    */
   owed?: true;
+  /**
+   * Where the user was when the caller was told how the run ended: it can ask again until they
+   * leave. Empty when the call that did the steps said so itself, and there is nothing to ask.
+   */
+  told?: string;
   /** The steps whose field the user changed after a call joined the run. Never to what. */
   changed?: string[];
 }
@@ -91,6 +96,8 @@ export interface PerformRequest {
   atConfirm: 'wait' | 'return';
   /** How the caller names the journey: an adapter's tool name. */
   name?: string | undefined;
+  /** Only say how the run is going: nothing on the page changes, and no run starts. */
+  isCheck?: boolean;
 }
 
 /** Does a journey's steps on the page, for any channel. One call per journey at a time. */
@@ -108,6 +115,8 @@ export interface AdapterContext extends JourneyContext {
    * user answers, and never rejects.
    */
   perform(input: unknown, signal: AbortSignal): Promise<CallResult>;
+  /** Says how the journey's run is going, and changes nothing. It never rejects. */
+  check(signal: AbortSignal): Promise<CallResult>;
 }
 
 /** A journey as one tool, for whoever calls it: the page's own code or an adapter. */
@@ -118,6 +127,12 @@ export interface JourneyTool {
   isUseful(): boolean;
   /** One call. It returns at a confirmation, and never rejects. */
   call(input: unknown, signal: AbortSignal): Promise<ToolResult>;
+}
+
+/** A journey's tool, and the one that says how a call of it is going. */
+export interface JourneyTools {
+  tool: JourneyTool;
+  status: JourneyTool;
 }
 
 /** Turns what happens on the page into step events, whoever acts. Attached to every journey. */
@@ -144,7 +159,7 @@ export interface Parts {
   performer?: () => Promise<Performer>;
   /** Loaded the first time the page asks for its tools, as its own chunk. */
   createTool?: () => Promise<
-    (journey: JourneyData, context: AdapterContext, channel: PerformChannel) => JourneyTool
+    (journey: JourneyData, context: AdapterContext, channel: PerformChannel) => JourneyTools
   >;
   /** Called only with a site key or a local bundle, so without them nothing is fetched. */
   createBundle: (options: BundleOptions) => BundleClient;

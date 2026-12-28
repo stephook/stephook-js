@@ -13,7 +13,7 @@ import { RunPath } from '@stephook/protocol';
 import { StepErrorKind } from '@stephook/protocol';
 
 // @public
-export type CallStatus = PerformStatus | 'waiting_for_confirmation';
+export type CallStatus = PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue';
 
 // @public (undocumented)
 export type EventHandler<Type extends EventType = EventType> = (event: EventOf<Type>) => void;
@@ -101,6 +101,7 @@ export type StephookEvent = { [Type in EventType]: EventOf<Type>; }[EventType];
 
 // @public
 export interface ToolResult {
+    changedByUser?: string[];
     // (undocumented)
     error?: PerformError;
     fields?: {

@@ -55,6 +55,10 @@ and press.
 const tools = await stephook.tools(); // for your model: names, descriptions and input schemas
 const answer = await stephook.callTool('book_visit', { day: '2027-03-01', service: 'tyres' });
 // { status: 'waiting_for_confirmation', … }
+
+// Once the person has pressed Book. It changes nothing, so the model can ask as often as it likes.
+await stephook.callTool('book_visit_status', {});
+// { status: 'completed', goal: 'met', … }
 ```
 
 With a switch in StepHook, the browser's agent gets the same tool through

@@ -118,8 +118,8 @@ export interface Stephook {
    * It never rejects, so hand the answer to the model as it is.
    *
    * Where the user has to answer on the page it doesn't wait: it answers
-   * `waiting_for_confirmation` straight away. Once the user has answered, call it again with the
-   * same arguments to get the result.
+   * `waiting_for_confirmation` straight away. From then on `tools()` has one more tool, with the same
+   * name and `_status` at its end, that says how it went. It takes nothing and changes nothing.
    *
    * Calls take turns: a model can ask for several at once, and the page can do one at a time.
    */
@@ -369,7 +369,7 @@ export function createStephook(parts: Parts): Stephook {
     attachment: Attachment,
     input: unknown,
     channel: PerformChannel,
-    request: Pick<PerformRequest, 'atConfirm' | 'name'> & {
+    request: Pick<PerformRequest, 'atConfirm' | 'name' | 'isCheck'> & {
       signal?: AbortSignal | undefined;
     },
   ): Promise<CallResult> => {
@@ -464,6 +464,8 @@ export function createStephook(parts: Parts): Stephook {
     toolDescription: () => entry.resolver.tool('description').value ?? '',
     perform: (input, signal) =>
       perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal }),
+    check: (signal) =>
+      perform(entry, attachment, {}, channel, { atConfirm: 'return', name, signal, isCheck: true }),
   });
 
   const attachDrivers = (entry: Registered, attachment: Attachment, name: string) => {
@@ -606,8 +608,8 @@ export function createStephook(parts: Parts): Stephook {
       ([entry, name]) => {
         const { attachment, journey } = entry;
         if (!attachment) return [];
-        const tool = createTool(journey, toolContext(entry, attachment, name, 'bot'), 'bot');
-        return { name, tool };
+        const tools = createTool(journey, toolContext(entry, attachment, name, 'bot'), 'bot');
+        return Object.values(tools);
       },
     );
   };
@@ -615,9 +617,13 @@ export function createStephook(parts: Parts): Stephook {
   /** The tools of this page for its own code. Never rejects. */
   const pageTools = async (): Promise<PageTool[]> => {
     try {
-      return (await botTools()).flatMap(({ name, tool }) => {
+      const names = new Set<string>();
+      return (await botTools()).flatMap((tool) => {
         if (!tool.isUseful()) return [];
-        const { title, description, inputSchema } = tool.describe();
+        const { name, title, description, inputSchema } = tool.describe();
+        // A site's own tool can have the name of a status tool.
+        if (names.has(name)) return [];
+        names.add(name);
         return {
           name,
           ...(title !== undefined && { title }),
@@ -645,8 +651,8 @@ export function createStephook(parts: Parts): Stephook {
     try {
       if (signal.aborted) return notRun('cancelled', 'The call was stopped.');
       // Looked up in its turn: the call before may have led to another page.
-      const found = (await botTools()).find((each) => each.name === name);
-      if (found) return await found.tool.call(args, signal);
+      const found = (await botTools()).find((tool) => tool.describe().name === name);
+      if (found) return await found.call(args, signal);
       // A chat may still hold a tool that the product team has turned off since.
       const off = [...registry.values()].find(
         ({ resolver }) => resolver.tool('name').value === name,
