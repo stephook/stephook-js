@@ -141,12 +141,15 @@ async function visit(binding: string, site: Site, path: string, the: object = jo
       const [tool] = await modelContext!.getTools();
       return JSON.parse(await modelContext!.executeTool(tool, given)) as CallResult;
     }, input);
-  const check = () =>
-    page.evaluate(async () => {
+  const check = async () => {
+    // The status tool comes just after the answer to the call it is about.
+    await expect.poll(tools).toContain('get_quote_status');
+    return page.evaluate(async () => {
       const { modelContext } = (window as unknown as Shop).document;
       const tool = (await modelContext!.getTools()).find(({ name }) => name === 'get_quote_status');
       return JSON.parse(await modelContext!.executeTool(tool, {})) as CallResult;
     });
+  };
   const open = async (link: string, heading: string) => {
     await page.getByRole('link', { name: link }).click();
     await page.getByRole('heading', { name: heading }).waitFor();
@@ -185,7 +188,7 @@ describe.each(bindings)('a tool, answered by the $binding', { timeout: 20_000 },
       expect(await call()).toMatchObject({ status: 'waiting_for_confirmation' });
       await page.getByRole('heading', { name: 'Plan' }).waitFor();
       await settle(page);
-      expect(await tools()).toEqual(['get_quote', 'get_quote_status']);
+      await expect.poll(tools).toEqual(['get_quote', 'get_quote_status']);
       expect(await check()).toMatchObject({ status: 'waiting_for_confirmation' });
 
       await page.getByRole('button', { name: 'Buy' }).click();
