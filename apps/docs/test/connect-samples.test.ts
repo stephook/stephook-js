@@ -31,6 +31,14 @@ const parameters = {
   additionalProperties: false,
 };
 const args = { zip: '94103' };
+/** What the model calls: the tool, and its status tool once the user has pressed the button. */
+const calls = {
+  c1: { name: 'buy_cover', args },
+  c2: { name: 'buy_cover_status', args: {} },
+};
+type CallId = keyof typeof calls;
+/** The page's tools from then on. */
+const both = [{ name: 'buy_cover' }, { name: 'buy_cover_status' }];
 
 const shop = `<!doctype html><body><div id="chat"></div>
   <form id="shop" data-stephook="form">
@@ -174,12 +182,12 @@ async function converseInReact(script: string, post: Post) {
 const waiting = expect.stringContaining('"status":"waiting_for_confirmation"') as string;
 const completed = expect.stringContaining('"policy":"P-7"') as string;
 
-const openaiCall = (call_id: string) => ({
+const openaiCall = (call_id: CallId) => ({
   type: 'function_call',
   id: `f-${call_id}`,
   call_id,
-  name: 'buy_cover',
-  arguments: JSON.stringify(args),
+  name: calls[call_id].name,
+  arguments: JSON.stringify(calls[call_id].args),
 });
 const openaiSay = (text: string) => ({
   type: 'message',
@@ -190,7 +198,12 @@ const openaiSay = (text: string) => ({
 
 test('Google Gen AI SDK', async () => {
   vi.stubEnv('GEMINI_API_KEY', 'test');
-  const call = (id: string) => ({ type: 'function_call', id, name: 'buy_cover', arguments: args });
+  const call = (id: CallId) => ({
+    type: 'function_call',
+    id,
+    name: calls[id].name,
+    arguments: calls[id].args,
+  });
   const say = (text: string) => ({ type: 'model_output', content: [{ type: 'text', text }] });
   const answer = (id: string, step: Json) => ({ id, status: 'completed', steps: [step] });
   const sent = provider('generativelanguage.googleapis.com', [
@@ -202,13 +215,13 @@ test('Google Gen AI SDK', async () => {
   await converse((await import('../src/samples/connect/google-route')).POST);
 
   const tools = [{ type: 'function', name: 'buy_cover', description: 'Buy the cover', parameters }];
-  const result = (call_id: string, text: string) => [
-    { type: 'function_result', call_id, name: 'buy_cover', result: text },
+  const result = (call_id: CallId, text: string) => [
+    { type: 'function_result', call_id, name: calls[call_id].name, result: text },
   ];
   expect(sent).toMatchObject([
     { input: 'Buy it', tools },
-    { input: result('c1', waiting), previous_interaction_id: 'i1', tools },
-    { input: 'I pressed it', previous_interaction_id: 'i2', tools },
+    { input: result('c1', waiting), previous_interaction_id: 'i1', tools: both },
+    { input: 'I pressed it', previous_interaction_id: 'i2', tools: both },
     { input: result('c2', completed), previous_interaction_id: 'i3' },
   ]);
 }, 30_000);
@@ -232,10 +245,12 @@ test('Vercel AI SDK', async () => {
       },
     }),
   });
-  const call = (toolCallId: string) =>
-    stream('tool-calls', [
-      { type: 'tool-call', toolCallId, toolName: 'buy_cover', input: JSON.stringify(args) },
+  const call = (toolCallId: CallId) => {
+    const { name: toolName, args } = calls[toolCallId];
+    return stream('tool-calls', [
+      { type: 'tool-call', toolCallId, toolName, input: JSON.stringify(args) },
     ] as never[]);
+  };
   const say = (delta: string) =>
     stream('stop', [
       { type: 'text-start', id: 't' },
@@ -254,6 +269,8 @@ test('Vercel AI SDK', async () => {
   expect(model.doStreamCalls[0]!.tools).toMatchObject([
     { type: 'function', name: 'buy_cover', description: 'Buy the cover', inputSchema: parameters },
   ]);
+  expect(model.doStreamCalls[1]!.tools).toMatchObject(both);
+  expect(model.doStreamCalls[2]!.tools).toMatchObject(both);
   const results = model.doStreamCalls[3]!.prompt.flatMap(({ role, content }) =>
     role === 'tool' ? content : [],
   );
@@ -285,8 +302,8 @@ test('OpenAI SDK', async () => {
   ];
   expect(sent).toMatchObject([
     { input: 'Buy it', tools },
-    { input: result('c1', waiting), previous_response_id: 'r1', tools },
-    { input: 'I pressed it', previous_response_id: 'r2', tools },
+    { input: result('c1', waiting), previous_response_id: 'r1', tools: both },
+    { input: 'I pressed it', previous_response_id: 'r2', tools: both },
     { input: result('c2', completed), previous_response_id: 'r3' },
   ]);
 }, 30_000);
@@ -300,8 +317,8 @@ test('Claude SDK', async () => {
     stop_reason,
     content: [thinking, block],
   });
-  const call = (id: string) =>
-    answer('tool_use', { type: 'tool_use', id, name: 'buy_cover', input: args });
+  const call = (id: CallId) =>
+    answer('tool_use', { type: 'tool_use', id, name: calls[id].name, input: calls[id].args });
   const say = (text: string) => answer('end_turn', { type: 'text', text });
   const sent = provider('api.anthropic.com', [
     call('c1'),
@@ -315,6 +332,7 @@ test('Claude SDK', async () => {
     messages: [{ role: 'user', content: 'Buy it' }],
     tools: [{ name: 'buy_cover', description: 'Buy the cover', input_schema: parameters }],
   });
+  expect(sent[2]!.tools).toMatchObject(both);
   const result = (tool_use_id: string, content: string) => ({
     role: 'user',
     content: [{ type: 'tool_result', tool_use_id, content }],
@@ -341,13 +359,13 @@ test('LangChain', async () => {
     object: 'chat.completion',
     choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', ...message } }],
   });
-  const call = (id: string) =>
-    answer({
+  const call = (id: CallId) => {
+    const { name, args } = calls[id];
+    return answer({
       content: null,
-      tool_calls: [
-        { id, type: 'function', function: { name: 'buy_cover', arguments: JSON.stringify(args) } },
-      ],
+      tool_calls: [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }],
     });
+  };
   const sent = provider('api.openai.com', [
     call('c1'),
     answer({ content: 'Please press Pay.' }),
@@ -359,6 +377,7 @@ test('LangChain', async () => {
   expect(sent[0]!.tools).toMatchObject([
     { type: 'function', function: { name: 'buy_cover', description: 'Buy the cover', parameters } },
   ]);
+  expect(sent[2]!.tools).toMatchObject(both.map((each) => ({ function: each })));
   expect(sent[3]!.messages).toMatchObject([
     { role: 'developer' },
     { role: 'user', content: 'Buy it' },
@@ -386,7 +405,7 @@ test('TanStack AI', async () => {
       },
     ];
   };
-  const call = (id: string) => {
+  const call = (id: CallId) => {
     const item = openaiCall(id);
     return stream(`r-${id}`, item, [
       {
@@ -413,9 +432,9 @@ test('TanStack AI', async () => {
   );
 
   expect(sent).toHaveLength(4);
-  for (const { tools } of sent) {
-    expect(tools).toMatchObject([{ name: 'buy_cover', description: 'Buy the cover' }]);
-  }
+  expect(sent[0]!.tools).toMatchObject([{ name: 'buy_cover', description: 'Buy the cover' }]);
+  expect(sent[1]!.tools).toMatchObject(both);
+  expect(sent[2]!.tools).toMatchObject(both);
   const results = (sent[3]!.input as Json[]).filter(({ type }) => type === 'function_call_output');
   expect(results).toMatchObject([
     { call_id: 'c1', output: waiting },
@@ -424,7 +443,7 @@ test('TanStack AI', async () => {
 }, 30_000);
 
 test('Your own loop', async () => {
-  const call = (id: string) => ({ text: '', calls: [{ id, name: 'buy_cover', args }] });
+  const call = (id: CallId) => ({ text: '', calls: [{ id, ...calls[id] }] });
   const say = (text: string) => ({ text, calls: [] });
   const answers = [call('c1'), say('Please press Pay.'), call('c2'), say('Your policy is P-7.')];
   const sent: Json[] = [];
@@ -436,6 +455,7 @@ test('Your own loop', async () => {
   expect(sent[0]!.tools).toEqual([
     { name: 'buy_cover', description: 'Buy the cover', inputSchema: parameters },
   ]);
+  expect(sent[2]!.tools).toMatchObject(both);
   expect(sent[3]!.messages).toMatchObject([
     { role: 'user', text: 'Buy it' },
     { role: 'assistant', ...call('c1') },

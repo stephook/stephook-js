@@ -200,8 +200,9 @@ model's text and the calls it asks for. A tool's `inputSchema` is
 ### When the user has to say yes
 
 A tool stops where your page asks the user to confirm. It answers `waiting_for_confirmation` with a
-message, and the model tells the user what to do. When the user has pressed your button and writes
-again, the model calls the tool once more and gets the result.
+message, and the model tells the user what to do. From then on the list has a
+[status tool](/sdk/perform/#ask-how-it-is-going) too, such as `book_visit_status`. When the user has
+pressed your button and writes again, the model calls it and gets the result.
 
 To go on without the user writing anything, listen for `run_ended`, as
 [this sample](/sdk/chatbot/#when-the-user-has-to-say-yes) does. Its `tellModel` is `sendMessage({ text })`
