@@ -51,6 +51,8 @@ answers straight away with `waiting_for_confirmation` and a `message` for the mo
 the user what to do on the page.
 
 Once the user has answered, the model calls the tool again with the same arguments and gets the result.
+If the user corrected a field meanwhile, [their value stands](/sdk/perform/#when-the-user-corrects-a-field),
+and the `message` tells the model which one.
 To carry on without the user typing anything, listen for the end of the run:
 
 <Code code={resume} lang="ts" title="chatbot-resume.ts" />

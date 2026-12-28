@@ -546,6 +546,19 @@ describe(
       expect((await inForm(visited)).slice(0, 2)).toEqual(['', '']);
     });
 
+    it('leaves a field to the user where the form lost what they put over the variable', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, type } = visited;
+      await call({ day: 'Tuesday' });
+      await type('phone', OTHER);
+      await page.goto(page.url());
+      expect((await call({ day: 'Tuesday' })).message).toContain('The user fills in "phone"');
+      expect(await inForm(visited)).toEqual([NAME, '', 'Tuesday']);
+      await type('phone', OTHER);
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual([NAME, OTHER, 'Tuesday']);
+    });
+
     it('leaves what the user typed, and a field the page knows nothing for', async () => {
       const visited = await visit('/repairs', all, known);
       const { page, call, set, type } = visited;

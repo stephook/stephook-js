@@ -18,7 +18,8 @@ One entry per journey, under `stephook.run.<journey id>`:
 - The run's id, the step it is at, and whether its goal was seen.
 - When something last happened.
 - The channel that drives the run, and the version of the settings it started on.
-- Which steps a call performed, by step id.
+- Which steps a call performed, by step id, and which of the fields the user changed since. Never what
+  they put there.
 - A click, or an answer at a `confirm`, that may be what led to the next page.
 - Whether an agent was told to call again for the result.
 
@@ -75,3 +76,5 @@ an earlier page are left as they are.
 
 If the same page loads again and its form comes back empty, that call fills the form in again: with
 the arguments, and with what your page gives for each [variable](/sdk/variables/) at that moment.
+A field the user had changed is left to them, also one with a variable, and the agent
+[is told which one](/sdk/perform/#when-the-user-corrects-a-field).

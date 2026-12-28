@@ -206,6 +206,11 @@ drops what it remembers and goes on from what was saved.
 A `waitFor` with `{ url }` is done when the visitor is on that page. A call performed on one page is
 rejoined by a call with the same arguments on the next.
 
+**What the user changes stands.** Once a call has joined a run, the observer notes each field the user
+changes, by step id in `RunKeep.changed` and never with its value. `#revise` in `perform/call.ts`
+leaves those alone when a call repeats its arguments, and every answer's `message` names them. A
+value that differs from the call before is new from the agent, and is filled in.
+
 Not yet: markers inside a shadow root or an iframe are not found.
 
 ## Tools for the page's own code
