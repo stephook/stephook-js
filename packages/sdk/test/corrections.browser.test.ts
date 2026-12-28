@@ -243,8 +243,12 @@ describe('when the page loads again', { timeout: 20_000 }, () => {
     await call();
     await type('Day', 'Saturday');
     await page.goto(page.url());
-    expect(await call()).toMatchObject({ status: WAITING, message: changed('day') });
+    const lost = await call();
+    expect(lost).toMatchObject({ status: WAITING, message: changed('day') });
+    expect(lost.message).toContain('The user fills in "day"');
     expect(await day()).toBe('');
+    // The rest of the form is back.
+    expect(await page.getByLabel('Garage').inputValue()).toBe('north');
     // The agent has asked, and gives what the user said.
     expect(await call({ ...args, day: 'Saturday' })).toMatchObject({ message: unchanged });
     expect(await day()).toBe('Saturday');

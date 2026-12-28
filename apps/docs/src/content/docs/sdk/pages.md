@@ -76,5 +76,5 @@ an earlier page are left as they are.
 
 If the same page loads again and its form comes back empty, that call fills the form in again: with
 the arguments, and with what your page gives for each [variable](/sdk/variables/) at that moment.
-A field the user had changed is left as it is, and the agent
+A field the user had changed is left to them, also one with a variable, and the agent
 [is told which one](/sdk/perform/#when-the-user-corrects-a-field).

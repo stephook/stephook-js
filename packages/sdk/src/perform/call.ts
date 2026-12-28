@@ -471,19 +471,26 @@ class Performance {
    * left: the agent is told.
    */
   async #revise(earlier: string[], args: Args): Promise<CallResult | undefined> {
-    const { machine, memory, limits, schema, context } = this.call;
+    const { machine, memory, limits, schema, context, atConfirm } = this.call;
+    let empty: string | undefined;
     for (const step of earlier) {
       const value = args[step];
       const state = machine.states[step] as StepState;
-      if (value === undefined && state.variable !== undefined) {
+      const isChanged = context.keep().changed?.includes(step);
+      if (value === undefined && state.variable !== undefined && !isChanged) {
         const stopped = await this.#refill(step);
         if (stopped) return stopped;
       }
-      if (value === undefined || state.marker === undefined) continue;
+      if (state.marker === undefined) continue;
       const mark = markOf(state);
+      const field = find(mark);
+      // What the user put in is gone, such as after a page load: only they know what it was.
+      if (isChanged && !state.optional && (field as HTMLInputElement | undefined)?.value === '') {
+        empty ??= step;
+      }
+      if (value === undefined) continue;
       const isKnown = Object.hasOwn(memory.values, step);
       const isRepeat = isKnown && String(memory.values[step]) === String(value);
-      const isChanged = context.keep().changed?.includes(step);
       if (!isShown(mark)) {
         if (isRepeat || isChanged) continue;
         // A call answered it on a page before this one. What it held is not kept, so it stands.
@@ -499,15 +506,14 @@ class Performance {
           },
         });
       }
-      const field = find(mark)!;
-      if (holds(field, value, groupOf(state))) {
+      if (holds(field!, value, groupOf(state))) {
         memory.values[step] = value;
         this.#setChanged(step, false);
         continue;
       }
       // Only a new value from the agent takes the place of what the user put there. A date picker
       // can set its field with no event, so other text than the call left counts as theirs too.
-      if (isKnown ? isRepeat && (isChanged || textIn(field)) : isChanged) {
+      if (isKnown ? isRepeat && (isChanged || textIn(field!)) : isChanged) {
         memory.values[step] = value;
         this.#setChanged(step, true);
         continue;
@@ -518,6 +524,9 @@ class Performance {
       if (refused) return refused;
       // Another field may load its options from this one.
       await this.pacer.until(100, Infinity, () => false);
+    }
+    if (empty !== undefined && atConfirm === 'return' && context.keep().changed?.includes(empty)) {
+      return this.#leave(empty, 'fills in');
     }
     return undefined;
   }
