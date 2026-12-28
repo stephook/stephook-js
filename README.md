@@ -77,8 +77,8 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.12.0/dist/browser.global.js"
-  integrity="sha384-LCMiRcTucssVq+9tauQAipVDoSz/+5dcW4ZQbpdicx8j+QIzvd590poCAN+Fc6XV"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.14.0/dist/browser.global.js"
+  integrity="sha384-irLSfix9aIRCHsCaF39a8RL4sQKboX+NiGHwJaLzA+ZOsTm/k6+LUSoB9+0gRUof"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>
