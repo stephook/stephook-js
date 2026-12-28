@@ -2,11 +2,15 @@
 
 ## 0.11.1
 
+Not published on npm. Its changes are in 0.11.2.
+
 ### Patch Changes
 
 - [#201](https://github.com/stephook/stephook-js/pull/201) [`a1c6248`](https://github.com/stephook/stephook-js/commit/a1c624844e934052dcfaa5821ecf70af8d32458a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook check` and `stephook try` find a marker where code picks between two, such as `dataset.stephook = isTyre ? 'tyre-size' : 'mileage'`. `stephook try` now also follows `draft-marker-missing: 'off'`, as its message says.
 
 ## 0.11.0
+
+Not published on npm. Its changes are in 0.11.2.
 
 ### Minor Changes
 
