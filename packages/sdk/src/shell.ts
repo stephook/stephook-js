@@ -175,6 +175,8 @@ const idOf = (id: unknown) => {
   return typeof text === 'string' && /^[^@]{1,128}$/.test(text) ? text : undefined;
 };
 
+const OPTIONS = ['siteKey', 'variables', 'identify', 'journeys', 'bundleUrl', 'debug'];
+
 export function createStephook(parts: Parts): Stephook {
   const registry = new Map<string, Registered>();
   // One per load of the page, kept nowhere: it ties the events of one visit to a page together.
@@ -746,6 +748,11 @@ export function createStephook(parts: Parts): Stephook {
     init(input = {}) {
       guard('init', () => {
         if (parts.hasPage?.() === false) return;
+        // Code that isn't type-checked gets no other word of a site key in the wrong place.
+        for (const name of Object.keys(input)) {
+          if (OPTIONS.includes(name)) continue;
+          console.warn(`[stephook] init has no option "${name}", so it is ignored.`);
+        }
         for (const [name, given] of Object.entries({
           ...input.variables,
           identify: input.identify,

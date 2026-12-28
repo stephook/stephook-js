@@ -218,6 +218,21 @@ describe('init and register', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('warns of an option it does not have', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { stephook } = setup();
+    stephook.init({ config: { siteKey: 'us1_abc123' } } as never);
+    expect(warn.mock.calls).toEqual([
+      ['[stephook] init has no option "config", so it is ignored.'],
+    ]);
+    warn.mockClear();
+    setup().stephook.init({
+      ...{ siteKey: 'us1_abc123', bundleUrl: undefined as never, journeys: [], debug: false },
+      ...{ variables: {}, identify: () => ({}) },
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('does nothing where there is no page', () => {
     const { parts, observed } = fakes();
     createStephook({ ...parts, hasPage: () => false }).init({ journeys: [quote] });

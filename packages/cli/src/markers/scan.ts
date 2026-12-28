@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { variablesIn } from './variables';
+import { unknownOptionsIn, variablesIn } from './variables';
 
 /**
  * Finds `data-stephook` values by plain text search, the same in any framework or template
@@ -287,23 +287,29 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
 const SITE_KEY_LITERAL =
   /(?:siteKey["']?\s*:|data-site-key\s*=)\s*\{?\s*(["'`])([^"'`\n]{1,80})\1/g;
 
+export interface Setup {
+  siteKeys: { key: string; file: string; line: number }[];
+  /** What `stephook.init` is given and doesn't have. */
+  unknownOptions: { name: string; file: string; line: number }[];
+}
+
 /**
- * Site keys written in the source, where a page sets one. A placeholder from a
- * sample, or a key for another site, is the usual reason nothing loads.
+ * How the source sets StepHook up. A placeholder from a sample, a key for another site or a key in
+ * an option that `init` doesn't have is the usual reason nothing loads.
  */
-export async function siteKeysInSource(
-  root: string,
-): Promise<{ key: string; file: string; line: number }[]> {
+export async function setupInSource(root: string): Promise<Setup> {
   const { files, base } = await sourceFiles(root);
-  const found: { key: string; file: string; line: number }[] = [];
+  const found: Setup = { siteKeys: [], unknownOptions: [] };
   for (const file of files) {
     if (/stephook\.config\.[cm]?[jt]s$/.test(file)) continue;
     const text = await readText(join(root, file));
-    if (text === undefined || !(text.includes('siteKey') || text.includes('data-site-key')))
-      continue;
+    if (text === undefined) continue;
     const source = relative(base, join(root, file)).split(sep).join('/');
     for (const m of text.matchAll(SITE_KEY_LITERAL)) {
-      found.push({ key: m[2] ?? '', file: source, line: lineAt(text, m.index) });
+      found.siteKeys.push({ key: m[2] ?? '', file: source, line: lineAt(text, m.index) });
+    }
+    for (const { name, at } of unknownOptionsIn(text)) {
+      found.unknownOptions.push({ name, file: source, line: lineAt(text, at) });
     }
   }
   return found;

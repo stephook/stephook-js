@@ -184,6 +184,19 @@ describe('stephook doctor', () => {
     expect(result.out).toContain('Nothing is broken;');
   });
 
+  it('warns about an option that init does not have, such as the whole config', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    await writeFile(
+      join(h.cwd, 'main.ts'),
+      "import config from './stephook.config';\nstephook.init({ config, debug: true });\n",
+    );
+    const result = await h.run('doctor');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('▲ main.ts:2 gives stephook.init "config", an option it does not');
+    expect(result.out).not.toContain('"debug"');
+  });
+
   it('leaves the files alone outside a project, such as in a home folder, and says so', async () => {
     const h = await harness(new FakeStepHook());
     await mkdir(join(h.cwd, 'other'));

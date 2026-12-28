@@ -95,13 +95,26 @@ function objectAt(text: string, at: number): number | undefined {
   return made ? made.index + made[0].length : undefined;
 }
 
+/** What each call of `init` in one file's text is given. */
+const optionsIn = (text: string): Entry[] =>
+  [...text.matchAll(INIT)].flatMap((call) => {
+    const options = objectAt(text, next(text, call.index + call[0].length));
+    return options === undefined ? [] : entriesOf(text, options);
+  });
+
+/** What `init` takes: `InitOptions` in the SDK. */
+const OPTIONS = ['siteKey', 'variables', 'identify', 'journeys', 'bundleUrl', 'debug'];
+
+/** The names `init` is given and doesn't have, and where each is written. The SDK ignores them. */
+export const unknownOptionsIn = (text: string): { name: string; at: number }[] =>
+  optionsIn(text)
+    .filter(({ name }) => !OPTIONS.includes(name))
+    .map(({ name, at }) => ({ name, at }));
+
 /** The variables one file's text gives, and where each is written. */
 export function variablesIn(text: string): { name: string; at: number }[] {
-  return [...text.matchAll(INIT)].flatMap((call) => {
-    const options = objectAt(text, next(text, call.index + call[0].length));
-    const given =
-      options !== undefined && entriesOf(text, options).find(({ name }) => name === 'variables');
-    const open = given ? objectAt(text, given.value) : undefined;
+  return optionsIn(text).flatMap((given) => {
+    const open = given.name === 'variables' ? objectAt(text, given.value) : undefined;
     return open === undefined ? [] : entriesOf(text, open).map(({ name, at }) => ({ name, at }));
   });
 }
