@@ -495,6 +495,85 @@ describe('a call of the tool', { timeout: 30_000 }, () => {
   });
 });
 
+describe(
+  'when the page loads again while a call waits at the confirmation',
+  { timeout: 30_000 },
+  () => {
+    const waiting = {
+      status: 'waiting_for_confirmation',
+      message: expect.stringContaining('waiting for confirmation on the page') as string,
+    };
+    const inForm = async ({ value }: Awaited<ReturnType<typeof visit>>) => [
+      await value('name'),
+      await value('phone'),
+      await value('day'),
+    ];
+
+    it('fills the form in again, says no value, and tells it once', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, told, expectKept } = visited;
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      await page.goto(page.url());
+      expect(await inForm(visited)).toEqual(['', '', '']);
+      const again = await call({ day: 'Tuesday' });
+      expect(again).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual([NAME, PHONE, 'Tuesday']);
+      expect(await told()).toEqual(['name: used', 'phone: used']);
+      await expectKept(PHONE, again);
+    });
+
+    it('picks the option again', async () => {
+      const garage = { choose: 'garage', variable: 'usualGarage', schema: text };
+      const the = { ...journey(garage, steps.day, steps.book), start: '/garages' };
+      const { page, call, value } = await visit('/garages', the, { usualGarage: 'harbour' });
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      await page.goto(page.url());
+      expect(await value('garage')).toBe('');
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await value('garage')).toBe('2');
+    });
+
+    it('uses what the page knows now, and still sees the user change after that', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, set } = visited;
+      await call({ day: 'Tuesday' });
+      await page.goto(page.url());
+      await set({ customerName: 'Sam', phone: OTHER });
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual(['Sam', OTHER, 'Tuesday']);
+      await set(known);
+      expect((await call({ day: 'Tuesday' })).status).toBe('failed');
+      expect((await inForm(visited)).slice(0, 2)).toEqual(['', '']);
+    });
+
+    it('leaves a field to the user where the form lost what they put over the variable', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, type } = visited;
+      await call({ day: 'Tuesday' });
+      await type('phone', OTHER);
+      await page.goto(page.url());
+      expect((await call({ day: 'Tuesday' })).message).toContain('The user fills in "phone"');
+      expect(await inForm(visited)).toEqual([NAME, '', 'Tuesday']);
+      await type('phone', OTHER);
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual([NAME, OTHER, 'Tuesday']);
+    });
+
+    it('leaves what the user typed, and a field the page knows nothing for', async () => {
+      const visited = await visit('/repairs', all, known);
+      const { page, call, set, type } = visited;
+      await call({ day: 'Tuesday' });
+      await page.goto(page.url());
+      await set({ phone: undefined });
+      await type('name', 'M. Okonkwo');
+      expect((await call({ day: 'Tuesday' })).message).toContain('The user fills in "phone"');
+      await type('phone', '+1 555');
+      expect(await call({ day: 'Tuesday' })).toMatchObject(waiting);
+      expect(await inForm(visited)).toEqual(['M. Okonkwo', '+1 555', 'Tuesday']);
+    });
+  },
+);
+
 describe('when someone else signs in and the page never loads again', { timeout: 30_000 }, () => {
   const sam = { customerName: 'Sam Lindqvist', phone: OTHER };
   const nobody = { customerName: undefined, phone: undefined };

@@ -137,6 +137,9 @@ export async function performCall(call: Call, input: unknown): Promise<CallResul
 /** By step: what the page says it knows now, or `undefined` where it could not say. */
 type Answers = Map<string, { value?: unknown } | undefined>;
 
+/** What the page itself has for a step: a value to fill in, or none, and what to tell of it. */
+type Own = { value?: unknown; outcome: VariableOutcome };
+
 class Performance {
   /** The steps whose variable the page refused in this call: nobody types it again. */
   readonly #refused = new Set<string>();
@@ -197,6 +200,7 @@ class Performance {
     const { args } = checked;
     // From here the call answers for the run itself.
     delete context.keep().owed;
+    if (!resumed) delete context.keep().changed;
     this.join();
 
     const stopped = resumed
@@ -241,19 +245,13 @@ class Performance {
 
       const { moves } = pacer;
       if (state.type === 'step' && isAction(kind) && !acted.has(step)) {
+        // The user has just filled this one in: the run is about to go on by itself.
+        if (context.keep().changed?.includes(step) && (await pacer.until(500, moves))) continue;
         const isOwn = state.variable !== undefined && args[step] === undefined;
-        let own = isOwn ? this.#own(step) : undefined;
-        if (own?.outcome === 'not_set') {
-          const answers = await this.#ask(step);
-          if (this.#hasChanged(answers)) {
-            this.#takeBack();
-            return this.#failed('unexpected', userChanged, step);
-          }
-          // The run may have gone on meanwhile, and the user may have typed.
-          if (pacer.moves !== moves) continue;
-          // With no word on the fields before, this one could be another user's.
-          own = this.#own(step, [...answers.values()].every(Boolean) ? answers.get(step) : {});
-        }
+        const own = isOwn ? await this.#lookUp(step) : undefined;
+        if (own && 'status' in own) return own;
+        // The run may have gone on meanwhile.
+        if (pacer.moves !== moves) continue;
         const value = own ? own.value : args[step];
         if (own && value === undefined && state.optional) {
           this.#skipped.add(step);
@@ -302,11 +300,7 @@ class Performance {
           continue;
         }
         if (refused) return refused;
-        if (own?.outcome === 'used') {
-          const field = find(markOf(state));
-          const shown = print(field && textIn(field));
-          memory.filled.set(step, { given: print(value), shown });
-        }
+        if (own?.outcome === 'used') this.#remember(step, value);
         // The observer needs a moment to start a run. Without one, nothing follows this call.
         const followed = snapshot ?? (await pacer.until(limits.start, moves));
         if (!followed) return this.#failed('unexpected', errorMessages.unexpected, step);
@@ -391,10 +385,7 @@ class Performance {
    * What the page itself has for a step with a variable: a value to fill in, or none, and what to
    * tell of it. Text that is in the field already comes first, since the user may have typed it.
    */
-  #own(
-    step: string,
-    { value: given }: { value?: unknown } = {},
-  ): { value?: unknown; outcome: VariableOutcome } {
+  #own(step: string, { value: given }: { value?: unknown } = {}): Own {
     const { machine } = this.call;
     const state = machine.states[step] as StepState;
     if (this.#refused.has(step)) return { outcome: 'refused' };
@@ -414,6 +405,27 @@ class Performance {
       String(value).length <= PATTERN_INPUT_MAX &&
       problem(value, state.schema ?? {}) === undefined;
     return isUsable ? { value, outcome: 'used' } : { outcome: 'invalid' };
+  }
+
+  /** The same, asking the page when the field is empty. Ends the call if the user has changed. */
+  async #lookUp(step: string): Promise<Own | CallResult> {
+    const own = this.#own(step);
+    if (own.outcome !== 'not_set') return own;
+    const answers = await this.#ask(step);
+    if (this.#hasChanged(answers)) {
+      this.#takeBack();
+      return this.#failed('unexpected', userChanged, step);
+    }
+    // The user may have typed meanwhile. With no word on the fields before, this one could be
+    // another user's.
+    return this.#own(step, [...answers.values()].every(Boolean) ? answers.get(step) : {});
+  }
+
+  /** Keeps a print of what a variable put in a field, to tell later whether the user changed. */
+  #remember(step: string, value: unknown): void {
+    const field = find(markOf(this.call.machine.states[step] as StepState));
+    const shown = print(field && textIn(field));
+    this.call.memory.filled.set(step, { given: print(value), shown });
   }
 
   /** Says what came of a step's variable, once for each thing that can. Never the value. */
@@ -455,18 +467,32 @@ class Performance {
 
   /**
    * Brings the fields of earlier steps in line with the arguments, so a call can correct what the
-   * site refused. A field on a page the run has left can't be changed, and the agent is told.
+   * site refused. What the user changed since stands, and so does a field on a page the run has
+   * left: the agent is told.
    */
   async #revise(earlier: string[], args: Args): Promise<CallResult | undefined> {
-    const { machine, memory, limits, schema } = this.call;
+    const { machine, memory, limits, schema, context, atConfirm } = this.call;
+    let empty: string | undefined;
     for (const step of earlier) {
       const value = args[step];
       const state = machine.states[step] as StepState;
-      if (value === undefined || state.marker === undefined) continue;
+      const isChanged = context.keep().changed?.includes(step);
+      if (value === undefined && state.variable !== undefined && !isChanged) {
+        const stopped = await this.#refill(step);
+        if (stopped) return stopped;
+      }
+      if (state.marker === undefined) continue;
       const mark = markOf(state);
+      const field = find(mark);
+      // What the user put in is gone, such as after a page load: only they know what it was.
+      if (isChanged && !state.optional && (field as HTMLInputElement | undefined)?.value === '') {
+        empty ??= step;
+      }
+      if (value === undefined) continue;
+      const isKnown = Object.hasOwn(memory.values, step);
+      const isRepeat = isKnown && String(memory.values[step]) === String(value);
       if (!isShown(mark)) {
-        const isKnown = Object.hasOwn(memory.values, step);
-        if (isKnown && String(memory.values[step]) === String(value)) continue;
+        if (isRepeat || isChanged) continue;
         // A call answered it on a page before this one. What it held is not kept, so it stands.
         if (!isKnown && this.pacer.active()?.context.performed?.includes(step)) continue;
         // A step in a branch the run didn't take was never answered, so its value changes nothing.
@@ -480,11 +506,59 @@ class Performance {
           },
         });
       }
-      if (holds(find(mark)!, value, groupOf(state))) continue;
+      if (holds(field!, value, groupOf(state))) {
+        memory.values[step] = value;
+        this.#setChanged(step, false);
+        continue;
+      }
+      // Only a new value from the agent takes the place of what the user put there. A date picker
+      // can set its field with no event, so other text than the call left counts as theirs too.
+      if (isKnown ? isRepeat && (isChanged || textIn(field!)) : isChanged) {
+        memory.values[step] = value;
+        this.#setChanged(step, true);
+        continue;
+      }
       const blocked = await this.#usable(step, limits.ready);
       if (blocked) return this.#failed(blocked.kind, blocked.message, step);
       const refused = this.#act(step, value);
       if (refused) return refused;
+      // Another field may load its options from this one.
+      await this.pacer.until(100, Infinity, () => false);
+    }
+    if (empty !== undefined && atConfirm === 'return' && context.keep().changed?.includes(empty)) {
+      return this.#leave(empty, 'fills in');
+    }
+    return undefined;
+  }
+
+  /** Fills a variable in again where the page was loaded anew and its form came back empty. */
+  async #refill(step: string): Promise<CallResult | undefined> {
+    const { machine, memory, limits, atConfirm } = this.call;
+    const state = machine.states[step] as StepState;
+    const mark = markOf(state);
+    const isLost = () =>
+      !memory.filled.has(step) &&
+      isShown(mark) &&
+      this.pacer.active()?.context.performed?.includes(step);
+    if (!isLost()) return undefined;
+    const own = await this.#lookUp(step);
+    if ('status' in own) return own;
+    if (!isLost() || own.outcome === 'not_needed') return undefined;
+    if (own.value === undefined) {
+      this.#tell(step, own.outcome);
+      // Whether the user has chosen an option can't be told from the page's own first one.
+      const isUsers = state.kind === 'fill' && !state.optional && !state.override;
+      return isUsers && atConfirm === 'return' ? this.#leave(step, 'fills in') : undefined;
+    }
+    const blocked = await this.#usable(step, limits.ready);
+    if (blocked) return this.#failed(blocked.kind, blocked.message, step);
+    const refused = this.#act(step, own.value, true);
+    if (refused?.status === 'rejected') this.#tell(step, 'refused');
+    else if (refused) return refused;
+    else {
+      this.#remember(step, own.value);
+      // It was told on the page before. What the site says of the value is still not for the agent.
+      memory.told.set(step, 'used');
       // Another field may load its options from this one.
       await this.pacer.until(100, Infinity, () => false);
     }
@@ -546,10 +620,18 @@ class Performance {
     if (failure !== undefined) throw failure;
     if (kind !== 'click' && !isOwn) {
       memory.values[step] = value;
+      this.#setChanged(step, false);
       // Another value took the place of the page's own.
       if (memory.told.has(step)) memory.told.set(step, 'not_needed');
     }
     return undefined;
+  }
+
+  /** Notes whether the field holds something else than the agent gave, by the user's hand. */
+  #setChanged(step: string, isChanged: boolean): void {
+    const keep = this.call.context.keep();
+    const others = (keep.changed ?? []).filter((each) => each !== step);
+    keep.changed = isChanged ? [...others, step] : others;
   }
 
   /** The id of the run this call is part of. None before the run has started. */
@@ -562,12 +644,19 @@ class Performance {
       : undefined;
   }
 
-  /** Adds the run, and what it has read so far. */
+  /** Adds the run, what it has read so far, and which arguments the user changed: never to what. */
   #result(result: CallResult): CallResult {
+    const { schema, context } = this.call;
+    const changed = Object.keys(schema.properties).filter((step) =>
+      context.keep().changed?.includes(step),
+    );
+    const names = changed.map((step) => `"${step}"`).join(', ');
+    const note = `The user changed ${names} on the page, so the value you gave no longer counts. Ask them for theirs if you need it.`;
     const { results = {}, report } = this.call.memory.run?.snapshot().context ?? {};
     const runId = this.#runId();
     return {
       ...result,
+      ...(names && { message: result.message ? `${result.message} ${note}` : note }),
       ...(runId !== undefined && { runId }),
       ...(Object.keys(results).length > 0 && { results }),
       ...(report && { report }),

@@ -64,6 +64,29 @@ describe('stephook check', () => {
     expect((await h.run('check')).code).toBe(0);
   });
 
+  it.each([
+    "done.dataset.stephook = isPaid.value === 'yes' ? 'booked' : 'unpaid';",
+    "done.dataset.stephook =\n  isLate\n    ? 'late'\n    : 'booked'",
+    "done.setAttribute('data-stephook', isLate ? 'late' : 'booked');",
+    "const Done = () => <p data-stephook={isLate ? 'late' : 'booked'}>Done</p>;",
+    `<p :data-stephook="isLate ? 'late' : 'booked'">Done</p>`,
+  ])('finds a marker where code picks it: %s', async (code) => {
+    const h = await project(PAGE.replace("done.dataset.stephook = 'booked';", ''));
+    await writeFile(join(h.cwd, 'done.js'), code);
+    const { out, code: exit } = await h.run('check');
+    expect(exit).toBe(0);
+    expect(out).not.toContain('"yes"');
+  });
+
+  it('takes no text for a marker that code only sets nearby', async () => {
+    const h = await project(PAGE.replace("done.dataset.stephook = 'booked';", ''));
+    await writeFile(
+      join(h.cwd, 'done.js'),
+      "done.dataset.stephook = key\nconst text = isLate ? 'late' : 'booked'",
+    );
+    expect((await h.run('check')).code).toBe(1);
+  });
+
   it('fails with the journey, step and key when a live journey loses a marker', async () => {
     const h = await project(PAGE.replace(' data-stephook="day"', ''));
     const result = await h.run('check');

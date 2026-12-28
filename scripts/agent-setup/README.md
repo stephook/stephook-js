@@ -22,7 +22,8 @@ node scripts/agent-setup/report.mjs before/results.jsonl after/results.jsonl
 ```
 
 One run says little, because agents don't do the same thing twice. Use `--runs 3` before you call a
-difference real, and compare runs of the same model only. `--help` lists the other options.
+difference real, and compare runs of the same model only. Runs from before
+SDK 0.13.0 had no signed-in customer, so their minutes and tokens are for less work. `--help` lists the other options.
 
 `--agent reference` is a script that does the setup without a model. It is free, and shows that the
 app, the commands and the checks still fit together. Run it first.
@@ -31,7 +32,8 @@ app, the commands and the checks still fit together. Run it first.
 
 1. The app in `app/` is copied to a new repository. It books a visit to a garage. Which field it asks
    for depends on the service, and one line shows both the errors and the success: both made agents
-   stumble before.
+   stumble before. A customer is signed in, and can sign out or change without a page load. The form asks
+   for their phone number, which the site knows.
 2. The agent gets the prompt from our docs. Each time it stops to ask, it gets the same answer, which
    says yes or no and never helps.
 3. The run ends when the agent has seen a journey reach its end with its own `try`, when it is still
@@ -42,7 +44,9 @@ A run passed when all of this is true:
 - the agent's own `try` reached the end;
 - a journey is saved, and no file of the repository holds one;
 - the page has markers, and looks the same to a visitor, picture by picture;
-- the journey books each of the two services, when we try it.
+- the journey books each of the two services, when we try it;
+- it takes the phone number from the page, with a variable, and never gives one customer's number to the
+  next, when we sign out and sign in as someone else.
 
 A run in which the agent could not start, or found no npm in its shell, says nothing about StepHook.
 It ends as "no result" and is left out.
