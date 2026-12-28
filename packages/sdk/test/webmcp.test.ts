@@ -24,6 +24,7 @@ const tool: AgentTool = {
   inputSchema: { type: 'object', properties: { zip: { type: 'string' } } },
   outputSchema: { type: 'object' },
   consequential: true,
+  readOnly: false,
   untrustedContent: true,
 };
 

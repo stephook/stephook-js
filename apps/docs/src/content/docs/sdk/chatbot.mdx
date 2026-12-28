@@ -41,7 +41,8 @@ for. Calls take turns, since a model can ask for several at once and the page ca
 stop a call, give it a `signal`: `callTool(name, args, { signal })`.
 
 - **The list follows the page.** It holds the tools that start on the page the user is on, and one
-  whose run is still going on. Ask for it again before each message to the model.
+  whose run is still going on. Ask for it again before each message to the model: a run that waits for
+  the user adds [a status tool](/sdk/perform/#ask-how-it-is-going) and changes what its own tool asks for.
 - **It waits for StepHook.** The first call resolves once your site's tools have loaded. With none, or
   when they can't load, the list is empty.
 - **It holds every tool with a name and a description.** Whether agents from outside get the same tool
@@ -53,9 +54,10 @@ A tool never presses a control where the user confirms. Its call doesn't wait th
 answers straight away with `waiting_for_confirmation` and a `message` for the model, so your chat can tell
 the user what to do on the page.
 
-Once the user has answered, the model calls the tool again with the same arguments and gets the result.
-If the user corrected a field meanwhile, [their value stands](/sdk/perform/#when-the-user-corrects-a-field),
-and the `message` tells the model which one.
+From then on the list has one more tool, such as `book_visit_status`. Once the user has answered, the model
+calls it and gets the result. It [changes nothing on the page](/sdk/perform/#ask-how-it-is-going), so
+the model can ask more than once. If the user corrected a field meanwhile,
+[their value stands](/sdk/perform/#when-the-user-corrects-a-field), and the answer names it.
 To carry on without the user typing anything, listen for the end of the run:
 
 <Code code={resume} lang="ts" title="chatbot-resume.ts" />

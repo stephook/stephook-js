@@ -172,6 +172,7 @@ describe('the tool', () => {
       toolName: 'get_quote',
       toolDescription: () => 'Get a quote',
       perform: async () => ({ status: 'not_run' }),
+      check: async () => ({ status: 'not_run' }),
     });
     await settle();
     expect(events).toMatchObject([{ type: 'connection', ok: false, reason: 'insecure_context' }]);
