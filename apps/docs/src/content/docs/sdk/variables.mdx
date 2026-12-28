@@ -140,12 +140,12 @@ page would put the customer's real name around it.
 
 ## What agents are told
 
-|                             | `variable`                                                                     | With `override: true`                                    |
-| --------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| The tool's arguments        | The field isn't one                                                            | Optional. Its description says your site may fill it in  |
-| A tool call that sends it   | Refused before the page is touched, with "The site fills in …"                 | Used                                                     |
-| Your page has no value      | The call answers that the user fills it in on the page, and to call again then | The agent is asked for it                                |
-| Your form refuses the value | The call answers that the user corrects it on the page, and to call again then | The agent is asked to correct it, without being shown it |
+|                             | `variable`                                                                              | With `override: true`                                    |
+| --------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| The tool's arguments        | The field isn't one                                                                     | Optional. Its description says your site may fill it in  |
+| A tool call that sends it   | Refused before the page is touched, with "The site fills in …"                          | Used                                                     |
+| Your page has no value      | The call answers that the user fills it in on the page, and to ask the status tool then | The agent is asked for it                                |
+| Your form refuses the value | The call answers that the user corrects it on the page, and to ask the status tool then | The agent is asked to correct it, without being shown it |
 
 Fields are filled in order, so put the steps that use a variable last
 where the page allows it.

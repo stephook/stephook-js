@@ -4,7 +4,7 @@
  */
 import type { Browser } from 'playwright';
 import { build } from 'rolldown';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ToolResult } from '../src/index';
 import type { Stephook } from '../src/shell';
 import { browserType } from './engine.browser';
@@ -28,9 +28,13 @@ const all = journey(...Object.values(steps), { confirm: 'book' });
 const args = { day: 'Friday', garage: 'north', wash: true, code: 'WINTER' };
 
 const booked = `const { day, garage, wash, code } = Object.fromEntries(new FormData(form));
-  form.outerHTML = '<p data-stephook=booked>' + [day, garage, wash, code].join(' ') + '</p>';`;
+  const said = '<p data-stephook=booked>' + [day, garage, wash, code].join(' ') + '</p>';
+  if (location.search !== '?again') return (form.outerHTML = said);
+  form.reset();
+  form.insertAdjacentHTML('afterend', said);
+  form.oninput = () => document.querySelector('[data-stephook=booked]')?.remove();`;
 
-/** The site refuses a Friday when its button is not the confirmation, and can keep a draft. */
+/** The site refuses a Friday when its button is not the confirmation, can keep a draft, and can keep its form for the next booking. */
 const site = `<!doctype html><body><form data-stephook="form" novalidate>
     <label>Day <input name="day" data-stephook="day" aria-describedby="why"></label><p id="why"></p>
     <button type="button" id="calendar">Pick Saturday</button>
@@ -84,6 +88,8 @@ beforeAll(async () => {
   await (await browser.newPage()).close();
 }, 60_000);
 afterAll(() => browser?.close());
+// Firefox takes too long to close with every page of the file still open.
+afterEach(() => Promise.all(browser.contexts().map((context) => context.close())));
 
 async function visit(the: object = all, search = '') {
   const context = await browser.newContext();
@@ -107,7 +113,11 @@ async function visit(the: object = all, search = '') {
     await page.getByLabel(label).blur();
   };
   const day = () => page.getByLabel('Day').inputValue();
-  return { page, call, type, day };
+  const check = (): Promise<ToolResult> =>
+    page.evaluate(() =>
+      (window as unknown as { stephook: Stephook }).stephook.callTool('book_repair_status', {}),
+    );
+  return { page, call, check, type, day };
 }
 
 const WAITING = 'waiting_for_confirmation';
@@ -172,12 +182,28 @@ describe('what the user corrects while a call waits for their yes', { timeout: 2
     expect(await day()).toBe('Saturday');
   });
 
-  it('gives way to a new value from the agent, and is news no more once the agent has it', async () => {
-    const { call, type, day } = await visit();
+  it('gives way only to a call that replaces it, with a new value or its own earlier one', async () => {
+    const { page, call, type, day } = await visit();
     await call();
     await type('Day', 'Saturday');
-    expect((await call({ ...args, day: 'Monday' })).message).toEqual(unchanged);
+    await page.getByLabel('Garage').selectOption('harbour');
+    const held = await call({ ...args, day: 'Monday' });
+    expect(held).toMatchObject({ status: WAITING, changedByUser: ['day', 'garage'] });
+    expect(held.message).toContain('"replace"');
+    expect(await day()).toBe('Saturday');
+    const back = await call({ day: 'Friday', replace: ['day'] });
+    expect(back).toMatchObject({ status: WAITING, changedByUser: ['garage'] });
+    expect(await day()).toBe('Friday');
+    expect(await page.getByLabel('Garage').inputValue()).toBe('harbour');
+    await type('Day', 'Saturday');
+    // A model may give one name as it is.
+    await call({ day: 'Monday', replace: 'day' });
     expect(await day()).toBe('Monday');
+  });
+
+  it('is news no more once the agent has it', async () => {
+    const { call, type, day } = await visit();
+    await call();
     await type('Day', 'Saturday');
     expect((await call({ ...args, day: 'Saturday' })).message).toEqual(unchanged);
     await type('Day', 'Sunday');
@@ -250,7 +276,64 @@ describe('when the page loads again', { timeout: 20_000 }, () => {
     // The rest of the form is back.
     expect(await page.getByLabel('Garage').inputValue()).toBe('north');
     // The agent has asked, and gives what the user said.
-    expect(await call({ ...args, day: 'Saturday' })).toMatchObject({ message: unchanged });
+    expect(await call({ day: 'Saturday', replace: ['day'] })).toMatchObject({ message: unchanged });
     expect(await day()).toBe('Saturday');
+  });
+
+  it('puts a value in place of a correction the site kept, when the call replaces it', async () => {
+    const { page, call, check, type, day } = await visit(all, '?draft');
+    await call();
+    await type('Day', 'Saturday');
+    await page.goto(page.url());
+    expect(await check()).toMatchObject({ status: WAITING, changedByUser: ['day'] });
+    await call({ ...args, day: 'Monday' });
+    expect(await day()).toBe('Saturday');
+    await call({ ...args, day: 'Monday', replace: ['day'] });
+    expect(await day()).toBe('Monday');
+  });
+});
+
+describe('asking how it is going', { timeout: 20_000 }, () => {
+  it('changes nothing and starts nothing, however often', async () => {
+    const { page, call, check, type, day } = await visit();
+    expect(await check()).toMatchObject({ status: 'not_run' });
+    expect(await day()).toBe('');
+    await call();
+    await type('Day', 'Saturday');
+    const before = await page.evaluate(() => document.body.innerHTML);
+    for (let i = 0; i < 5; i++) {
+      expect(await check()).toMatchObject({ status: WAITING, changedByUser: ['day'] });
+    }
+    expect(await page.evaluate(() => document.body.innerHTML)).toBe(before);
+    expect(await day()).toBe('Saturday');
+  });
+
+  it('gives the same outcome each time, where a second booking would start', async () => {
+    const { page, call, check, day } = await visit(all, '?again');
+    await call();
+    await page.getByText('Book').click();
+    await expect.poll(async () => (await check()).status, { timeout: 3000 }).toBe('completed');
+    const once = await check();
+    for (let i = 0; i < 5; i++) expect(await check()).toEqual(once);
+    // The same booking, asked for again, is a new one: it is never said to be done unmade.
+    expect(await call()).toMatchObject({ status: WAITING });
+    expect(await day()).toBe('Friday');
+    expect(await check()).toMatchObject({ status: WAITING });
+  });
+
+  it('says to go on where steps are left after their yes, and does none of them', async () => {
+    const code = { fill: 'code', schema: text };
+    const the = journey(steps.garage, { confirm: 'send' }, code, { confirm: 'book' });
+    const { page, call, check, type } = await visit(the);
+    await call({ garage: 'north', code: 'WINTER' });
+    await type('Day', 'Friday');
+    await page.getByText('Send').click();
+    await expect
+      .poll(async () => (await check()).status, { timeout: 3000 })
+      .toBe('ready_to_continue');
+    expect((await check()).message).toContain('Call book_repair to go on, with "code"');
+    expect(await page.getByLabel('Code').inputValue()).toBe('');
+    expect(await call({ code: 'WINTER' })).toMatchObject({ status: WAITING });
+    expect(await page.getByLabel('Code').inputValue()).toBe('WINTER');
   });
 });
