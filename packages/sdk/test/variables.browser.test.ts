@@ -84,7 +84,7 @@ interface Shop {
   asked: string[];
   document: {
     modelContext: {
-      getTools(): Promise<{ inputSchema?: unknown }[]>;
+      getTools(): Promise<{ name: string; inputSchema?: unknown }[]>;
       executeTool(tool: unknown, input: object): Promise<string>;
     };
   };
@@ -183,13 +183,17 @@ async function visit(address: string, the: object, known: Record<string, unknown
       required: string[];
     };
   };
-  const call = async (input: object): Promise<CallResult> => {
-    await tool();
-    const answer = await page.evaluate(async (given) => {
-      const { modelContext } = (window as unknown as Shop).document;
-      const [first] = await modelContext.getTools();
-      return modelContext.executeTool(first, given);
-    }, input);
+  const call = async (input: object, status?: string): Promise<CallResult> => {
+    if (!status) await tool();
+    const answer = await page.evaluate(
+      async ([given, status]) => {
+        const { modelContext } = (window as unknown as Shop).document;
+        const tools = await modelContext.getTools();
+        const one = status ? tools.find(({ name }) => name === status) : tools[0];
+        return modelContext.executeTool(one, given);
+      },
+      [input, status] as const,
+    );
     return JSON.parse(answer) as CallResult;
   };
   /** Nothing the SDK writes, sends or says holds the value. */
@@ -427,7 +431,7 @@ describe('a call of the tool', { timeout: 30_000 }, () => {
     expect(await call({ day: 'Tuesday' })).toMatchObject({
       status: 'waiting_for_confirmation',
       message:
-        'The user fills in "phone" on the page. Tell them. Once they have, call book_repair again with the same arguments.',
+        'The user fills in "phone" on the page. Tell them. Once they have, call book_repair_status.',
     });
     expect(await value('day')).toBe('');
     await type('phone', '+1 555');
@@ -678,5 +682,38 @@ describe('when someone else signs in and the page never loads again', { timeout:
     const told = await call({});
     expect(told).toMatchObject({ status: 'completed', goal: 'met' });
     expect(told).not.toHaveProperty('results');
+    expect(await call({}, 'book_repair_status')).toEqual(told);
+  });
+
+  it('says the same to the one who asks how it went, however often', async () => {
+    const the = {
+      ...journey(steps.name, steps.book, { read: 'booked', schema: text }),
+    };
+    const { page, set, call, events } = await visit('/repairs', the, known);
+    await call({});
+    await page.getByText('Book repair').click();
+    await expect.poll(() => ends(events)).toEqual(['completed']);
+    const check = () => call({}, 'book_repair_status');
+    expect(await check()).toHaveProperty('results');
+    expect(await check()).toHaveProperty('results');
+    await set(sam);
+    for (let i = 0; i < 2; i++) {
+      const told = await check();
+      expect(told).toMatchObject({ status: 'completed', goal: 'met' });
+      expect(told).not.toHaveProperty('results');
+    }
+    // Nor when the first user is there again: it is out of the answer for good.
+    await set(known);
+    expect(await check()).not.toHaveProperty('results');
+  });
+
+  it('is told so when it asks how a run is going, and the page is left as it is', async () => {
+    const { set, call, value } = await visit('/repairs', all, known);
+    await call({ day: 'Tuesday' });
+    await set(sam);
+    expect(await call({}, 'book_repair_status')).toMatchObject(stopped);
+    expect(await value('name')).toBe(NAME);
+    expect(await call({ day: 'Tuesday' })).toMatchObject(stopped);
+    expect(await value('name')).toBe('');
   });
 });

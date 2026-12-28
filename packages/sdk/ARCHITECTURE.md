@@ -208,16 +208,16 @@ rejoined by a call with the same arguments on the next.
 
 **What the user changes stands.** Once a call has joined a run, the observer notes each field the user
 changes, by step id in `RunKeep.changed` and never with its value. `#revise` in `perform/call.ts`
-leaves those alone when a call repeats its arguments, and every answer's `message` names them. A
-value that differs from the call before is new from the agent, and is filled in.
+leaves those alone unless the call names the step in `replace`, and every answer lists them in
+`changedByUser`.
 
 Not yet: markers inside a shadow root or an iframe are not found.
 
 ## Tools for the page's own code
 
-`src/adapters/tool.ts` turns a journey into one tool: what an agent reads (`describe`), whether a call can
-do something on this page (`isUseful`) and the call. `stephook.tools()` hands it to the page's own code, and
-the WebMCP adapter registers the same one, so WebMCP is a switch (`expose`) on a tool that is there anyway.
+`src/adapters/tool.ts` turns a journey into two tools, the journey's own and its status tool: what an agent
+reads (`describe`), whether a call can do something on this page (`isUseful`) and the call. `stephook.tools()` hands it to the page's own code, and
+the WebMCP adapter registers the same ones, so WebMCP is a switch (`expose`) on a tool that is there anyway.
 
 - `tools()` lists every running journey with a name and a description that is useful on this page,
   exposed or not. When two share a name, an exposed one keeps it.
@@ -225,6 +225,12 @@ the WebMCP adapter registers the same one, so WebMCP is a switch (`expose`) on a
   first message has its tools. It never rejects: what goes wrong is an `sdk_error` with `during: 'tools'`.
 - A call answers at a `confirm` with `waiting_for_confirmation`, as WebMCP's does, runs on the channel
   `bot` and raises `tool_call`.
+- **The status tool** (`<name>_status`) takes nothing, acts on nothing and raises no event: `check` in
+  `perform/call.ts`. It is there from a call's run until the visitor leaves the page where the agent
+  heard the end (`RunKeep.told`), and gives the same outcome each time.
+- While a run waits for the user, the journey's own tool no longer requires the arguments of past
+  steps, and offers `replace`. After a refusal it stays as it was, since an agent tries again at once with
+  the tool it knows.
 - The code is a chunk of its own, loaded by the first `tools()` or the WebMCP adapter.
 
 ## The WebMCP adapter
@@ -234,7 +240,7 @@ tool. It is its own chunk, loaded when a journey exposes it.
 
 - **The tool is there where it can do something.** With a `start`, it is offered on that page, and on
   any other while a run is active, a call is being answered or an agent is owed a result
-  (`RunKeep.owed`: it was told to call again once the user has confirmed). `src/adapters/route.ts`
+  (`RunKeep.owed`). `src/adapters/route.ts`
   hears of route changes from the browser's Navigation API, or looks at the address where there is
   none. It never wraps `history`. Coming back to the page raises no second `connection` event.
 - **The tool is the page.** A call fills, chooses and clicks the marked elements, one step at a
@@ -249,7 +255,8 @@ tool. It is its own chunk, loaded when a journey exposes it.
 - **The observer does the rest.** The adapter reads the run to know what comes next, and waits for it
   to move. Without an observer, nothing happens after the first step.
 - **What agents read** is the resolved tool name and description, so settings change them. The
-  tool is offered again when they do. Argument descriptions are the journey's own; an argument
+  tool is offered again when they do, and when a run changes its arguments. WebMCP takes that for another
+  tool: a handle from before answers `NotFoundError`, and `toolchange` tells the agent to look again. Argument descriptions are the journey's own; an argument
   without one gets its title, or its id.
 - **Every call answers** with a `status`:
 
@@ -257,7 +264,7 @@ tool. It is its own chunk, loaded when a journey exposes it.
   | -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
   | `completed`                | Every step was done. `goal` says whether the goal was met. `results` has the `read` values and `report` the goal's.     |
   | `rejected`                 | The site refused a value. `error` names the argument, with the site's own message. A corrected call goes on from there. |
-  | `waiting_for_confirmation` | The run is at a `confirm`. The tool never touches that control. A call after the user has answered goes on.             |
+  | `waiting_for_confirmation` | The run is at a `confirm`. The tool never touches that control. The status tool says when the user has answered.        |
   | `failed`                   | `error.kind` is `not_found`, `not_operable`, `timeout` or `unexpected`, with the step.                                  |
   | `declined`, `abandoned`    | The person said no at a `confirm`, or the visit ended first.                                                            |
   | `not_run`                  | The page was left as it was. `error.kind` is `invalid_arguments`, `not_started`, `busy`, `cancelled` or `turned_off`.   |

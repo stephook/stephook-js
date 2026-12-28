@@ -36,7 +36,7 @@ import {
   textIn,
   type Obstacle,
 } from './page';
-import type { CallErrorKind, CallResult } from './result';
+import { statusNameOf, type CallErrorKind, type CallResult } from './result';
 
 export interface Limits {
   /** Milliseconds for a step's element to be usable. */
@@ -61,6 +61,10 @@ export interface Memory {
    * and what the field then showed. It outlives the run, as the form does.
    */
   filled: Map<string, { given: number; shown: number }>;
+  /** The run that was for a user before the one who is there now. */
+  others?: RunView | undefined;
+  /** The step a call last left to the user. */
+  left?: string;
 }
 
 export interface Call {
@@ -75,6 +79,8 @@ export interface Call {
   atConfirm: 'wait' | 'return';
   /** How the caller names the journey: an adapter's tool name. */
   name?: string | undefined;
+  /** Only say how the run is going. */
+  isCheck?: boolean | undefined;
 }
 
 /** How long a call waits for the user at a field nobody has started on, where the step says nothing. */
@@ -124,7 +130,8 @@ export async function performCall(call: Call, input: unknown): Promise<CallResul
   try {
     // A call joins the journey only once its arguments are right.
     const join = () => void (end = call.context.startCall());
-    return await new Performance(call, pacer, join).perform(input);
+    const performance = new Performance(call, pacer, join);
+    return await (call.isCheck ? performance.check() : performance.perform(input));
   } catch (error) {
     if (error instanceof Cancelled) return notRun('cancelled', 'The call was stopped.');
     throw error;
@@ -145,6 +152,8 @@ class Performance {
   readonly #refused = new Set<string>();
   /** The optional steps the page had no value for: the call goes on without them. */
   readonly #skipped = new Set<string>();
+  /** The arguments that take the place of what the user put in. */
+  #replace: unknown[] = [];
 
   constructor(
     readonly call: Call,
@@ -160,32 +169,20 @@ class Performance {
     if (memory.filled.size > 0 && this.#hasChanged(await this.#ask())) {
       const isActive = pacer.active() !== undefined;
       const { owed } = context.keep();
-      delete context.keep().owed;
+      memory.others = pacer.run;
       this.#takeBack();
-      if (isActive) return this.#failed('unexpected', userChanged);
-      if (owed && pacer.run) {
-        // How it went can be told. What the page said of it was for the user before.
-        memory.run = pacer.run;
-        const result = this.#finished(pacer.run.snapshot());
-        delete result.results;
-        delete result.report;
-        return result;
+      if (isActive) {
+        delete context.keep().owed;
+        return this.#failed('unexpected', userChanged);
       }
+      if (owed) return this.#outcome();
     }
 
     const resumed = pacer.active();
-    // The user answered while the agent was away, and the run went on to its end. This call asks
-    // how it went: say so once, instead of starting the task again.
-    if (!resumed && context.keep().owed && pacer.run) {
-      memory.run = pacer.run;
-      delete context.keep().owed;
-      return this.#finished(pacer.run.snapshot());
-    }
-    if (!resumed || memory.run !== pacer.run) {
-      memory.values = {};
-      memory.told.clear();
-    }
-    memory.run = resumed && pacer.run;
+    // The user answered while the agent was away, and the run went on to its end. An agent that has
+    // not heard may be asking how it went: say so once, instead of starting the task again.
+    if (!resumed && context.keep().owed) return this.#outcome();
+    this.#follow(resumed && pacer.run);
 
     // States are in the order of the journey's steps. A run at its goal is past every step.
     const order = Object.keys(machine.states);
@@ -195,10 +192,17 @@ class Performance {
       const state = Object.hasOwn(machine.states, step) && (machine.states[step] as StepState);
       return state && state.variable !== undefined && !state.override;
     };
+    // A journey's own argument with that name comes first.
+    if (!Object.hasOwn(schema.properties, 'replace') && (input as Args | null)?.replace) {
+      const { replace, ...rest } = input as Args;
+      this.#replace = [replace].flat();
+      input = rest;
+    }
     const checked = checkArgs(input, schema, isPast, isFromSite);
     if ('error' in checked) return { status: 'not_run', error: checked.error };
     const { args } = checked;
     // From here the call answers for the run itself.
+    const wasWaiting = context.keep().owed;
     delete context.keep().owed;
     if (!resumed) delete context.keep().changed;
     this.join();
@@ -223,7 +227,11 @@ class Performance {
         memory.run = run;
       }
       const snapshot = run?.snapshot();
-      if (snapshot && snapshot.status !== 'active') return this.#finished(snapshot);
+      if (snapshot && snapshot.status !== 'active') {
+        // The agent has it from the call itself, unless it had to wait for the user before.
+        context.keep().told = wasWaiting ? location.href : '';
+        return this.#finished(snapshot);
+      }
       const current = snapshot?.value ?? machine.initial;
 
       if (snapshot?.context.rejected && pacer.moves > actedAt) {
@@ -236,11 +244,7 @@ class Performance {
       // Only the user answers a confirmation, on the page. An adapter says so to its agent, and
       // any other caller waits here with the run.
       if (kind === 'confirm' && call.atConfirm === 'return') {
-        if (run) context.keep().owed = true;
-        return this.#result({
-          status: 'waiting_for_confirmation',
-          message: `The run is waiting for confirmation on the page, at "${step}". Tell the user. Once they have confirmed, call ${call.name ?? 'this'} again with the same arguments.`,
-        });
+        return this.#atConfirm(step);
       }
 
       const { moves } = pacer;
@@ -319,6 +323,94 @@ class Performance {
         );
       }
     }
+  }
+
+  /**
+   * Says how the run is going. It acts on nothing, starts nothing and joins nothing, so it can be
+   * asked any number of times.
+   */
+  async check(): Promise<CallResult> {
+    const { call, pacer } = this;
+    const { machine, memory, schema, limits, context, name } = call;
+    const answers = memory.filled.size > 0 && (await this.#ask());
+    const hasChanged = answers && this.#hasChanged(answers);
+    for (;;) {
+      const { run, moves } = pacer;
+      if (!run || context.keep().channel === 'page') {
+        return notRun('not_started', `Nothing is going on. Call ${name} to start.`);
+      }
+      const snapshot = run.snapshot();
+      if (snapshot.status !== 'active') {
+        // The answer can be asked for long after, so it takes more to give what the page said: that the
+        // page still knows the user. After a page load there is nothing left to compare by.
+        const isSame = answers
+          ? !hasChanged && [...answers.values()].every(Boolean)
+          : context.keep().told === undefined ||
+            !Object.values(machine.states).some((each) => (each as StepState).variable);
+        if (!isSame) memory.others = run;
+        return this.#outcome();
+      }
+      if (hasChanged) return this.#failed('unexpected', userChanged);
+      this.#follow(run);
+      const { value, context: at } = snapshot;
+      if (at.rejected) return this.#rejected(value, at.rejected.message);
+      const step = this.#nextToDo(value, {});
+      const state = machine.states[step] as MachineState;
+      const isStep = state.type === 'step';
+      if (isStep && state.kind === 'confirm') return this.#atConfirm(step);
+      if (isStep && isAction(state.kind)) {
+        // The call left this one to the user, and it is still empty.
+        const field = find(markOf(state));
+        if (memory.left === step && field && !textIn(field)) return this.#leave(step, 'fills in');
+      } else if (await pacer.until(limits.ready, moves)) continue;
+      const order = Object.keys(machine.states);
+      const needed = schema.required.filter((each) => order.indexOf(each) >= order.indexOf(step));
+      const names = needed.map((each) => `"${each}"`).join(', ');
+      return this.#result({
+        status: 'ready_to_continue',
+        message: `The user is done, and there are steps left. Call ${name} to go on${names && `, with ${names}`}.`,
+      });
+    }
+  }
+
+  /** Takes up a run. What calls put on the page during another one says nothing about it. */
+  #follow(run: RunView | false | undefined): void {
+    const { memory } = this.call;
+    if (!run || memory.run !== run) {
+      memory.values = {};
+      memory.told.clear();
+    }
+    memory.run = run || undefined;
+  }
+
+  /**
+   * How the run that is over went, for an agent that was away. What the page said of it is left out
+   * for anyone but the user it was for.
+   */
+  #outcome(): CallResult {
+    const { pacer } = this;
+    this.#follow(pacer.run);
+    const { results, report, ...result } = this.#finished(pacer.run!.snapshot());
+    const keep = this.call.context.keep();
+    delete keep.owed;
+    keep.told = location.href;
+    return this.call.memory.others === pacer.run
+      ? result
+      : { ...result, ...(results && { results }), ...(report && { report }) };
+  }
+
+  /** Only the user answers a confirmation, on the page. */
+  #atConfirm(step: string): CallResult {
+    return this.#wait(
+      `The run is waiting for confirmation on the page, at "${step}". Tell the user.`,
+    );
+  }
+
+  #wait(message: string): CallResult {
+    return this.#result({
+      status: 'waiting_for_confirmation',
+      message: `${message} Once they have, call ${statusNameOf(this.call.name!)}.`,
+    });
   }
 
   /** Follows the steps this call leaves out: an optional value not given, a confirmation turned off. */
@@ -442,12 +534,8 @@ class Performance {
 
   /** Leaves a field that no agent may fill to the user, and says so to the agent. */
   #leave(step: string, what: 'fills in' | 'corrects'): CallResult {
-    const { context, name } = this.call;
-    if (this.pacer.active()) context.keep().owed = true;
-    return this.#result({
-      status: 'waiting_for_confirmation',
-      message: `The user ${what} "${step}" on the page. Tell them. Once they have, call ${name ?? 'this'} again with the same arguments.`,
-    });
+    this.call.memory.left = step;
+    return this.#wait(`The user ${what} "${step}" on the page. Tell them.`);
   }
 
   /** A run starts at the first step's element, or by itself when the first step is one to wait at. */
@@ -467,8 +555,8 @@ class Performance {
 
   /**
    * Brings the fields of earlier steps in line with the arguments, so a call can correct what the
-   * site refused. What the user changed since stands, and so does a field on a page the run has
-   * left: the agent is told.
+   * site refused. What the user changed since stands unless the call replaces it, and so does a
+   * field on a page the run has left: the agent is told.
    */
   async #revise(earlier: string[], args: Args): Promise<CallResult | undefined> {
     const { machine, memory, limits, schema, context, atConfirm } = this.call;
@@ -491,10 +579,12 @@ class Performance {
       if (value === undefined) continue;
       const isKnown = Object.hasOwn(memory.values, step);
       const isRepeat = isKnown && String(memory.values[step]) === String(value);
+      const isReplaced = this.#replace.includes(step);
       if (!isShown(mark)) {
-        if (isRepeat || isChanged) continue;
+        if (isChanged ? !isReplaced : isRepeat) continue;
         // A call answered it on a page before this one. What it held is not kept, so it stands.
-        if (!isKnown && this.pacer.active()?.context.performed?.includes(step)) continue;
+        if (!isKnown && !isChanged && this.pacer.active()?.context.performed?.includes(step))
+          continue;
         // A step in a branch the run didn't take was never answered, so its value changes nothing.
         if (!isKnown && !schema.required.includes(step)) continue;
         return this.#result({
@@ -511,10 +601,9 @@ class Performance {
         this.#setChanged(step, false);
         continue;
       }
-      // Only a new value from the agent takes the place of what the user put there. A date picker
-      // can set its field with no event, so other text than the call left counts as theirs too.
-      if (isKnown ? isRepeat && (isChanged || textIn(field!)) : isChanged) {
-        memory.values[step] = value;
+      // What the user put there gives way only to a call that says so. A date picker can set its
+      // field with no event, so other text than the call left counts as theirs too.
+      if (!isReplaced && (isChanged || (isRepeat && textIn(field!)))) {
         this.#setChanged(step, true);
         continue;
       }
@@ -647,16 +736,21 @@ class Performance {
   /** Adds the run, what it has read so far, and which arguments the user changed: never to what. */
   #result(result: CallResult): CallResult {
     const { schema, context } = this.call;
+    // After a failure the agent may try again. After anything else it is told how the run ends.
+    if (this.pacer.active() && result.status !== 'failed') context.keep().owed = true;
     const changed = Object.keys(schema.properties).filter((step) =>
       context.keep().changed?.includes(step),
     );
     const names = changed.map((step) => `"${step}"`).join(', ');
-    const note = `The user changed ${names} on the page, so the value you gave no longer counts. Ask them for theirs if you need it.`;
+    const note = `The user changed ${names} on the page, so the value you gave no longer counts. Ask them for theirs if you need it. Only if they ask you to change it, call again with your value and name it in "replace".`;
     const { results = {}, report } = this.call.memory.run?.snapshot().context ?? {};
     const runId = this.#runId();
     return {
       ...result,
-      ...(names && { message: result.message ? `${result.message} ${note}` : note }),
+      ...(names && {
+        message: result.message ? `${result.message} ${note}` : note,
+        changedByUser: changed,
+      }),
       ...(runId !== undefined && { runId }),
       ...(Object.keys(results).length > 0 && { results }),
       ...(report && { report }),

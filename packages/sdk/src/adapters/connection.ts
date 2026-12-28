@@ -13,6 +13,8 @@ export interface AgentTool {
   outputSchema: object;
   /** The journey has a step where the user confirms. */
   consequential: boolean;
+  /** A call changes nothing. */
+  readOnly: boolean;
   /** The result carries text from the page. */
   untrustedContent: boolean;
 }
