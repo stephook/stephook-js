@@ -4,7 +4,7 @@
  */
 import type { Browser } from 'playwright';
 import { build } from 'rolldown';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ToolResult } from '../src/index';
 import type { Stephook } from '../src/shell';
 import { browserType } from './engine.browser';
@@ -88,6 +88,8 @@ beforeAll(async () => {
   await (await browser.newPage()).close();
 }, 60_000);
 afterAll(() => browser?.close());
+// Firefox takes too long to close with every page of the file still open.
+afterEach(() => Promise.all(browser.contexts().map((context) => context.close())));
 
 async function visit(the: object = all, search = '') {
   const context = await browser.newContext();

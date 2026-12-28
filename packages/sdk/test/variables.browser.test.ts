@@ -4,7 +4,7 @@
  */
 import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Performs } from '../src/dev-hook';
 import type { SentEvent } from '../src/events';
 import type { CallResult } from '../src/perform/result';
@@ -133,6 +133,8 @@ beforeAll(async () => {
   await (await browser.newPage()).close();
 }, 60_000);
 afterAll(() => browser?.close());
+// Firefox takes too long to close with every page of the file still open.
+afterEach(() => Promise.all(browser.contexts().map((context) => context.close())));
 
 /** A tab on the site, whose functions answer with what is in `known` when they are asked. */
 async function visit(address: string, the: object, known: Record<string, unknown> = {}) {
