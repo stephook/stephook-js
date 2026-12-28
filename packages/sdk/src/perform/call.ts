@@ -16,7 +16,7 @@ import {
   type VariableOutcome,
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
-import { allMarked, describeMark, find, type Mark } from '../markers';
+import { allMarked, describeMark, find, hasValue, type Mark } from '../markers';
 import type { PerformContext } from '../seams';
 import { checkArgs, PATTERN_INPUT_MAX, problem, type Args } from './args';
 import { Cancelled, Pacer } from './pacer';
@@ -405,9 +405,31 @@ class Performance {
 
   /** Only the user answers a confirmation, on the page. */
   #atConfirm(step: string): CallResult {
+    const lost = this.#lost();
     return this.#wait(
-      `The run is waiting for confirmation on the page, at "${step}". Tell the user.`,
+      `The run is waiting for confirmation on the page, at "${step}". ` +
+        (lost
+          ? `But the page has lost what was filled in at ${lost}. Before the user confirms, call ${this.call.name} again with the same values.`
+          : 'Tell the user.'),
     );
+  }
+
+  /**
+   * The fields that calls filled in and that are empty now, as after a page load. One the user
+   * changed is left out: they may have emptied it.
+   */
+  #lost(): string {
+    const { machine, context } = this.call;
+    const performed = this.pacer.active()?.context.performed ?? [];
+    return [...new Set(performed)]
+      .filter((step) => {
+        const state = machine.states[step] as StepState;
+        if (state.kind === 'click' || context.keep().changed?.includes(step)) return false;
+        const mark = markOf(state);
+        return isShown(mark) && !hasValue(find(mark)!, mark);
+      })
+      .map((step) => `"${step}"`)
+      .join(', ');
   }
 
   #wait(message: string): CallResult {

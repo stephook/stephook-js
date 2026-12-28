@@ -55,6 +55,8 @@ Each answer lists in `changedByUser` the arguments that the user changed on the 
 - **A call of the first tool after that starts a new run.** The user can book the same visit twice, and has
   to say yes to each. If the run ended and the agent never heard, its next call says how that
   run ended and starts nothing. The `message` of that answer says so, so the agent can call again.
+- **It says when the page lost what was filled in,** such as after the user loaded it again. The `message`
+  names the fields that are empty now, and the agent calls the first tool again to fill them in.
 - **Nothing on the page moves by itself.** Steps after the user's yes wait for the agent's call.
 - **What the page said is told once.** The first answer after the end has `results` and `report`. Later ones
   have them only while your page's [variables](/sdk/variables/) show that the same user is there. If

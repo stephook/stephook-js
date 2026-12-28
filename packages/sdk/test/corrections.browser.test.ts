@@ -251,6 +251,31 @@ describe('when the page loads again', { timeout: 20_000 }, () => {
     expect(await day()).toBe('Saturday');
   });
 
+  it('says which fields came back empty, until a call fills them in', async () => {
+    const { page, call, check, day } = await visit();
+    await call();
+    expect((await check()).message).not.toContain('has lost');
+    await page.goto(page.url());
+    // A box has an answer either way, so whether it was ticked before can't be told.
+    const lost = 'has lost what was filled in at "day", "garage", "code". Before the user confirms';
+    expect(await check()).toMatchObject({
+      status: WAITING,
+      message: expect.stringContaining(lost) as string,
+    });
+    expect(await day()).toBe('');
+    expect((await call({})).message).toContain(lost);
+    expect((await call()).message).not.toContain('has lost');
+    expect((await check()).message).not.toContain('has lost');
+    expect(await day()).toBe('Friday');
+  });
+
+  it('does not count a field the user emptied as lost', async () => {
+    const { call, check, type } = await visit();
+    await call();
+    await type('Code', '');
+    expect((await check()).message).not.toContain('has lost');
+  });
+
   it("keeps the user's correction where the site kept it", async () => {
     const { page, call, type, day } = await visit(all, '?draft');
     await call();
