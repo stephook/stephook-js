@@ -2,15 +2,19 @@
 
 ## 0.13.1
 
+Not published on npm. Its changes are in 0.14.0.
+
 ### Patch Changes
 
 - [#201](https://github.com/stephook/stephook-js/pull/201) [`a1c6248`](https://github.com/stephook/stephook-js/commit/a1c624844e934052dcfaa5821ecf70af8d32458a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - When the page loads again while a tool waits at a confirmation, the next call also fills in the fields that take their value from a variable. Before, those stayed empty.
 
 ## 0.13.0
 
+Not published on npm. Its changes are in 0.14.0.
+
 ### Minor Changes
 
-- [#196](https://github.com/stephook/stephook-js/pull/196) [`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - **Breaking: the SDK is now `init`, `tools`, `callTool` and `on`.** [Upgrade guide](/changelog/upgrade/0-13-0/).
+- [#196](https://github.com/stephook/stephook-js/pull/196) [`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - **Breaking: the SDK is now `init`, `tools`, `callTool` and `on`.** [Upgrade guide](/changelog/upgrade/0-14-0/).
 
   - **StepHook keeps no value of a variable.** Give `init` a function for each: `variables: { phone: async () => (await getCurrentUser())?.phone }`. StepHook asks it each time it fills in a field, so after a sign-out there is nothing to clear, and the next person's form can't get the last one's details. `setVariable` and `clearVariables` are gone.
   - **If the customer changes while a journey is going on, the run stops.** StepHook takes back what it filled in, and never puts the details of two people in one form.

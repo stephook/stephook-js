@@ -2,6 +2,8 @@
 
 ## 0.11.1
 
+Not published on npm. Its changes are in 0.11.2.
+
 ### Patch Changes
 
 - [#196](https://github.com/stephook/stephook-js/pull/196) [`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook register` and `stephook check` find the variables your code gives `stephook.init`, as in `variables: { phone: … }`. They no longer look for `stephook.setVariable`, which SDK 0.13.0 removes. What coding agents are told says the same, and warns against returning a value kept in browser storage.
