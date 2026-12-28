@@ -40,6 +40,21 @@ operates that control, and no argument or option skips the step.
     with the values it read. It does not start the task again. This also holds when the user's answer
     took them to another page.
 
+## When the user corrects a field
+
+The user can change what a call filled in, at any time. Their value stands:
+
+- **A call with the same arguments leaves it alone.** This also holds for a field they filled in
+  themselves while the run was going on, and after the page loads again.
+- **The agent is told which argument, and not the new value.** The answer's `message` names each one, such
+  as `The user changed "day" on the page`, also when the call completes. The agent can ask the user what
+  they chose.
+- **A new value from the agent still counts.** If the user tells the agent to change the field, the next
+  call puts the new value in.
+
+After a page load, the first call can't tell a new value from the old one, so it leaves the
+user's field and says so.
+
 ## What it answers with
 
 Every call gets an answer. It never throws.

@@ -45,6 +45,8 @@ export interface RunKeep {
    * is owed the result, also once the run is over and on a later page.
    */
   owed?: true;
+  /** The steps whose field the user changed after a call joined the run. Never to what. */
+  changed?: string[];
 }
 
 export interface ObserverContext extends JourneyContext {

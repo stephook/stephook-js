@@ -39,7 +39,8 @@ event with a field that is not on that list.
 ## What the SDK keeps in the browser
 
 So that a journey can cross page loads, the SDK keeps the state of a run in the tab's
-`sessionStorage`: the step it is at, when something last happened, and the ids that name the run.
+`sessionStorage`: the step it is at, when something last happened, the ids that name the run,
+and the ids of the steps whose field the user changed.
 It holds no value a person typed on the page, it is never sent anywhere, and it is removed when the
 run ends. See [Journeys across pages](/sdk/pages/).
 
