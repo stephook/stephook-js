@@ -58,3 +58,4 @@ Subscribe with `stephook.on`. The handler gets every event the SDK emits for a j
 <Code code={forwardEvents} lang="ts" title="forward-events.ts" />
 
 The events are the same ones StepHook receives, so your analytics and StepHook's results agree.
+[Connect your analytics](/guides/analytics/) has the code for Google Analytics, Mixpanel, Plausible and others.

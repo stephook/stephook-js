@@ -10,6 +10,7 @@ import browser from '../icons/browser.svg?raw';
 import code from '../icons/code.svg?raw';
 import desktop from '../icons/desktop.svg?raw';
 import langchain from '../icons/langchain.svg?raw';
+import posthog from '../icons/posthog.svg?raw';
 import tanstack from '../icons/tanstack.svg?raw';
 import vercel from '../icons/vercel.svg?raw';
 
@@ -25,6 +26,14 @@ const icons: Record<string, string> = {
   'Custom loop': code,
   ChatGPT: desktop,
   Opera: browser,
+  PostHog: logo(posthog),
+  Amplitude: letter('A'),
+  'Google Analytics': letter('G'),
+  Mixpanel: letter('M'),
+  Plausible: letter('P'),
+  Matomo: letter('M'),
+  Segment: letter('S'),
+  'Another product': code,
 };
 
 const html = (await Astro.slots.render('default')).replace(

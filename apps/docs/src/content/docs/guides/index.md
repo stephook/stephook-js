@@ -22,6 +22,11 @@ sidebar:
 - [**Work without an account**](/guides/offline/): what runs with no account and no network, and what
   a site adds.
 
+## See how it goes
+
+- [**Connect your analytics**](/guides/analytics/): your journeys' runs in PostHog, Amplitude, Google
+  Analytics, Mixpanel, Plausible and others.
+
 ## Look after it
 
 - [**Remove StepHook**](/guides/remove/): in the order that breaks nothing.
