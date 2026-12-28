@@ -88,8 +88,12 @@ npm holds it until a maintainer approves it with two-factor authentication, so a
 workflow can't put a version on the registry alone.
 
 1. Merge the "Version packages" pull request. The release workflow stages each changed package.
+   Never merge it while an earlier version still waits for approval: npm refuses to stage a version
+   twice, and the packages that depend on it are then left out. Approve the earlier ones first, or give
+   each of those packages a new version.
 2. On npmjs.com open your account menu, then **Staged Packages**, and review each version.
-3. Select the versions and click **Approve**, then complete the 2FA prompt. Or run
+3. Click **Add to batch** on each version (one version per package), then **Approve**, and complete the
+   one 2FA prompt. Or run
    `npm stage approve <stage-id>` from a terminal. Approve `@stephook/cli` before `stephook`, or
    together: until it is public, `npx stephook` can't install it.
 

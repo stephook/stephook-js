@@ -1,12 +1,22 @@
 # @stephook/cli
 
+## 0.11.2
+
+### Patch Changes
+
+- [#206](https://github.com/stephook/stephook-js/pull/206) [`9ea9034`](https://github.com/stephook/stephook-js/commit/9ea9034176de70231bcb200f6bd92039039e0d8f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The first version on npm with the changes listed under the versions below it that were not published.
+
 ## 0.11.1
+
+Not published on npm. Its changes are in 0.11.2.
 
 ### Patch Changes
 
 - [#201](https://github.com/stephook/stephook-js/pull/201) [`a1c6248`](https://github.com/stephook/stephook-js/commit/a1c624844e934052dcfaa5821ecf70af8d32458a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook check` and `stephook try` find a marker where code picks between two, such as `dataset.stephook = isTyre ? 'tyre-size' : 'mileage'`. `stephook try` now also follows `draft-marker-missing: 'off'`, as its message says.
 
 ## 0.11.0
+
+Not published on npm. Its changes are in 0.11.2.
 
 ### Minor Changes
 
