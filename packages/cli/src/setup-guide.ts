@@ -75,11 +75,11 @@ Start the app the way the project already starts it. Then do this for one journe
 2. Read each journey out with \`drafts show <id>\` (\`read_draft\`): what it does, in plain sentences. To watch it on their own page, the developer opens the page it starts on and presses Run in the overlay of \`@stephook/sdk/dev\`, which shows every step as it runs. If the app doesn't load the overlay yet, offer to add it where the SDK starts, in development only: \`const { overlay } = await import('@stephook/sdk/dev')\`, then \`overlay(stephook)\`.
 3. Ask what they want changed. To change a draft, read it with \`drafts show <id> --json\`, change it, save it and try it again.
 
-Stop here if the developer only wants to try StepHook. Tell them that the drafts stay on this machine, that visitors get nothing, and that \`npx stephook link\` uploads them whenever they want.
+Then ask whether they want to link a site now, so that their product team gets the journeys. That takes a free account, which they can create on the way. If they don't want to yet, go to step 8.
 
 ## 6. Link the site
 
-Do this when the developer wants their product team to have the journeys.
+Do this when the developer wants their product team to have the journeys, now or in a later session, for example when they say "link the site".
 
 1. Run \`whoami\` (\`whoami\`). If nobody is signed in, run \`login\` (\`login\`), show the developer the address and the code it gives, and wait until they have approved. Signing up is free and happens on the same page.
 2. Run \`sites\` (\`sites\`). Ask which site to use. If there is none, ask for a name and the host the site runs on, and add it with \`sites add --name <name> --host <host>\` (\`create_site\`).
@@ -106,5 +106,14 @@ Tell the developer, in a short list:
 - the tests and the CI job, if you added them, and the secret they still have to add;
 - anything you proposed and left out, or couldn't finish, and why.
 
-End by saying that nothing is live yet: a person on the product team opens each draft in the dashboard, reviews it, switches it on and publishes it.
+End with what comes next, so that the developer knows how to go on without you.
+
+If a site is linked: nothing is live yet. A person on the product team opens each draft in the dashboard, reviews it, switches it on and publishes it.
+
+If no site is linked, say this in your own words, with the commands as they are here:
+
+- The journeys work on this machine only. Visitors get nothing yet.
+- To publish them, they need a free StepHook account and a site. They can say "link the site" to you, now or later, and you do step 6 with them.
+- Or they do it themselves, in this folder: \`npx stephook login\` opens the browser to sign up or sign in and adds their first site, and \`npx stephook link\` uploads the drafts, switched off. Then a person reviews and publishes them in the dashboard.
+- The same steps are on https://docs.stephook.com/guides/set-up-with-your-agent/#when-youre-ready-to-publish.
 `;
