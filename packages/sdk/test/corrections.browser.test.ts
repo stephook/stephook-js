@@ -257,7 +257,7 @@ describe('when the page loads again', { timeout: 20_000 }, () => {
     expect((await check()).message).not.toContain('has lost');
     await page.goto(page.url());
     // A box has an answer either way, so whether it was ticked before can't be told.
-    const lost = 'has lost what was filled in at "day", "garage", "code". Before the user confirms';
+    const lost = 'has lost what was filled in at "day", "garage", "code", so do not ask';
     expect(await check()).toMatchObject({
       status: WAITING,
       message: expect.stringContaining(lost) as string,

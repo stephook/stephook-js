@@ -405,13 +405,14 @@ class Performance {
 
   /** Only the user answers a confirmation, on the page. */
   #atConfirm(step: string): CallResult {
+    const at = `The run is waiting for confirmation on the page, at "${step}".`;
     const lost = this.#lost();
-    return this.#wait(
-      `The run is waiting for confirmation on the page, at "${step}". ` +
-        (lost
-          ? `But the page has lost what was filled in at ${lost}. Before the user confirms, call ${this.call.name} again with the same values.`
-          : 'Tell the user.'),
-    );
+    if (!lost) return this.#wait(`${at} Tell the user.`);
+    // Asking for the confirmation now would send the user to an empty form.
+    return this.#result({
+      status: 'waiting_for_confirmation',
+      message: `${at} But the page has lost what was filled in at ${lost}, so do not ask the user to confirm yet. Call ${this.call.name} again with the same values first.`,
+    });
   }
 
   /**
