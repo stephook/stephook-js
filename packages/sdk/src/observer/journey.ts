@@ -134,7 +134,10 @@ export function observeJourney(
    * What the goal last said, already sent to the run. It also tells a click that the page reacted.
    */
   let held: { event: GoalEvent; at: number } | undefined;
-  /** The goal's marker shows from before, so it says nothing about this run. */
+  /**
+   * The goal's marker shows from before, so it says nothing about this run until the page takes it
+   * off, or sets it again.
+   */
   let goalWasVisible = false;
   let startWasVisible = false;
   let lastInput = 0;
@@ -627,10 +630,12 @@ export function observeJourney(
     return marks.some(isMarkerVisible);
   };
 
-  const look = () => {
+  const look = (marked?: ReadonlySet<Node>) => {
     if (run === undefined) return lookForStart();
     if (doneMark !== undefined) {
       const visible = isMarkerVisible(doneMark);
+      // A page may take it off and set it again at once, too fast to see it gone.
+      if (visible && marked?.has(find(doneMark)!)) goalWasVisible = false;
       if (visible && !goalWasVisible) noteGoal({ type: 'goal.met' });
       goalWasVisible = visible;
     }
@@ -682,7 +687,7 @@ export function observeJourney(
   /** Watches the page for changes only while there is something to see. */
   const watch = () => {
     const needed = run !== undefined || startsAlone;
-    if (needed) unwatch ??= page.onChange(() => safely(look));
+    if (needed) unwatch ??= page.onChange((marked) => safely(() => look(marked)));
     else {
       unwatch?.();
       unwatch = undefined;

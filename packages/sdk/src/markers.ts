@@ -11,7 +11,7 @@ export interface Mark {
   value?: string | undefined;
 }
 
-const KEY = 'data-stephook';
+export const KEY = 'data-stephook';
 const VALUE = 'data-stephook-id';
 
 /** Any marked element. */
