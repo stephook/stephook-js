@@ -14,6 +14,7 @@ import { DEV, PERFORM, type DevView, type Performs } from '../dev-hook';
 import type { StephookEvent } from '../events';
 import { idOf, keyOf, MARKED, withKey } from '../markers';
 import type { Stephook } from '../shell';
+import { lockup } from './logo';
 
 /** The overlay's element name. A production build is checked for it, and must not hold it. */
 export const OVERLAY_TAG = 'stephook-dev-overlay';
@@ -139,17 +140,20 @@ const STYLE = `
 :host { all: initial; }
 * { box-sizing: border-box; font-family: 'Public Sans', system-ui, sans-serif; }
 .toggle { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; border: 0; border-radius: 999px;
-  padding: 8px 14px; background: #0f1b2d; color: #f6b93b; font: 600 13px/1 'Figtree', system-ui, sans-serif;
-  cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
-.panel { position: fixed; right: 16px; bottom: 60px; z-index: 2147483647; width: min(420px, calc(100vw - 32px));
-  max-height: min(70vh, 640px); overflow: auto; background: #fff; color: #0f1b2d; border-radius: 10px;
+  padding: 8px 14px; background: #111433;
+  cursor: pointer; box-shadow: 0 0 0 1px rgb(255 255 255 / .2), 0 2px 8px rgb(0 0 0 / .3); }
+.panel { position: fixed; right: 16px; bottom: 68px; z-index: 2147483647; width: min(420px, calc(100vw - 32px));
+  max-height: min(70vh, 640px); overflow: auto; background: #fff; color: #111433; border-radius: 10px;
   box-shadow: 0 8px 28px rgb(0 0 0 / .25); font-size: 13px; line-height: 1.4; }
 .panel[hidden] { display: none; }
-header { position: sticky; top: 0; background: #0f1b2d; color: #fff; padding: 10px 12px; display: flex;
+header { position: sticky; top: 0; background: #111433; color: #fff; padding: 10px 12px; display: flex;
   gap: 8px; align-items: center; justify-content: space-between; }
-header strong { font-family: 'Figtree', system-ui, sans-serif; color: #f6b93b; }
+svg { display: block; }
+.lockup { width: 104px; flex: none; }
+header .row { flex: none; }
+.brand { display: flex; align-items: center; gap: 10px; }
 header small { color: #c9d2e0; }
-button.small { border: 1px solid #c9d2e0; background: #fff; color: #0f1b2d; border-radius: 6px; padding: 3px 8px;
+button.small { border: 1px solid #c9d2e0; background: #fff; color: #111433; border-radius: 6px; padding: 3px 8px;
   font-size: 12px; cursor: pointer; }
 header button.small { background: transparent; color: #fff; border-color: #51607a; }
 section { padding: 10px 12px; border-top: 1px solid #e6eaf0; }
@@ -165,9 +169,9 @@ code, textarea, pre { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, m
 textarea { width: 100%; min-height: 64px; margin: 6px 0; border: 1px solid #c9d2e0; border-radius: 6px; padding: 6px; }
 pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fb; border-radius: 6px; padding: 6px; margin: 6px 0 0; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
-.box { position: fixed; z-index: 2147483646; pointer-events: none; border: 2px solid #f6b93b; border-radius: 3px; }
-.box.focus { border-color: #b45309; background: rgb(246 185 59 / .15); }
-.box span { position: absolute; left: -2px; top: -18px; background: #0f1b2d; color: #f6b93b; font-size: 11px;
+.box { position: fixed; z-index: 2147483646; pointer-events: none; border: 2px solid #f2b233; border-radius: 3px; }
+.box.focus { border-color: #b45309; background: rgb(242 178 51 / .15); }
+.box span { position: absolute; left: -2px; top: -18px; background: #111433; color: #f2b233; font-size: 11px;
   padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
 `;
 
@@ -220,8 +224,8 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   root.append(el('style', {}, STYLE));
   const toggle = el(
     'button',
-    { class: 'toggle', type: 'button', 'aria-expanded': 'false' },
-    'StepHook',
+    { class: 'toggle', type: 'button', 'aria-label': 'StepHook', 'aria-expanded': 'false' },
+    lockup(),
   );
   const panel = el('div', { class: 'panel', role: 'dialog', 'aria-label': 'StepHook dev overlay' });
   panel.hidden = true;
@@ -468,9 +472,8 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         {},
         el(
           'div',
-          {},
-          el('strong', {}, 'StepHook'),
-          ' ',
+          { class: 'brand' },
+          lockup(),
           el('small', {}, `dev · ${source} · ${keys.size} marker keys`),
         ),
         el('div', { class: 'row' }, markersButton, closeButton),

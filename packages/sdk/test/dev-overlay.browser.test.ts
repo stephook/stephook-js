@@ -104,6 +104,18 @@ async function open(origin = 'http://localhost:5173', the: object = journey) {
 }
 
 describe('the dev overlay', { timeout: 20_000 }, () => {
+  it('shows the logo, and its button still has a name', async () => {
+    const { page, panel } = await open();
+    const button = page.getByRole('button', { name: 'StepHook', exact: true });
+    expect(await button.getAttribute('aria-expanded')).toBe('true');
+    for (const logo of [button.locator('svg.lockup'), panel.locator('header svg.lockup')]) {
+      // The brand's smallest size on a screen.
+      expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(96);
+    }
+    await button.click();
+    expect(await panel.isVisible()).toBe(false);
+  });
+
   it("lists the page's journeys with their steps, and flags a marker the page lacks", async () => {
     const { panel } = await open();
     await expect.poll(() => panel.locator('h3').allTextContents()).toEqual(['Book a visit']);
