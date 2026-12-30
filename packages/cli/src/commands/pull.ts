@@ -6,11 +6,12 @@ import { ApiError, client, enc, requireCredential, type Client } from '../api';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
 import { hasOldSdk } from '../installed';
-import { localDrafts, openPlace, placeOf, writeWhole } from '../local';
+import { localDrafts, openPlace, placeOf, readInfo, writeInfo, writeWhole } from '../local';
 import { clean, count, fileLine, MARK, paint, spinner, type Paint, type Spinner } from '../ui';
 import { linkedSite } from '../site';
 
 interface PulledBundle {
+  site?: string;
   version: number;
   configHash: string;
   journeys: unknown[];
@@ -106,6 +107,15 @@ async function pullWith(
   const existed = existsSync(file);
   const content = `${JSON.stringify(bundle, null, 2)}\n`;
   await writeWhole(file, content);
+  // Beside the file, which stays as StepHook gave it. The dev overlay shows the name.
+  if (options.out === undefined && site.name !== undefined) {
+    const place = placeOf(ctx, project);
+    await writeInfo(place, {
+      ...(await readInfo(place)),
+      root: project.root,
+      site: { key: environment.siteKey, name: site.name },
+    });
+  }
 
   const what = options.drafts ? 'the draft' : `version ${bundle.version}`;
   spin.succeed(

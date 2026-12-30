@@ -161,6 +161,8 @@ h3 { margin: 0 0 2px; font: 600 14px/1.3 'Figtree', system-ui, sans-serif; }
 .muted { color: #5b6880; }
 .tag { display: inline-block; border-radius: 4px; padding: 0 5px; margin-right: 4px; background: #eef1f6;
   font-size: 11px; }
+.origin { background: #f6f8fb; border-top: 0; padding: 8px 12px; }
+.origin strong { display: block; }
 .tag.off { background: #fde8e8; color: #9b1c1c; }
 ol { margin: 6px 0; padding-left: 20px; }
 li.current { font-weight: 600; color: #b45309; }
@@ -174,6 +176,69 @@ pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fb; border
 .box span { position: absolute; left: -2px; top: -18px; background: #111433; color: #f2b233; font-size: 11px;
   padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
 `;
+
+/** What `stephook dev` says of the bundle it serves. An earlier CLI says nothing. */
+interface ServedFrom {
+  from?: 'drafts' | 'pulled' | 'file';
+  draft?: boolean;
+  release?: number;
+  site?: string;
+  environment?: string;
+  at?: string;
+}
+
+/** A time as a person says it, with the day unless it is today. */
+function when(at: string | undefined): string {
+  const time = new Date(at ?? '');
+  if (Number.isNaN(time.getTime())) return '';
+  const today = time.toDateString() === new Date().toDateString();
+  const day = today ? 'today' : time.toLocaleDateString(undefined, { dateStyle: 'medium' });
+  return ` ${day} at ${time.toLocaleTimeString(undefined, { timeStyle: 'short' })}`;
+}
+
+/**
+ * Where the page's journeys come from: a title, and a line on what that means. The same journey
+ * looks the same from everywhere, so without this nobody can tell whether a pull or a publish
+ * reached the page.
+ */
+export function originOf({
+  source,
+  bundle,
+  journeys,
+}: Pick<DevView, 'source' | 'bundle' | 'journeys'>): { title: string; text: string } | undefined {
+  if (source === 'stephook' || source === 'saved') {
+    return {
+      title: `Published, release ${bundle?.version ?? '?'}`,
+      text:
+        source === 'stephook'
+          ? 'Loaded from StepHook, as on your live site.'
+          : 'The copy this browser kept. StepHook has not answered yet.',
+    };
+  }
+  if (source !== 'local') {
+    return journeys.length > 0
+      ? { title: 'From this page\u2019s code', text: 'Passed to init. Not from StepHook.' }
+      : undefined;
+  }
+  const { from, draft, release, site, environment, at } =
+    (bundle as { servedFrom?: ServedFrom } | undefined)?.servedFrom ?? {};
+  if (from === 'drafts') {
+    return {
+      title: 'Local draft',
+      text: `Only on this machine, not in StepHook. Changed${when(at)}.`,
+    };
+  }
+  if (from === 'pulled') {
+    const named = `${site ?? 'StepHook'}${environment === 'staging' ? ' (staging)' : ''}`;
+    return {
+      title: draft ? `Draft from ${named}` : `Published, release ${release ?? '?'} of ${named}`,
+      text: `Pulled from StepHook${when(at)}. Later changes there show after you run \`npx stephook pull${draft ? ' --drafts' : ''}\` and reload.`,
+    };
+  }
+  return from === 'file'
+    ? { title: 'From a file', text: `The one you gave \`stephook dev\`. Changed${when(at)}.` }
+    : { title: 'From stephook dev', text: 'A local draft, or what you pulled last.' };
+}
 
 type Child = Node | string | false | undefined;
 
@@ -460,7 +525,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       '×',
     );
     closeButton.addEventListener('click', () => setOpen(false));
-    const source = view.source ? `${view.source} bundle` : 'no bundle';
+    const origin = originOf(view);
     const keys = new Set(
       [...document.querySelectorAll<HTMLElement>(MARKED)]
         .filter((element) => !host.contains(element))
@@ -470,14 +535,24 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       el(
         'header',
         {},
-        el(
-          'div',
-          { class: 'brand' },
-          lockup(),
-          el('small', {}, `dev · ${source} · ${keys.size} marker keys`),
-        ),
+        el('div', { class: 'brand' }, lockup(), el('small', {}, `dev · ${keys.size} marker keys`)),
         el('div', { class: 'row' }, markersButton, closeButton),
       ),
+      ...(origin
+        ? [
+            el(
+              'section',
+              { class: 'origin', 'aria-label': 'Where these journeys come from' },
+              el('strong', {}, origin.title),
+              el(
+                'span',
+                { class: 'muted' },
+                // A command stands between backticks.
+                ...origin.text.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part)),
+              ),
+            ),
+          ]
+        : []),
       ...(view.journeys.length > 0
         ? view.journeys.map((entry) => journeyCard(entry, view.variables))
         : [

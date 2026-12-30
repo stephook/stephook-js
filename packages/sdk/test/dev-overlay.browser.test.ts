@@ -79,26 +79,50 @@ interface Shop {
   warned: string[];
 }
 
-async function open(origin = 'http://localhost:5173', the: object = journey) {
+async function open(
+  origin = 'http://localhost:5173',
+  the: object = journey,
+  /** What `stephook dev` says of the bundle. With it, the page gets its journey from there. */
+  servedFrom?: object,
+) {
   const page: Page = await browser.newPage({ viewport: { width: 900, height: 700 } });
   await page.route(`${origin}/**`, (route) =>
     route.fulfill({ contentType: 'text/html', body: shop }),
   );
+  if (servedFrom) {
+    const bundle = {
+      site: 'us1_abc',
+      environment: 'production',
+      version: 1,
+      configHash: 'h',
+      publishedAt: '2026-12-30T00:00:00Z',
+      journeys: [the],
+      settings: { journeys: {} },
+      killed: { site: false, journeys: [] },
+      servedFrom,
+    };
+    await page.route('http://127.0.0.1:4319/**', (route) =>
+      route.fulfill({ json: bundle, headers: { 'access-control-allow-origin': origin } }),
+    );
+  }
   await page.goto(`${origin}/`);
   await page.addScriptTag({ content: script });
-  await page.evaluate((each) => {
-    const shop = window as unknown as Shop;
-    shop.events = [];
-    shop.warned = [];
-    const warn = console.warn;
-    console.warn = (...args: unknown[]) => {
-      shop.warned.push(args.join(' '));
-      warn(...args);
-    };
-    shop.stephook.on('event', (event) => shop.events.push(event));
-    shop.stephook.init({ journeys: [each] });
-    shop.overlay(shop.stephook, { open: true });
-  }, the);
+  await page.evaluate(
+    ([each, fromServer]) => {
+      const shop = window as unknown as Shop;
+      shop.events = [];
+      shop.warned = [];
+      const warn = console.warn;
+      console.warn = (...args: unknown[]) => {
+        shop.warned.push(args.join(' '));
+        warn(...args);
+      };
+      shop.stephook.on('event', (event) => shop.events.push(event));
+      shop.stephook.init(fromServer ? {} : { journeys: [each] });
+      shop.overlay(shop.stephook, { open: true });
+    },
+    [the, servedFrom !== undefined] as const,
+  );
   const panel = page.locator('stephook-dev-overlay').locator('.panel');
   return { page, panel };
 }
@@ -128,6 +152,26 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     ]);
     expect(await panel.locator('.tag').allTextContents()).toContain('WebMCP');
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
+  });
+
+  it('says where the journeys come from, as the dev server tells it', async () => {
+    const { panel } = await open();
+    const origin = panel.locator('.origin');
+    expect(await origin.textContent()).toContain('From this page\u2019s code');
+
+    const at = new Date().toISOString();
+    const pulled = {
+      from: 'pulled',
+      draft: true,
+      site: 'Garage QA',
+      environment: 'production',
+      at,
+    };
+    const { panel: served } = await open(undefined, journey, pulled);
+    const line = served.locator('.origin');
+    await expect.poll(() => line.locator('strong').textContent()).toBe('Draft from Garage QA');
+    expect(await line.textContent()).toContain('Pulled from StepHook today at');
+    expect(await line.textContent()).toContain('npx stephook pull --drafts');
   });
 
   it('says whether the page has a function for a variable, and never asks it', async () => {

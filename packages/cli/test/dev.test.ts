@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { asLocalBundle, dev, isLocalHost, isLoopbackOrigin } from '../src/commands/dev';
-import { FakeStepHook, harness, serve } from './fake';
+import { FakeStepHook, harness, ORIGIN, serve } from './fake';
 
 const DRAFT = {
   site: 'us1_abc',
@@ -163,6 +163,42 @@ describe('stephook dev', () => {
     const document = { id: 'visit' };
     await saveLocalDraft(h.ctx, { root: h.cwd, config: {} }, { id: 'visit', document });
     expect((await read()).journeys).toEqual([{ id: 'visit' }]);
+    await stop();
+  });
+
+  it('says where what it serves comes from, for the dev overlay', async () => {
+    const api = new FakeStepHook();
+    api.sites.push({
+      id: 'site_1',
+      name: 'Garage',
+      environments: [{ name: 'production', siteKey: 'us1_abc' }],
+      bundle: { ...DRAFT, version: 7, draft: false },
+      draft: DRAFT,
+    });
+    const h = await harness(api);
+    const from = async (url: string) =>
+      ((await (await fetch(url)).json()) as { servedFrom?: Record<string, unknown> }).servedFrom;
+    const { url, stop } = await running(h);
+    // Nothing is saved yet, so there is nothing to say.
+    expect(await from(url)).toBeUndefined();
+
+    const { saveLocalDraft } = await import('../src/local');
+    const project = { root: h.cwd, config: {} };
+    await saveLocalDraft(h.ctx, project, { id: 'visit', document: { id: 'visit' } });
+    expect(await from(url)).toMatchObject({ from: 'drafts' });
+
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    h.credentials.tokens.set(ORIGIN, 'shu_user');
+    const before = Date.now() - 1000;
+    const out = h.ctx.out;
+    await h.run('pull', '--drafts');
+    const draft = await from(url);
+    expect(draft).toMatchObject({ from: 'pulled', draft: true, site: 'Garage' });
+    expect(draft).not.toHaveProperty('release');
+    expect(Date.parse(String(draft!.at))).toBeGreaterThan(before);
+    await h.run('pull');
+    expect(await from(url)).toMatchObject({ from: 'pulled', draft: false, release: 7 });
+    h.ctx.out = out;
     await stop();
   });
 

@@ -1,10 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { basename } from 'node:path';
 import { isLoopback } from '@stephook/protocol';
 import { findBundleFile } from '../bundle-file';
 import { loadProject } from '../config';
-import { bundleOf, projectBundle } from '../local';
+import { bundleOf, projectBundle, pulledSiteName } from '../local';
 import { clean, MARK, paint } from '../ui';
 import { CliError, type Context } from '../context';
 
@@ -38,6 +38,43 @@ export interface DevServer {
 export interface Source {
   file: string;
   shown: string;
+  /** Local drafts, something pulled from StepHook, or a file named with `--file`. */
+  from?: ServedFrom['from'];
+  /** The name of the site a pulled file is for, from the key in it. */
+  siteName?: (key: unknown) => Promise<string | undefined>;
+}
+
+/**
+ * Where what is served comes from, sent with it as `servedFrom` so that the dev overlay can say so
+ * (`packages/sdk/src/dev/overlay.ts`). The SDK ignores it.
+ */
+export interface ServedFrom {
+  from: 'drafts' | 'pulled' | 'file';
+  /** The site's draft, rather than what is published. */
+  draft: boolean;
+  /** The published release that was pulled. */
+  release?: number;
+  site?: string;
+  environment?: string;
+  /** When it was pulled, or the file last written. */
+  at: string;
+}
+
+async function servedFrom(source: Source, raw: Record<string, unknown>): Promise<ServedFrom> {
+  const { from = 'file', file, siteName } = source;
+  // A pull writes the file whole each time, so its age is the pull's.
+  const at = (await stat(file)).mtime.toISOString();
+  const draft = raw.draft === true;
+  if (from !== 'pulled') return { from, draft, at };
+  const site = await siteName?.(raw.site);
+  return {
+    from,
+    draft,
+    at,
+    ...(!draft && typeof raw.version === 'number' ? { release: raw.version } : {}),
+    ...(site === undefined ? {} : { site }),
+    ...(typeof raw.environment === 'string' ? { environment: raw.environment } : {}),
+  };
 }
 
 /**
@@ -89,10 +126,14 @@ export function startDevServer(options: {
         text(res, 404, `${source.none}\n`);
         return;
       }
-      const bundle = asLocalBundle(
-        source ? JSON.parse(await readFile(source.file, 'utf8')) : bundleOf([]),
-      );
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(bundle));
+      const raw: unknown = source ? JSON.parse(await readFile(source.file, 'utf8')) : bundleOf([]);
+      const bundle = asLocalBundle(raw);
+      const about =
+        source && raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? { servedFrom: await servedFrom(source, raw as Record<string, unknown>) }
+          : {};
+      const body = about.servedFrom ? { ...(bundle as object), ...about } : bundle;
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     } catch (error) {
       res
         .writeHead(500, { 'content-type': 'text/plain' })
@@ -161,12 +202,18 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
     options.file === undefined ? undefined : await findBundleFile(ctx, project, options.file);
   /** Looked up again each time: a draft may be saved, or the site linked, while this runs. */
   const source = async (): Promise<Source | { none: string } | undefined> => {
-    if (found) return found;
+    if (found) return { file: found.file, shown: found.shown, from: 'file' };
     const now = await loadProject(ctx.cwd);
     const bundle = await projectBundle(ctx, now);
     if (bundle) {
-      const shown = bundle.from === 'drafts' ? 'your local drafts' : 'the pulled file';
-      return { file: bundle.file, shown };
+      return bundle.from === 'drafts'
+        ? { file: bundle.file, shown: 'your local drafts', from: 'drafts' }
+        : {
+            file: bundle.file,
+            shown: 'the pulled file',
+            from: 'pulled',
+            siteName: (key) => pulledSiteName(ctx, now, key),
+          };
     }
     return now.config.siteKey
       ? { none: 'Nothing is pulled yet. Run `stephook pull` or `stephook pull --drafts`.' }
