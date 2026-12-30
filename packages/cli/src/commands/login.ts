@@ -124,7 +124,9 @@ async function deviceSignIn(ctx: Context): Promise<string> {
     ctx.out(`${p.dim('Opened')} ${p.underline(grant.url)} ${p.dim('in your browser.')}`);
     ctx.out(p.dim('Check the code matches, then sign in or sign up and approve this device.'));
   } else {
-    ctx.out(`Open ${grant.url} to sign in or sign up, and approve this device.`);
+    ctx.out(
+      `Open ${grant.completeUrl} to sign in or sign up. Check that the page shows this code, and approve this device.`,
+    );
   }
   if (ctx.interactive) ctx.open(grant.completeUrl);
   const spin = spinner(ctx, 'Waiting for you to approve in the browser…');

@@ -56,6 +56,14 @@ describe('stephook login', () => {
     expect(result.out + result.err).not.toContain('device-secret');
   });
 
+  it('gives a coding agent the address with the code in it, and the code to compare', async () => {
+    const h = await harness(new FakeStepHook());
+    const { out } = await h.run('login');
+    expect(out).toContain('Your one-time code:  BCDF-GHJK');
+    expect(out).toContain(`Open ${ORIGIN}/auth/device?user_code=BCDF-GHJK to sign in or sign up`);
+    expect(h.opened).toEqual([]);
+  });
+
   it('waits longer when told to slow down, and stops when denied', async () => {
     const api = new FakeStepHook();
     api.pending = ['slow_down', 'authorization_pending', 'access_denied'];
