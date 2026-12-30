@@ -85,6 +85,49 @@ describe('stephook login', () => {
     expect(h.opened).toEqual([]);
   });
 
+  it('waits for the terms of a new account, then adds the site', async () => {
+    const api = new FakeStepHook();
+    api.termsFor = 4;
+    const h = await harness(api);
+    const result = await h.run('login', '--name', 'My shop');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(`accept StepHook's terms in your browser, at ${api.acceptUrl}`);
+    expect(result.out).toContain('Added My shop');
+    // Nothing but `/me` was asked before they were accepted, so nothing was refused.
+    const asked = api.requests.filter(({ path }) => path.startsWith('/api/')).map((r) => r.path);
+    expect(asked.slice(0, 5)).toEqual(Array(5).fill('/api/v1/me'));
+    expect(asked.slice(5)).not.toContain('/api/v1/me');
+  });
+
+  it('gives up on the terms after a while, signed in, and says where they are', async () => {
+    const api = new FakeStepHook();
+    api.termsFor = Infinity;
+    // Only StepHook's own page is ever shown.
+    api.acceptUrl = 'https://evil.example/accept-terms';
+    const h = await harness(api);
+    const result = await h.run('login', '--name', 'My shop');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`Accept them at ${ORIGIN}/accept-terms`);
+    expect(result.out + result.err).not.toContain('evil.example');
+    expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
+  });
+
+  it('tells someone who is not an admin to ask one, and does not wait', async () => {
+    const api = new FakeStepHook();
+    api.termsFor = Infinity;
+    api.role = 'editor';
+    const h = await harness(api);
+    const { out, code } = await h.run('login');
+    expect(code).toBe(0);
+    expect(out).toContain('An admin of Acme has to accept');
+    expect(out).toContain(api.acceptUrl);
+    expect(api.requests.filter(({ path }) => path === '/api/v1/me')).toHaveLength(1);
+    // Any other command says the same, with the address.
+    const refused = await h.run('sites', 'add', '--name', 'Shop');
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain(api.acceptUrl);
+  });
+
   it('adds no site when the organization has one', async () => {
     const api = withSite();
     const h = await harness(api, { interactive: true });

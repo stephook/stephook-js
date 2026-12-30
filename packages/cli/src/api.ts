@@ -163,7 +163,14 @@ export interface Me {
         scope: 'read' | 'drafts' | 'register' | 'publish';
       };
   permissions: string[];
-  organization: { id: string; name: string; plan: string; limits: { sites: number } };
+  organization: {
+    id: string;
+    name: string;
+    plan: string;
+    limits: { sites: number };
+    /** Terms an admin still has to accept. Until then StepHook answers a sign-in only `/me`. */
+    pendingTerms?: { acceptUrl?: string };
+  };
 }
 
 export interface Site {

@@ -32,6 +32,10 @@ export class FakeStepHook {
   /** What `/auth/device/token` answers, in turn, before it approves. */
   pending: string[] = ['authorization_pending'];
   deviceName: string | undefined;
+  /** How many times `/me` still says there are terms to accept. Until then, all else is refused. */
+  termsFor = 0;
+  /** The page to accept them on, as the API gives it. */
+  acceptUrl = 'https://app.stephook.com/accept-terms';
   /** Where the sign-in page is said to be. StepHook's own origin unless a test changes it. */
   verificationOrigin: string | undefined;
   /** Tokens `/auth/token/revoke` ended, and what that route answers. */
@@ -119,7 +123,16 @@ export class FakeStepHook {
       plan: 'free',
       limits: { members: 1, sites: 3, journeysPerSite: 20 },
     };
+    const pendingTerms =
+      this.termsFor > 0 && !siteToken ? { acceptUrl: this.acceptUrl } : undefined;
+    if (pendingTerms && route !== '/me') {
+      return this.json(403, {
+        code: 'terms_required',
+        message: `Accept the terms first, at ${this.acceptUrl}`,
+      });
+    }
     if (route === '/me') {
+      if (pendingTerms) this.termsFor -= 1;
       return this.json(200, {
         principal: siteToken
           ? {
@@ -132,7 +145,7 @@ export class FakeStepHook {
             }
           : { credential: 'user_token', userId: 'u1', organizationId: 'org_1', role: this.role },
         permissions: ['read'],
-        organization,
+        organization: { ...organization, ...(pendingTerms && { pendingTerms }) },
       });
     }
     const visible = siteToken ? this.sites.filter((s) => s.id === siteToken) : this.sites;

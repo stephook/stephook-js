@@ -78,7 +78,8 @@ the `setup_guide` tool. See [Set up StepHook with your coding agent](/guides/set
 
 The first `login` call starts the same browser sign-in as `stephook login` and returns its address
 and code. Where your agent can open an address for you, it asks you to; otherwise it shows you the
-address and the code. Approve the device in your browser, and the next call saves the token where
+address and the code. Approve the device in your browser and, with a new account, accept
+the terms on the page after it. The next call saves the token where
 the CLI keeps it: your system keychain, or a file only you can read. No tool ever returns a token,
 and a token in `STEPHOOK_TOKEN` is masked wherever it would show.
 
