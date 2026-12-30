@@ -62,6 +62,9 @@ npx stephook link
 npx stephook register
 ```
 
+Commit the markers first: `init` stops when your repository has uncommitted changes. If your site isn't
+kept in git, run `npx stephook init --allow-dirty`.
+
 With no Node tooling, add each key by hand on the Elements page of the dashboard instead. Either
 way, a journey can only use a key that is registered, and `data-stephook` stays the only thing
 your page says about it.

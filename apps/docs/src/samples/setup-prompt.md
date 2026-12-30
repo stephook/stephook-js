@@ -1,6 +1,6 @@
 # Set up StepHook in this project
 
-Setup guide, version 6.
+Setup guide, version 7.
 
 You are setting StepHook up in this repository, together with its developer. StepHook lets a product team publish journeys: tasks an agent can carry out for a visitor on a website, through the page's own fields and buttons. You start without an account: the journeys you write are drafts on this machine, and they run only on the developer's own page on localhost. When the developer likes what they see, they sign up, and you upload the drafts for their product team. Nothing is live at the end. A person on the product team reviews each draft, switches it on and publishes it.
 
@@ -20,10 +20,11 @@ Every step below is a command. If you have the tools of the `stephook` MCP serve
 
 ## 1. Look at what is there
 
-1. Run `context` (`context`). Read the journey format and its example, the step kinds, the marker rules, the keys the source already has and the journeys there are, before you write anything.
-2. If `site.linked` is true, this project has a site. Tell the developer which one. Your drafts then go to StepHook as you save them, so after each save run `pull --drafts` (`pull_drafts`) before you try it. If you are not signed in, do step 6 first.
-3. If `@stephook/sdk` is not in the project's dependencies, tell the developer what `npx stephook init` does (it installs the SDK and writes `stephook.config.ts`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser. If the SDK is there but older than 0.9, ask to update it: an older one can't read `data-stephook`.
-4. If you run on a machine that is thrown away, such as a cloud agent's, tell the developer now that drafts kept on it are lost with it. Offer to do step 6 before you write any.
+1. Run `git status`. If there are uncommitted changes, ask the developer to commit or stash them before you change any file, so that their diff shows only what you added. If there is no repository, offer to run `git init` and make a first commit. Never commit or stash without asking. If the developer wants to go on as it is, do so, and add `--allow-dirty` to `init` below.
+2. Run `context` (`context`). Read the journey format and its example, the step kinds, the marker rules, the keys the source already has and the journeys there are, before you write anything.
+3. If `site.linked` is true, this project has a site. Tell the developer which one. Your drafts then go to StepHook as you save them, so after each save run `pull --drafts` (`pull_drafts`) before you try it. If you are not signed in, do step 6 first.
+4. If `@stephook/sdk` is not in the project's dependencies, tell the developer what `npx stephook init` does (it installs the SDK and writes `stephook.config.ts`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser. If the SDK is there but older than 0.9, ask to update it: an older one can't read `data-stephook`.
+5. If you run on a machine that is thrown away, such as a cloud agent's, tell the developer now that drafts kept on it are lost with it. Offer to do step 6 before you write any.
 
 ## 2. Propose journeys
 

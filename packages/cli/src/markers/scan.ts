@@ -1,7 +1,7 @@
-import { execFile } from 'node:child_process';
 import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { unknownOptionsIn, variablesIn } from './variables';
+import { git } from '../git';
 
 /**
  * Finds `data-stephook` values by plain text search, the same in any framework or template
@@ -156,18 +156,6 @@ export function extrasInText(text: string) {
 /** The variables one file's text gives StepHook a function for. */
 export function variablesInText(text: string): { name: string; line: number }[] {
   return variablesIn(text).map(({ name, at }) => ({ name, line: lineAt(text, at) }));
-}
-
-const git = (cwd: string, args: string[]) =>
-  new Promise<string | undefined>((resolve) => {
-    execFile('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
-      resolve(error ? undefined : stdout),
-    );
-  });
-
-/** Whether `dir` is in a git repository, whose files git can list. */
-export async function isInRepository(dir: string): Promise<boolean> {
-  return (await git(dir, ['rev-parse', '--show-toplevel'])) !== undefined;
 }
 
 function skipped(path: string): boolean {

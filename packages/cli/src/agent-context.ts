@@ -14,7 +14,8 @@ import { loadBundle } from './bundle-file';
 import { findConfig, loadProject, type Project } from './config';
 import type { Context } from './context';
 import { bundleOf, localDrafts, placeOf, projectBundle } from './local';
-import { isInRepository, scanMarkers } from './markers/scan';
+import { isInRepository } from './git';
+import { scanMarkers } from './markers/scan';
 import { linkedSite } from './site';
 
 /** Said once, above everything people typed in the dashboard. */

@@ -44,11 +44,17 @@ export const DEFINITIONS = {
   init: {
     group: 'Set up',
     summary: 'Install the SDK and write stephook.config.ts',
-    usage: 'stephook init',
+    usage: 'stephook init [--allow-dirty]',
     description:
-      'Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.',
+      'Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. It stops before it changes anything when your repository has uncommitted changes, or when there is no git repository, so that your diff shows only what the setup added. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.',
+    options: {
+      'allow-dirty': {
+        type: 'boolean',
+        description: 'Go on with uncommitted changes, or with no git repository.',
+      },
+    },
     touches: {
-      reads: 'package.json and the lock file',
+      reads: 'package.json, the lock file and what git says has changed',
       writes: 'stephook.config.ts, and the SDK in your dependencies if it is missing',
       network: 'Only what your package manager does to install',
     },

@@ -8,7 +8,8 @@ import { CliError, type Context } from '../context';
 import { versionOf } from '../installed';
 import { placeOf, projectBundle } from '../local';
 import { MARK, paint } from '../ui';
-import { isInRepository, setupInSource, type Setup } from '../markers/scan';
+import { isInRepository } from '../git';
+import { setupInSource, type Setup } from '../markers/scan';
 import { asLocalBundle } from './dev';
 
 type Status = 'ok' | 'warn' | 'fail';

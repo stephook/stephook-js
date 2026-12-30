@@ -3,10 +3,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { findConfig } from '../config';
 import { CliError, type Context } from '../context';
-import { fileLine, paint, spinner } from '../ui';
+import { uncommitted } from '../git';
+import { clean, fileLine, paint, spinner } from '../ui';
 import { sdkRelease } from '../sdk-release';
 
 export const SDK = '@stephook/sdk';
+
+/** How many uncommitted files a stopped `init` names. */
+const SHOWN = 5;
 
 /** The package manager a project uses, from its lockfile. npm when there is none. */
 export function packageManager(root: string): { name: string; add: string[] } {
@@ -45,11 +49,40 @@ const CONFIG = `// StepHook's settings for this repository. \`stephook link\` ad
 export default {} as { siteKey?: string };
 `;
 
+export interface InitOptions {
+  /** Go on with uncommitted changes, or with no repository. */
+  allowDirty?: boolean | undefined;
+}
+
+/** Stops unless everything is committed, so that the developer's diff shows only the setup. */
+async function requireCleanTree(root: string): Promise<void> {
+  const changed = await uncommitted(root);
+  const goOn = 'To go on anyway, run `stephook init --allow-dirty`.';
+  if (!changed) {
+    throw new CliError(
+      `This folder is not in a git repository, so you could not see or undo what the setup changes. Nothing was changed. Run \`git init\` and commit your files first. ${goOn}`,
+      1,
+      'no_repository',
+    );
+  }
+  if (changed.length === 0) return;
+  const more = changed.length - SHOWN;
+  throw new CliError(
+    [
+      `This repository has uncommitted changes, so your diff would mix them with what the setup changes. Nothing was changed. Commit or stash them first. ${goOn}`,
+      ...changed.slice(0, SHOWN).map((path) => clean(path)),
+      ...(more > 0 ? [`and ${more} more`] : []),
+    ].join('\n'),
+    1,
+    'uncommitted_changes',
+  );
+}
+
 /**
  * Sets a project up: installs the SDK, writes `stephook.config.ts` if there is none, and prints the
  * lines that start the SDK. Writes no journey file.
  */
-export async function init(ctx: Context): Promise<void> {
+export async function init(ctx: Context, options: InitOptions = {}): Promise<void> {
   const p = paint(ctx);
   const root = ctx.cwd;
   const pkgPath = join(root, 'package.json');
@@ -62,9 +95,14 @@ export async function init(ctx: Context): Promise<void> {
     }
   }
 
+  const isInstalled =
+    SDK in { ...(pkg?.dependencies as object), ...(pkg?.devDependencies as object) };
+  const existing = findConfig(root);
+  const changesNothing = existing && (isInstalled || !pkg);
+  if (!changesNothing && !options.allowDirty) await requireCleanTree(root);
+
   if (pkg) {
-    const installed = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) };
-    if (SDK in installed) {
+    if (isInstalled) {
       ctx.out(`${p.green('✔')} ${SDK} is already in package.json`);
     } else {
       const pm = packageManager(root);
@@ -82,7 +120,6 @@ export async function init(ctx: Context): Promise<void> {
     }
   }
 
-  const existing = findConfig(root);
   if (existing) {
     ctx.out(`${p.green('✔')} Kept ${relative(root, existing) || existing}`);
   } else {

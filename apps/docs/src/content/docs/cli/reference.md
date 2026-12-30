@@ -44,15 +44,19 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 
 ## `init`
 
-Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.
+Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. It stops before it changes anything when your repository has uncommitted changes, or when there is no git repository, so that your diff shows only what the setup added. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.
 
 ```sh
-stephook init
+stephook init [--allow-dirty]
 ```
 
-| Reads                          | Writes                                                                | Network                                        |
-| ------------------------------ | --------------------------------------------------------------------- | ---------------------------------------------- |
-| package.json and the lock file | stephook.config.ts, and the SDK in your dependencies if it is missing | Only what your package manager does to install |
+| Flag            | Takes    | What it does                                               |
+| --------------- | -------- | ---------------------------------------------------------- |
+| `--allow-dirty` | No value | Go on with uncommitted changes, or with no git repository. |
+
+| Reads                                                     | Writes                                                                | Network                                        |
+| --------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| package.json, the lock file and what git says has changed | stephook.config.ts, and the SDK in your dependencies if it is missing | Only what your package manager does to install |
 
 ## `login`
 
