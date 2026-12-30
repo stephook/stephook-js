@@ -32,7 +32,7 @@ export interface ProjectInfo {
   /** Where the developer's app runs, from the last `stephook try`. */
   url?: string;
   /** The site of the last `stephook pull`: the pulled file holds its key, not its name. */
-  site?: { key: string; name: string };
+  site?: { key: string; name?: string; keys?: string[] };
 }
 
 const place = (ctx: Context, project: Project): ProjectPlace => projectPlace(project.root, ctx.env);
@@ -185,14 +185,14 @@ export type ProjectBundle = {
   from: 'drafts' | 'pulled' | 'old';
 };
 
-/** The name of the site a pulled bundle is for, when this machine knows it. */
-export async function pulledSiteName(
+/** The site a pulled bundle is for, as far as this machine knows it. */
+export async function pulledSite(
   ctx: Context,
   project: Project,
   key: unknown,
-): Promise<string | undefined> {
+): Promise<{ name?: string; keys?: string[] } | undefined> {
   const site = (await readInfo(place(ctx, project)))?.site;
-  return site && site.key === key ? site.name : undefined;
+  return site?.key === key ? site : undefined;
 }
 
 /**

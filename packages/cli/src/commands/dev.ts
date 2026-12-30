@@ -4,7 +4,7 @@ import { basename } from 'node:path';
 import { isLoopback } from '@stephook/protocol';
 import { findBundleFile } from '../bundle-file';
 import { loadProject } from '../config';
-import { bundleOf, projectBundle, pulledSiteName } from '../local';
+import { bundleOf, projectBundle, pulledSite } from '../local';
 import { newestCheck, type Newest } from '../newest';
 import { clean, MARK, paint } from '../ui';
 import { CliError, type Context } from '../context';
@@ -43,16 +43,21 @@ export interface Source {
   shown: string;
   /** Local drafts, something pulled from StepHook, or a file named with `--file`. */
   from?: ServedFrom['from'];
-  /** The name of the site a pulled file is for, from the key in it. */
-  siteName?: (key: unknown) => Promise<string | undefined>;
+  /** The site a pulled file is for, from the key in it. */
+  site?: (key: unknown) => Promise<{ name?: string; keys?: string[] } | undefined>;
 }
 
 /**
  * Where what is served comes from, sent with it as `servedFrom` so that the dev overlay can say so
- * (`packages/sdk/src/dev/overlay.ts`). The SDK ignores it.
+ * (`packages/sdk/src/dev/overlay.ts`). The SDK reads two things of it, to keep another project's
+ * journeys off a page: `from`, because a file named with `--file` may be for any site, and `keys`.
  */
 export interface ServedFrom {
   from: 'drafts' | 'pulled' | 'file';
+  /** The folder `stephook dev` runs in. */
+  project: string;
+  /** The site keys of the pulled site's environments: a page with any of them may run it. */
+  keys?: string[];
   /** The site's draft, rather than what is published. */
   draft: boolean;
   /** The published release that was pulled. */
@@ -68,20 +73,23 @@ export interface ServedFrom {
 async function servedFrom(
   source: Source,
   raw: Record<string, unknown>,
+  project: string,
   newest?: string,
 ): Promise<ServedFrom> {
-  const { from = 'file', file, siteName } = source;
+  const { from = 'file', file } = source;
   // A pull writes the file whole each time, so its age is the pull's.
   const at = (await stat(file)).mtime.toISOString();
   const draft = raw.draft === true;
-  if (from !== 'pulled') return { from, draft, at };
-  const site = await siteName?.(raw.site);
+  if (from !== 'pulled') return { from, project, draft, at };
+  const site = await source.site?.(raw.site);
   return {
     from,
+    project,
     draft,
     at,
     ...(!draft && typeof raw.version === 'number' ? { release: raw.version } : {}),
-    ...(site === undefined ? {} : { site }),
+    ...(site?.name === undefined ? {} : { site: site.name }),
+    ...(site?.keys === undefined ? {} : { keys: site.keys }),
     ...(newest === undefined ? {} : { newest }),
     ...(typeof raw.environment === 'string' ? { environment: raw.environment } : {}),
   };
@@ -161,11 +169,13 @@ export function startDevServer(options: {
               servedFrom: await servedFrom(
                 source,
                 raw as Record<string, unknown>,
+                options.project,
                 options.newest && `http://${req.headers.host}${NEWEST_PATH}`,
               ),
             }
-          : {};
-      const body = about.servedFrom ? { ...(bundle as object), ...about } : bundle;
+          : // Nothing is saved yet, but a page of another project can still say whose server this is.
+            { servedFrom: { project: options.project } };
+      const body = { ...(bundle as object), ...about };
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     } catch (error) {
       res
@@ -245,16 +255,17 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
             file: bundle.file,
             shown: 'the pulled file',
             from: 'pulled',
-            siteName: (key) => pulledSiteName(ctx, now, key),
+            site: (key) => pulledSite(ctx, now, key),
           };
     }
     return now.config.siteKey
       ? { none: 'Nothing is pulled yet. Run `stephook pull` or `stephook pull --drafts`.' }
       : undefined;
   };
+  const name = basename(project.root);
   const server = await startDevServer({
     source,
-    project: basename(project.root),
+    project: name,
     port,
     newest: newestCheck(ctx),
   });
@@ -272,10 +283,13 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
     );
   }
   ctx.out('');
+  ctx.out(row('Project', clean(name)));
   ctx.out(row('Bundle', p.cyan(server.url)));
   ctx.out('');
   if (port === DEFAULT_PORT) {
-    ctx.out(`  ${p.dim('Pages on localhost with the SDK use it, with no change to your code.')}`);
+    ctx.out(
+      `  ${p.dim('Pages of this project on localhost use it, with no change to your code.')}`,
+    );
   } else {
     ctx.out(`  ${p.dim('Point the SDK at it, on a page on this machine:')}`);
     ctx.out(`  ${p.cyan(`stephook.init({ bundleUrl: '${server.url}', debug: true })`)}`);

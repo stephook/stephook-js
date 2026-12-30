@@ -22,7 +22,8 @@ function asLocal(text: string): string {
   delete bundle.draft;
   if (typeof bundle.version !== 'number' || bundle.version < 1) bundle.version = 1;
   if (typeof bundle.publishedAt !== 'string') bundle.publishedAt = new Date().toISOString();
-  return JSON.stringify(bundle);
+  // The test named this file or this project, so the page may run it whatever its site key is.
+  return JSON.stringify({ ...bundle, servedFrom: { from: 'file' } });
 }
 
 /**

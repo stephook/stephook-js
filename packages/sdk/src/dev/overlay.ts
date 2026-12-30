@@ -186,6 +186,8 @@ interface ServedFrom {
   site?: string;
   environment?: string;
   at?: string;
+  /** The folder `stephook dev` runs in. */
+  project?: string;
   /** Where the dev server says whether StepHook has something newer. */
   newest?: string;
 }
@@ -231,18 +233,19 @@ export function originOf(
       ? { title: 'From this page\u2019s code', text: 'Passed to init. Not from StepHook.' }
       : undefined;
   }
-  const { from, draft, release, site, environment, at } = servedFromOf(bundle);
+  const { from, draft, release, site, environment, at, project } = servedFromOf(bundle);
+  const folder = project === undefined ? '' : `Project ${project}. `;
   if (from === 'drafts') {
     return {
       title: 'Local draft',
-      text: `Only on this machine, not in StepHook. Changed${when(at)}.`,
+      text: `${folder}Only on this machine, not in StepHook. Changed${when(at)}.`,
     };
   }
   if (from === 'pulled') {
     const named = `${site ?? 'StepHook'}${environment === 'staging' ? ' (staging)' : ''}`;
     const what = draft ? 'draft' : 'release';
     const pull = `\`npx stephook pull${draft ? ' --drafts' : ''}\` and reload`;
-    const pulled = `Pulled from StepHook${when(at)}.`;
+    const pulled = `${folder}Pulled from StepHook${when(at)}.`;
     return {
       title: draft ? `Draft from ${named}` : `Published, release ${release ?? '?'} of ${named}`,
       text:
@@ -256,7 +259,20 @@ export function originOf(
   }
   return from === 'file'
     ? { title: 'From a file', text: `The one you gave \`stephook dev\`. Changed${when(at)}.` }
-    : { title: 'From stephook dev', text: 'A local draft, or what you pulled last.' };
+    : {
+        title: 'From stephook dev',
+        text: project
+          ? `${folder}No draft is saved in it yet.`
+          : 'A local draft, or what you pulled last.',
+      };
+}
+
+/** What to do when `stephook dev` serves another project, whose journeys the page leaves alone. */
+export function refusedOf(refused: DevView['refused']): string | undefined {
+  if (!refused) return undefined;
+  const { project, site } = servedFromOf(refused);
+  const other = project ?? site;
+  return `\`stephook dev\` is running for another project${other ? `, ${other}` : ''}, so its journeys are not used here. Stop it, then run \`npx stephook dev\` in this page's project.`;
 }
 
 type Child = Node | string | false | undefined;
@@ -571,6 +587,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
     closeButton.addEventListener('click', () => setOpen(false));
     askNewest(view);
     const origin = originOf(view, newest);
+    const refused = refusedOf(view.refused);
     const keys = new Set(
       [...document.querySelectorAll<HTMLElement>(MARKED)]
         .filter((element) => !host.contains(element))
@@ -583,6 +600,15 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         el('div', { class: 'brand' }, lockup(), el('small', {}, `dev · ${keys.size} marker keys`)),
         el('div', { class: 'row' }, markersButton, closeButton),
       ),
+      ...(refused
+        ? [
+            el(
+              'section',
+              { class: 'origin' },
+              el('p', { class: 'newer', role: 'status' }, ...withCode(refused)),
+            ),
+          ]
+        : []),
       ...(origin
         ? [
             el(
@@ -597,13 +623,17 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
         : []),
       ...(view.journeys.length > 0
         ? view.journeys.map((entry) => journeyCard(entry, view.variables))
-        : [
-            el(
-              'section',
-              { class: 'muted' },
-              'No journey is on this page yet. Run `npx stephook dev` beside your app, and ask your coding agent to run `npx stephook guide` and follow it. A draft it saves shows here when you reload the page.',
-            ),
-          ]),
+        : refused
+          ? []
+          : [
+              el(
+                'section',
+                { class: 'muted' },
+                ...withCode(
+                  'No journey is on this page yet. Run `npx stephook dev` beside your app, and ask your coding agent to run `npx stephook guide` and follow it. A draft it saves shows here when you reload the page.',
+                ),
+              ),
+            ]),
     );
   };
 

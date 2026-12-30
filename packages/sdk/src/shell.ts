@@ -845,6 +845,7 @@ export function createStephook(parts: Parts): Stephook {
     [DEV]: (): DevView => ({
       bundle: bundle?.get(),
       source: bundle?.source,
+      refused: bundle?.refused,
       watch: (watcher) => {
         watchers.add(watcher);
         return () => void watchers.delete(watcher);

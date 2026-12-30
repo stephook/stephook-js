@@ -74,7 +74,7 @@ async function pullWith(
   spin: Spinner,
   p: Paint,
 ): Promise<void> {
-  const { site, environment } = await linkedSite(api, project);
+  const { site, environment, keys } = await linkedSite(api, project);
 
   const path = `/sites/${enc(site.id)}/environments/${enc(environment.name)}/bundle`;
   let bundle: PulledBundle;
@@ -107,13 +107,18 @@ async function pullWith(
   const existed = existsSync(file);
   const content = `${JSON.stringify(bundle, null, 2)}\n`;
   await writeWhole(file, content);
-  // Beside the file, which stays as StepHook gave it. The dev overlay shows the name.
-  if (options.out === undefined && site.name !== undefined) {
+  // Beside the file, which stays as StepHook gave it. The dev overlay shows the name, and the keys
+  // say which pages may run it.
+  if (options.out === undefined) {
     const place = placeOf(ctx, project);
     await writeInfo(place, {
       ...(await readInfo(place)),
       root: project.root,
-      site: { key: environment.siteKey, name: site.name },
+      site: {
+        key: environment.siteKey,
+        keys,
+        ...(site.name === undefined ? {} : { name: site.name }),
+      },
     });
   }
 

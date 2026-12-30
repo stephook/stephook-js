@@ -449,6 +449,60 @@ describe('a local bundle', () => {
 
   describe('with only a site key, on this machine', () => {
     beforeEach(() => vi.stubGlobal('location', { hostname: 'localhost' }));
+    const draft = bundle(1, { journeys: [quote as never] });
+
+    const answers = async (served: object) => {
+      const file = await sign(bundle(4));
+      fetched.mockImplementation(async (url) =>
+        url === FLAGS
+          ? new Response('', { status: 404 })
+          : new Response(JSON.stringify(url === LOCAL_BUNDLE ? served : file)),
+      );
+    };
+
+    it.each([
+      ['another site', { site: 'us1_garage', servedFrom: { from: 'pulled', project: 'garage' } }],
+      ['another site, from an older CLI', { site: 'us1_garage' }],
+      [
+        'drafts of a project with no site',
+        { site: 'local_drafts', servedFrom: { from: 'drafts' } },
+      ],
+      ['nothing yet, for a project with no site', { site: 'local_drafts', journeys: [] }],
+    ])(
+      "leaves what is another project's, and goes on with its own release: %s",
+      async (_, other) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const onRejected = vi.fn();
+        await answers({ ...draft, ...other });
+        const it = client({ onRejected });
+        await it.refresh();
+        expect([it.source, it.version]).toEqual(['stephook', 4]);
+        expect(it.refused).toMatchObject(other);
+        expect(warn.mock.calls).toEqual([[expect.stringContaining('another project')]]);
+        // Nothing is wrong with the site's own bundle, so no event says so.
+        expect(onRejected).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      [
+        "the site's other environment",
+        { site: 'us1_stg', servedFrom: { from: 'pulled', keys: [SITE] } },
+      ],
+      ['a file the developer named', { site: 'us1_garage', servedFrom: { from: 'file' } }],
+    ])('takes %s', async (_, other) => {
+      await answers({ ...draft, ...other });
+      const it = client();
+      await it.refresh();
+      expect([it.source, it.refused]).toEqual(['local', undefined]);
+    });
+
+    it('takes any project on a page with no site key, which has no site to compare', async () => {
+      await answers({ ...draft, site: 'us1_garage' });
+      const it = client({ siteKey: undefined });
+      await it.refresh();
+      expect(it.source).toBe('local');
+    });
 
     it('comes first from where `stephook dev` serves it, and StepHook is not asked', async () => {
       serve(draft);

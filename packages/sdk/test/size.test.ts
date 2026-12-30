@@ -51,7 +51,8 @@ describe('the bundle client', () => {
     expect(entry.moduleIds.join()).not.toMatch(/verify|keys/);
     expect(chunks.map((each) => each.name)).toContain('verify');
     // 2 KB, plus room for what the Dec 2026 security review added: the allowedHosts shape check,
-    // the time a bundle is signed for and the signed global flag.
-    expect(size(entry.code)).toBeLessThanOrEqual(2250);
+    // the time a bundle is signed for and the signed global flag, and for leaving another project's
+    // local bundle alone.
+    expect(size(entry.code)).toBeLessThanOrEqual(2300);
   });
 });

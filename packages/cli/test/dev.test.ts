@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { asLocalBundle, dev, isLocalHost, isLoopbackOrigin } from '../src/commands/dev';
 import { FakeStepHook, harness, ORIGIN, serve } from './fake';
@@ -171,7 +171,10 @@ describe('stephook dev', () => {
     api.sites.push({
       id: 'site_1',
       name: 'Garage',
-      environments: [{ name: 'production', siteKey: 'us1_abc' }],
+      environments: [
+        { name: 'production', siteKey: 'us1_abc' },
+        { name: 'staging', siteKey: 'us1_stg' },
+      ],
       bundle: { ...DRAFT, version: 7, draft: false },
       draft: DRAFT,
     });
@@ -179,13 +182,14 @@ describe('stephook dev', () => {
     const from = async (url: string) =>
       ((await (await fetch(url)).json()) as { servedFrom?: Record<string, unknown> }).servedFrom;
     const { url, stop } = await running(h);
-    // Nothing is saved yet, so there is nothing to say.
-    expect(await from(url)).toBeUndefined();
+    // Nothing is saved yet, but a page of another project can say whose server this is.
+    const name = basename(h.cwd);
+    expect(await from(url)).toEqual({ project: name });
 
     const { saveLocalDraft } = await import('../src/local');
     const project = { root: h.cwd, config: {} };
     await saveLocalDraft(h.ctx, project, { id: 'visit', document: { id: 'visit' } });
-    expect(await from(url)).toMatchObject({ from: 'drafts' });
+    expect(await from(url)).toMatchObject({ from: 'drafts', project: name });
 
     await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
     h.credentials.tokens.set(ORIGIN, 'shu_user');
@@ -193,7 +197,13 @@ describe('stephook dev', () => {
     const out = h.ctx.out;
     await h.run('pull', '--drafts');
     const draft = await from(url);
-    expect(draft).toMatchObject({ from: 'pulled', draft: true, site: 'Garage' });
+    expect(draft).toMatchObject({
+      from: 'pulled',
+      draft: true,
+      site: 'Garage',
+      project: name,
+      keys: ['us1_abc', 'us1_stg'],
+    });
     expect(draft).not.toHaveProperty('release');
     expect(Date.parse(String(draft!.at))).toBeGreaterThan(before);
     await h.run('pull');

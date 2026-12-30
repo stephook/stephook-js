@@ -43,6 +43,21 @@ a local file, so nothing else may use it:
 It writes no file. With local drafts, or a file you name with `--file`, it makes no request to
 StepHook.
 
+## With more than one project
+
+Every project's `stephook dev` answers at the same address, and only one can run at a time. A page with a site
+key runs only its own site's journeys. If the server running is another project's, the page leaves its journeys
+alone and loads your site's published ones instead. The [dev overlay](/cli/dev-overlay/) and the
+console name the project. Stop that server, and run `npx stephook dev` in the page's own project.
+
+- **The site's other environment counts as the same site.** A page with your staging key runs what you
+  pulled for production.
+- **A page with no site key takes what is served,** because it has no site to compare. The overlay names the
+  project.
+- **Drafts of a project with no linked site** don't run on a page that has a key. Run
+  [`npx stephook link`](/cli/sign-in/) in that project first.
+- **A file you name with `--file`, or an address you set with `bundleUrl`,** runs on any page.
+
 ## Whether there is something newer
 
 What you pulled stays as it was until you pull again. While the [dev overlay](/cli/dev-overlay/) is
