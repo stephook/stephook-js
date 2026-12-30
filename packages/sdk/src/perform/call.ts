@@ -60,6 +60,8 @@ export interface Memory {
    * and what the field then showed. It outlives the run, as the form does.
    */
   filled: Map<string, { given: number; shown: number }>;
+  /** What each field showed once an agent's value was in it, as a print. It outlives the run too. */
+  typed: Map<string, number>;
   /** The run that was for a user before the one who is there now. */
   others?: RunView | undefined;
   /** The step a call last left to the user. */
@@ -487,16 +489,21 @@ class Performance {
     });
   }
 
-  /** Empties the fields that still show what a variable put there, and ends the run. */
+  /**
+   * Empties the fields that still show what a variable or the agent put there, and ends the run.
+   * What the user typed stays: clearing that is the site's own, as it is without StepHook.
+   */
   #takeBack(): void {
     const { machine, memory, context } = this.call;
-    for (const [step, { shown }] of memory.filled) {
+    for (const [step, { shown }] of memory.filled) memory.typed.set(step, shown);
+    for (const [step, shown] of memory.typed) {
       const field = find(markOf(machine.states[step] as StepState));
       if (field && textIn(field) && print(textIn(field)) === shown) {
         context.act(() => fill(field, ''));
       }
     }
     memory.filled.clear();
+    memory.typed.clear();
     context.abandon();
   }
 
@@ -736,6 +743,7 @@ class Performance {
     if (failure !== undefined) throw failure;
     if (kind !== 'click' && !isOwn) {
       memory.values[step] = value;
+      memory.typed.set(step, print(textIn(element)));
       this.#setChanged(step, false);
       // Another value took the place of the page's own.
       if (memory.told.has(step)) memory.told.set(step, 'not_needed');

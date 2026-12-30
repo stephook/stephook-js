@@ -97,15 +97,16 @@ One customer can sign out and another sign in without a page load, while a journ
 details of two people must never end up in one form, so StepHook asks again about the fields it filled in:
 before it fills in the next one, and at the start of each call. If an answer has changed, it:
 
-1. empties the text fields that still show what it put there,
+1. empties the text fields that still show what it or the agent put there,
 2. ends the run as `abandoned`, and
 3. answers `failed`, and tells the agent that the user of the page changed.
 
 A call after that starts over, for whoever is signed in. To compare, StepHook keeps a scrambled number
 for each filled field in the page's memory, never the value. A page load clears it.
 
-**Reset your own forms when a customer signs out,** as you would without StepHook. What the customer or an agent
-typed is still in them.
+**If your site signs people out without a page load, reset its forms when it does,** as you would for anything
+typed by hand. StepHook looks only when an agent calls. It never holds or stops a press, so until the next call a
+form can still be sent with the details of the customer who left.
 
 ## Use it in a journey
 
