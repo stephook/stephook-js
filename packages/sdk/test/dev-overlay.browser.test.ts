@@ -84,6 +84,8 @@ async function open(
   the: object = journey,
   /** What `stephook dev` says of the bundle. With it, the page gets its journey from there. */
   servedFrom?: object,
+  /** Its answer to whether StepHook has something newer. Without one the request fails. */
+  newest?: object,
 ) {
   const page: Page = await browser.newPage({ viewport: { width: 900, height: 700 } });
   await page.route(`${origin}/**`, (route) =>
@@ -101,8 +103,13 @@ async function open(
       killed: { site: false, journeys: [] },
       servedFrom,
     };
+    const headers = { 'access-control-allow-origin': origin };
     await page.route('http://127.0.0.1:4319/**', (route) =>
-      route.fulfill({ json: bundle, headers: { 'access-control-allow-origin': origin } }),
+      route.request().url().endsWith('/newest.json')
+        ? newest
+          ? route.fulfill({ json: newest, headers })
+          : route.abort()
+        : route.fulfill({ json: bundle, headers }),
     );
   }
   await page.goto(`${origin}/`);
@@ -172,6 +179,29 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     await expect.poll(() => line.locator('strong').textContent()).toBe('Draft from Garage QA');
     expect(await line.textContent()).toContain('Pulled from StepHook today at');
     expect(await line.textContent()).toContain('npx stephook pull --drafts');
+  });
+
+  it('says whether StepHook has a newer draft, and nothing when that is not known', async () => {
+    const pulled = { from: 'pulled', draft: true, site: 'Garage QA', at: new Date().toISOString() };
+    const newest = 'http://127.0.0.1:4319/newest.json';
+    const says = async (answer: object | undefined, from: object = { ...pulled, newest }) => {
+      const { panel } = await open(undefined, journey, from, answer);
+      const line = panel.locator('.origin');
+      await expect.poll(() => line.locator('strong').textContent()).toBe('Draft from Garage QA');
+      return line;
+    };
+    const newer = await says({ newer: true, checkedAt: pulled.at });
+    await expect
+      .poll(() => newer.textContent())
+      .toContain('StepHook has a newer draft. To get it, run npx stephook pull --drafts');
+    const same = await says({ newer: false, checkedAt: pulled.at });
+    await expect.poll(() => same.textContent()).toContain('It is the newest draft, checked today');
+    // Signed out or offline, no answer at all, and an address that isn't this machine.
+    const elsewhere = { ...pulled, newest: 'https://shop.example/newest.json' };
+    for (const line of [await says({}), await says(undefined), await says({}, elsewhere)]) {
+      expect(await line.textContent()).toContain('Later changes there show after');
+      expect(await line.textContent()).not.toContain('newe');
+    }
   });
 
   it('says whether the page has a function for a variable, and never asks it', async () => {

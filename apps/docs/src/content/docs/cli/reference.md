@@ -229,7 +229,7 @@ stephook check [--file <path>] [--format text|json|sarif|prompt] [--json]
 
 ## `dev`
 
-Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.
+Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. For what you pulled, it asks StepHook at most once a minute, while the dev overlay is open, whether there is something newer, and the overlay says so. It uses your sign-in, works without one and offline, and never pulls by itself. Stop it with Ctrl+C.
 
 ```sh
 stephook dev [--file <path>] [--port <number>]
@@ -240,9 +240,9 @@ stephook dev [--file <path>] [--port <number>]
 | `--file` | `<path>`   | Serve this file instead.                    |
 | `--port` | `<number>` | The port to listen on. The default is 4319. |
 
-| Reads                                                           | Writes  | Network                   |
-| --------------------------------------------------------------- | ------- | ------------------------- |
-| stephook.config.ts and the project's folder in your home folder | Nothing | Listens on 127.0.0.1 only |
+| Reads                                                           | Writes  | Network                                                                              |
+| --------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| stephook.config.ts and the project's folder in your home folder | Nothing | Listens on 127.0.0.1 only. Asks StepHook whether what you pulled is still the newest |
 
 ## `doctor`
 

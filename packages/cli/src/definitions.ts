@@ -299,7 +299,7 @@ export const DEFINITIONS = {
     summary: 'Let your page on localhost run the drafts',
     usage: 'stephook dev [--file <path>] [--port <number>]',
     description:
-      'Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.',
+      'Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. For what you pulled, it asks StepHook at most once a minute, while the dev overlay is open, whether there is something newer, and the overlay says so. It uses your sign-in, works without one and offline, and never pulls by itself. Stop it with Ctrl+C.',
     options: {
       file: {
         type: 'string',
@@ -315,7 +315,8 @@ export const DEFINITIONS = {
     touches: {
       reads: `stephook.config.ts and ${DATA_FOLDER}`,
       writes: 'Nothing',
-      network: 'Listens on 127.0.0.1 only',
+      network:
+        'Listens on 127.0.0.1 only. Asks StepHook whether what you pulled is still the newest',
     },
   },
   doctor: {

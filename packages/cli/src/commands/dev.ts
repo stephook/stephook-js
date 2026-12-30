@@ -5,11 +5,14 @@ import { isLoopback } from '@stephook/protocol';
 import { findBundleFile } from '../bundle-file';
 import { loadProject } from '../config';
 import { bundleOf, projectBundle, pulledSiteName } from '../local';
+import { newestCheck, type Newest } from '../newest';
 import { clean, MARK, paint } from '../ui';
 import { CliError, type Context } from '../context';
 
 export const DEFAULT_PORT = 4319;
 export const BUNDLE_PATH = '/bundle.json';
+/** Whether StepHook has something newer than what was pulled. The dev overlay asks. */
+export const NEWEST_PATH = '/newest.json';
 
 /** `localhost`, `*.localhost`, `127.0.0.0/8` and `::1`, as the SDK counts them. */
 export function isLoopbackOrigin(origin: string): boolean {
@@ -58,9 +61,15 @@ export interface ServedFrom {
   environment?: string;
   /** When it was pulled, or the file last written. */
   at: string;
+  /** Where to ask whether StepHook has something newer, for what was pulled. */
+  newest?: string;
 }
 
-async function servedFrom(source: Source, raw: Record<string, unknown>): Promise<ServedFrom> {
+async function servedFrom(
+  source: Source,
+  raw: Record<string, unknown>,
+  newest?: string,
+): Promise<ServedFrom> {
   const { from = 'file', file, siteName } = source;
   // A pull writes the file whole each time, so its age is the pull's.
   const at = (await stat(file)).mtime.toISOString();
@@ -73,6 +82,7 @@ async function servedFrom(source: Source, raw: Record<string, unknown>): Promise
     at,
     ...(!draft && typeof raw.version === 'number' ? { release: raw.version } : {}),
     ...(site === undefined ? {} : { site }),
+    ...(newest === undefined ? {} : { newest }),
     ...(typeof raw.environment === 'string' ? { environment: raw.environment } : {}),
   };
 }
@@ -87,6 +97,8 @@ export function startDevServer(options: {
   /** What the project is called, for another `stephook dev` that finds the port taken. */
   project: string;
   port: number;
+  /** Compares what was pulled with what StepHook has. Without it nothing asks StepHook. */
+  newest?: (raw: Record<string, unknown>, pulledAt: number) => Promise<Newest>;
 }): Promise<DevServer> {
   const text = (res: ServerResponse, status: number, body: string) =>
     res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }).end(body);
@@ -114,6 +126,21 @@ export function startDevServer(options: {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(about));
       return;
     }
+    if (req.method === 'GET' && path === NEWEST_PATH) {
+      // Apart from the bundle, so that a slow answer from StepHook never holds up the page.
+      let answer: Newest = {};
+      try {
+        const source = await options.source();
+        if (options.newest && source && 'file' in source && source.from === 'pulled') {
+          const raw = JSON.parse(await readFile(source.file, 'utf8')) as Record<string, unknown>;
+          answer = await options.newest(raw, (await stat(source.file)).mtimeMs);
+        }
+      } catch {
+        // The bundle's own request says what is wrong with the file.
+      }
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
+      return;
+    }
     if (req.method !== 'GET' || path !== BUNDLE_PATH) {
       res
         .writeHead(404, { 'content-type': 'text/plain' })
@@ -130,7 +157,13 @@ export function startDevServer(options: {
       const bundle = asLocalBundle(raw);
       const about =
         source && raw && typeof raw === 'object' && !Array.isArray(raw)
-          ? { servedFrom: await servedFrom(source, raw as Record<string, unknown>) }
+          ? {
+              servedFrom: await servedFrom(
+                source,
+                raw as Record<string, unknown>,
+                options.newest && `http://${req.headers.host}${NEWEST_PATH}`,
+              ),
+            }
           : {};
       const body = about.servedFrom ? { ...(bundle as object), ...about } : bundle;
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
@@ -223,6 +256,7 @@ export async function dev(ctx: Context, options: DevOptions): Promise<void> {
     source,
     project: basename(project.root),
     port,
+    newest: newestCheck(ctx),
   });
   const p = paint(ctx);
   const first = await source();

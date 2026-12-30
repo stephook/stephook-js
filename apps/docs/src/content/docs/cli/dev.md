@@ -40,4 +40,18 @@ a local file, so nothing else may use it:
   hears them. If the file names an `ingest` address on your own machine, a page with a site key
   sends them there; any other address in a local file is ignored.
 
-It writes no file and makes no request to StepHook. Press Ctrl+C to stop it.
+It writes no file. With local drafts, or a file you name with `--file`, it makes no request to
+StepHook.
+
+## Whether there is something newer
+
+What you pulled stays as it was until you pull again. While the [dev overlay](/cli/dev-overlay/) is
+open on your page, the dev server asks StepHook whether the draft or the release you pulled is still
+the newest, and the overlay says so. It asks when the page loads or you open the overlay, at most
+once a minute, with the sign-in from `stephook login` or `STEPHOOK_TOKEN`. Your page never waits for
+it, and never sees the sign-in.
+
+It never pulls by itself. Signed out or offline, or with a token that may not read drafts, everything
+else works and the overlay says nothing about newer drafts.
+
+Press Ctrl+C to stop the server.

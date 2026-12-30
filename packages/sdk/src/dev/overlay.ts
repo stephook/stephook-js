@@ -163,6 +163,7 @@ h3 { margin: 0 0 2px; font: 600 14px/1.3 'Figtree', system-ui, sans-serif; }
   font-size: 11px; }
 .origin { background: #f6f8fb; border-top: 0; padding: 8px 12px; }
 .origin strong { display: block; }
+.origin .newer { background: #fdf0d2; border-left: 3px solid #f2a71b; margin: 6px 0 0; padding: 6px 8px; }
 .tag.off { background: #fde8e8; color: #9b1c1c; }
 ol { margin: 6px 0; padding-left: 20px; }
 li.current { font-weight: 600; color: #b45309; }
@@ -185,7 +186,18 @@ interface ServedFrom {
   site?: string;
   environment?: string;
   at?: string;
+  /** Where the dev server says whether StepHook has something newer. */
+  newest?: string;
 }
+
+/** The dev server's answer to that. Empty when it doesn't know: signed out, or offline. */
+export interface Newest {
+  newer?: boolean;
+  checkedAt?: string;
+}
+
+const servedFromOf = (bundle: DevView['bundle']): ServedFrom =>
+  (bundle as { servedFrom?: ServedFrom } | undefined)?.servedFrom ?? {};
 
 /** A time as a person says it, with the day unless it is today. */
 function when(at: string | undefined): string {
@@ -201,11 +213,10 @@ function when(at: string | undefined): string {
  * looks the same from everywhere, so without this nobody can tell whether a pull or a publish
  * reached the page.
  */
-export function originOf({
-  source,
-  bundle,
-  journeys,
-}: Pick<DevView, 'source' | 'bundle' | 'journeys'>): { title: string; text: string } | undefined {
+export function originOf(
+  { source, bundle, journeys }: Pick<DevView, 'source' | 'bundle' | 'journeys'>,
+  { newer, checkedAt }: Newest = {},
+): { title: string; text: string; newer?: string } | undefined {
   if (source === 'stephook' || source === 'saved') {
     return {
       title: `Published, release ${bundle?.version ?? '?'}`,
@@ -220,8 +231,7 @@ export function originOf({
       ? { title: 'From this page\u2019s code', text: 'Passed to init. Not from StepHook.' }
       : undefined;
   }
-  const { from, draft, release, site, environment, at } =
-    (bundle as { servedFrom?: ServedFrom } | undefined)?.servedFrom ?? {};
+  const { from, draft, release, site, environment, at } = servedFromOf(bundle);
   if (from === 'drafts') {
     return {
       title: 'Local draft',
@@ -230,9 +240,18 @@ export function originOf({
   }
   if (from === 'pulled') {
     const named = `${site ?? 'StepHook'}${environment === 'staging' ? ' (staging)' : ''}`;
+    const what = draft ? 'draft' : 'release';
+    const pull = `\`npx stephook pull${draft ? ' --drafts' : ''}\` and reload`;
+    const pulled = `Pulled from StepHook${when(at)}.`;
     return {
       title: draft ? `Draft from ${named}` : `Published, release ${release ?? '?'} of ${named}`,
-      text: `Pulled from StepHook${when(at)}. Later changes there show after you run \`npx stephook pull${draft ? ' --drafts' : ''}\` and reload.`,
+      text:
+        newer === undefined
+          ? `${pulled} Later changes there show after you run ${pull}.`
+          : newer
+            ? pulled
+            : `${pulled} It is the newest ${what}, checked${when(checkedAt)}.`,
+      ...(newer ? { newer: `StepHook has a newer ${what}. To get it, run ${pull}.` } : {}),
     };
   }
   return from === 'file'
@@ -261,6 +280,10 @@ const stepsOf = (journey: JourneyData) =>
     key: locatorOf(step)?.key,
     variable: step.variable,
   }));
+
+/** A text whose commands stand between backticks. */
+const withCode = (text: string): Child[] =>
+  text.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
 
 /**
  * Shows the development overlay: the page's journeys, each step's
@@ -304,6 +327,26 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   let showMarkers = false;
   let focusKey: string | undefined;
   let frame = 0;
+  let newest: Newest = {};
+  let askedFor: DevView['bundle'];
+
+  /** Asks the dev server once for each bundle, and again when the panel is opened. */
+  const askNewest = ({ source, bundle }: DevView) => {
+    if (source !== 'local' || bundle === askedFor) return;
+    askedFor = bundle;
+    newest = {};
+    const url = servedFromOf(bundle).newest;
+    if (!url || !URL.canParse(url) || !isLoopback(new URL(url).hostname)) return;
+    void fetch(url, { credentials: 'omit' })
+      .then((response) => response.json() as Promise<Newest>)
+      .then((answer) => {
+        if (bundle !== askedFor) return;
+        newest = answer;
+        render();
+      })
+      // With no answer the overlay says nothing about it.
+      .catch(() => {});
+  };
 
   const liveOf = (id: string) => {
     let entry = live.get(id);
@@ -314,6 +357,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   const setOpen = (open: boolean) => {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
+    askedFor = undefined;
     if (open) render();
   };
   toggle.addEventListener('click', () => setOpen(panel.hidden === true));
@@ -525,7 +569,8 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       '×',
     );
     closeButton.addEventListener('click', () => setOpen(false));
-    const origin = originOf(view);
+    askNewest(view);
+    const origin = originOf(view, newest);
     const keys = new Set(
       [...document.querySelectorAll<HTMLElement>(MARKED)]
         .filter((element) => !host.contains(element))
@@ -544,12 +589,9 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
               'section',
               { class: 'origin', 'aria-label': 'Where these journeys come from' },
               el('strong', {}, origin.title),
-              el(
-                'span',
-                { class: 'muted' },
-                // A command stands between backticks.
-                ...origin.text.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part)),
-              ),
+              el('span', { class: 'muted' }, ...withCode(origin.text)),
+              origin.newer !== undefined &&
+                el('p', { class: 'newer', role: 'status' }, ...withCode(origin.newer)),
             ),
           ]
         : []),
