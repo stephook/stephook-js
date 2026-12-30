@@ -112,7 +112,8 @@ It asks at every choice and waits for your answer:
 - whether it may press the confirmation when it tries a journey. Say yes only with test data;
 - what you want changed, once you have seen a journey run;
 - whether to link a site, and then to approve the sign-in in your browser and which site to use;
-- whether to add tests and a CI job.
+- whether to add tests and a CI job, and whether the test may press the confirmation. It then does so on
+  every CI run, so say yes only if the app has a test backend there. Otherwise the test stops before it.
 
 ## What only you do
 

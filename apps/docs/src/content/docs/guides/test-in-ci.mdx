@@ -35,6 +35,11 @@ what you pulled, so you need no dev server for it:
 Call `serveLocalBundle` before the page loads. It reads the file again for each request, so a test
 can change it between loads.
 
+**The test presses your page's own confirmation,** so each run books, sends or pays for real unless the
+app it runs against has a test backend. If yours has none, pass `confirm: 'stop'` to `runJourney`, and
+expect `run.path` to be `waiting_for_confirmation`: the test checks everything up to that point and
+presses nothing.
+
 ## By hand
 
 To watch the draft run before you write a test, pull it and

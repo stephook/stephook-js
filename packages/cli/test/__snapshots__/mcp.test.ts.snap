@@ -86,8 +86,9 @@ Keep the dashboard address of each draft.
 Ask the developer whether they want this now. It needs a linked site.
 
 1. Write one Playwright test for each journey with \`@stephook/sdk/testing\`: \`serveLocalBundle\` before the page loads, \`runJourney\` with made-up arguments that the page accepts, then \`expectJourney(run).toMeetGoal()\` and \`expectJourney(run).toGuardConfirmations()\`. Run them against the app on \`localhost\`.
-2. Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs \`npx stephook pull --drafts\`, \`npx stephook check\` and the tests. The pull reads its token from the environment variable \`STEPHOOK_TOKEN\`, which the job takes from the CI's secrets.
-3. Tell the developer to make a site token with scope \`drafts\` in the StepHook dashboard and to save it as the secret \`STEPHOOK_TOKEN\` themselves. You never see it.
+2. The test presses each confirmation, so every run of it books, sends or pays for real, unless the app it runs against has a test backend. Ask the developer whether it has one, in CI too, and whether the test may press. Without a yes to both, pass \`confirm: 'stop'\` to \`runJourney\` and expect \`run.path\` to be \`waiting_for_confirmation\` in place of those two checks: nothing is pressed.
+3. Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs \`npx stephook pull --drafts\`, \`npx stephook check\` and the tests. The pull reads its token from the environment variable \`STEPHOOK_TOKEN\`, which the job takes from the CI's secrets.
+4. Tell the developer to make a site token with scope \`drafts\` in the StepHook dashboard and to save it as the secret \`STEPHOOK_TOKEN\` themselves. You never see it.
 
 ## 8. Hand over
 
