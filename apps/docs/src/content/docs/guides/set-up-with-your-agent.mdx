@@ -82,8 +82,9 @@ The journeys run only on your machine until you link a site. For that you need a
 free.
 
 **With your agent.** Say "link the site". It shows you an address and a code. Open the address, sign
-up or sign in, check that the code matches and approve. The agent then asks which site to use, or
-adds your first one, and uploads the drafts.
+up or sign in, check that the code matches and approve. With a new account, open the
+[dashboard](https://app.stephook.com) and accept the terms: the agent can't do that for you. It then
+asks which site to use, or adds your first one, and uploads the drafts.
 
 **By yourself.** Run these in your project's folder:
 
@@ -93,7 +94,8 @@ npx stephook link
 ```
 
 `login` opens your browser to sign up or sign in, then asks for the name of your first site and the
-host it runs on. `link` asks once, writes the site key to `stephook.config.ts` and uploads your
+host it runs on. If it says that you have to accept the terms first, do that in the
+[dashboard](https://app.stephook.com) and run `login` again. `link` asks once, writes the site key to `stephook.config.ts` and uploads your
 drafts, switched off. [Sign in, link and pull](/cli/sign-in/) has the details.
 
 **Then, in the dashboard.** `link` prints an address for each draft. Someone on your product team

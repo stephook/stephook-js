@@ -82,7 +82,7 @@ Then ask whether they want to link a site now, so that their product team gets t
 Do this when the developer wants their product team to have the journeys, now or in a later session, for example when they say "link the site".
 
 1. Run \`whoami\` (\`whoami\`). If nobody is signed in, run \`login\` (\`login\`), show the developer the address and the code it gives, and wait until they have approved. Signing up is free and happens on the same page.
-2. Run \`sites\` (\`sites\`). Ask which site to use. If there is none, ask for a name and the host the site runs on, and add it with \`sites add --name <name> --host <host>\` (\`create_site\`).
+2. Run \`sites\` (\`sites\`). Ask which site to use. If there is none, ask for a name and the host the site runs on, and add it with \`sites add --name <name> --host <host>\` (\`create_site\`). A new account first has to accept StepHook's terms in the dashboard. Only the developer can do that: give them the address, wait until they say it is done, and add the site then.
 3. Tell the developer what \`link\` does: it writes the site key to \`stephook.config.ts\`, and uploads the drafts and the marker keys to that site, switched off. When they agree, run \`link <site key> --yes\` (\`link\`).
 4. If it says that the site already has a journey with the same id, nothing was changed. Tell the developer, and save yours under a new id if they want that.
 5. If markers change later, run \`register\` (\`register\`).
@@ -114,6 +114,6 @@ If no site is linked, say this in your own words, with the commands as they are 
 
 - The journeys work on this machine only. Visitors get nothing yet.
 - To publish them, they need a free StepHook account and a site. They can say "link the site" to you, now or later, and you do step 6 with them.
-- Or they do it themselves, in this folder: \`npx stephook login\` opens the browser to sign up or sign in and adds their first site, and \`npx stephook link\` uploads the drafts, switched off. Then a person reviews and publishes them in the dashboard.
+- Or they do it themselves, in this folder: \`npx stephook login\` opens the browser to sign up or sign in and adds their first site (a new account accepts the terms in the dashboard first, then runs it again), and \`npx stephook link\` uploads the drafts, switched off. Then a person reviews and publishes them in the dashboard.
 - The same steps are on https://docs.stephook.com/guides/set-up-with-your-agent/#when-youre-ready-to-publish.
 `;
