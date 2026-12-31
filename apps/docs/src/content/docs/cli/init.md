@@ -40,7 +40,7 @@ and never prints a token, so its output is safe to paste into an issue.
 
 Run it from your site's folder. With no config file and no git repository there, it doesn't check your
 source, and says so. In a project it warns about a placeholder site key, a key other than the linked one,
-and an option that `stephook.init` does not have.
+a `stephook.init` without a site key, and an option that `stephook.init` does not have.
 
 Pass your site's address to also check that its `Content-Security-Policy` lets StepHook connect: `npx stephook doctor --url https://shop.example`.
 That reads only the headers of the page at that address.

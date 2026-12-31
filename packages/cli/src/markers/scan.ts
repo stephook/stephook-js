@@ -1,6 +1,6 @@
 import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { unknownOptionsIn, variablesIn } from './variables';
+import { keylessInitsIn, unknownOptionsIn, variablesIn } from './variables';
 import { git } from '../git';
 
 /**
@@ -275,10 +275,16 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
 const SITE_KEY_LITERAL =
   /(?:siteKey["']?\s*:|data-site-key\s*=)\s*\{?\s*(["'`])([^"'`\n]{1,80})\1/g;
 
+/** What is wrong where `init` has no site key, after the file and line. */
+export const NO_KEY =
+  'starts StepHook without a site key, so visitors get no journey: pass `siteKey: config.siteKey` from stephook.config.ts';
+
 export interface Setup {
   siteKeys: { key: string; file: string; line: number }[];
   /** What `stephook.init` is given and doesn't have. */
   unknownOptions: { name: string; file: string; line: number }[];
+  /** Where `stephook.init` is given no site key. */
+  keylessInits: { file: string; line: number }[];
 }
 
 /**
@@ -287,7 +293,7 @@ export interface Setup {
  */
 export async function setupInSource(root: string): Promise<Setup> {
   const { files, base } = await sourceFiles(root);
-  const found: Setup = { siteKeys: [], unknownOptions: [] };
+  const found: Setup = { siteKeys: [], unknownOptions: [], keylessInits: [] };
   for (const file of files) {
     if (/stephook\.config\.[cm]?[jt]s$/.test(file)) continue;
     const text = await readText(join(root, file));
@@ -298,6 +304,9 @@ export async function setupInSource(root: string): Promise<Setup> {
     }
     for (const { name, at } of unknownOptionsIn(text)) {
       found.unknownOptions.push({ name, file: source, line: lineAt(text, at) });
+    }
+    for (const at of keylessInitsIn(text)) {
+      found.keylessInits.push({ file: source, line: lineAt(text, at) });
     }
   }
   return found;

@@ -287,6 +287,26 @@ describe('stephook doctor', () => {
     expect(result.out).not.toContain('"debug"');
   });
 
+  it('warns where StepHook is started without a site key, and only where that is certain', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    const files = {
+      'none.ts': 'stephook.init();\n',
+      'other.ts': "\nstephook.init({ variables: { phone: () => '1' } });\n",
+      'named.ts': 'const options = { debug: true };\nstephook.init(options);\n',
+      'given.ts': 'stephook.init({ debug: true, siteKey: config.siteKey });\n',
+      'short.ts': 'stephook.init({ siteKey });\n',
+      'spread.ts': 'stephook.init({ debug: true, ...config });\n',
+      'imported.ts': 'stephook.init(options);\n',
+      'own.ts': 'stephook.init({ journeys: [journey] });\n',
+    };
+    for (const [name, text] of Object.entries(files)) await writeFile(join(h.cwd, name), text);
+    const { out } = await h.run('doctor');
+    expect(
+      [...out.matchAll(/(\S+) starts StepHook without a site key/g)].map((m) => m[1]).sort(),
+    ).toEqual(['named.ts:2', 'none.ts:1', 'other.ts:2']);
+  });
+
   it('leaves the files alone outside a project, such as in a home folder, and says so', async () => {
     const h = await harness(new FakeStepHook());
     await mkdir(join(h.cwd, 'other'));

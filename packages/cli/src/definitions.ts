@@ -324,7 +324,7 @@ export const DEFINITIONS = {
     summary: 'Show what is set up, for you or an issue report',
     usage: 'stephook doctor [--url <site>] [--json]',
     description:
-      'Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, a key other than the linked one, or an option that `stephook.init` does not have. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.',
+      'Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, a key other than the linked one, a `stephook.init` without a site key, or an option that `stephook.init` does not have. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.',
     options: {
       url: {
         type: 'string',

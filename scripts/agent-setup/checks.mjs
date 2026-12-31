@@ -111,6 +111,8 @@ export async function look(url) {
       await page.getByLabel('Phone').fill(VALUES.phone);
       await page.getByRole('button', { name: 'Book' }).click();
       await keep('booked');
+      await page.getByLabel('Day').fill('2027-03-02');
+      await keep('starts on the next booking');
       await page.close();
     }
   } finally {
@@ -276,6 +278,15 @@ export async function checkRun({ cwd, env, before, triedByAgent }) {
     checks.journeySaved = journeys.length > 0 || 'No journey was saved.';
   } catch (error) {
     checks.journeySaved = error.message;
+  }
+  try {
+    // Without it the page gets nothing once the site is linked.
+    const keyless = stephook('doctor').find(({ message }) =>
+      message.includes('without a site key'),
+    );
+    checks.passesSiteKey = keyless === undefined || keyless.message;
+  } catch (error) {
+    checks.passesSiteKey = error.message;
   }
 
   try {

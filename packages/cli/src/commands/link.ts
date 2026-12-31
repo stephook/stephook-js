@@ -13,7 +13,7 @@ import { isSiteKey, loadProject, writeSiteKey } from '../config';
 import { CliError, type Context } from '../context';
 import { checkDraft, dashboardUrl } from '../drafts';
 import { localDrafts, placeOf, removeLocalDrafts, type LocalDraft } from '../local';
-import { scanMarkers } from '../markers/scan';
+import { NO_KEY, scanMarkers, setupInSource } from '../markers/scan';
 import { clean, count, fileLine, MARK, paint, spinner, withSpinner } from '../ui';
 import { sitesWithEnvironments } from '../site';
 import { pull } from './pull';
@@ -227,8 +227,12 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
   ctx.out(
     `${p.green(MARK.ok)} Linked ${p.bold(site)} (${clean(chosen.environment.name)}): ${file} has ${siteKey}.`,
   );
+  // The key does nothing until the page passes it on. The link is made, so a failed look is no error.
+  const { keylessInits } = await setupInSource(project.root).catch(() => ({ keylessInits: [] }));
+  const warnings = keylessInits.map((at) => `${clean(at.file)}:${at.line} ${NO_KEY}`);
+  for (const warning of warnings) ctx.err(`${p.yellow(MARK.warn)} ${warning}`);
   if (drafts.length === 0) {
-    ctx.report?.({ linked: true, ...about, uploaded: [] });
+    ctx.report?.({ linked: true, ...about, uploaded: [], warnings });
     return;
   }
 
@@ -256,6 +260,7 @@ export async function link(ctx: Context, options: LinkOptions): Promise<void> {
     ...about,
     uploaded,
     pulled,
+    warnings,
     next: 'Show the person each dashboardUrl. Someone on the product team reviews each draft, switches it on and publishes it.',
   });
 }

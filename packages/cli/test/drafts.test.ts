@@ -207,6 +207,16 @@ describe('stephook link, with drafts on this machine', () => {
     expect((await h.run('check')).code).toBe(0);
   });
 
+  it('says when the page would not use the key it wrote', async () => {
+    const { h } = await ready();
+    await writeFile(join(h.cwd, 'main.js'), 'stephook.init({ debug: true });\n');
+    const result = JSON.parse((await h.run('link', '--yes', '--json')).out);
+    expect(result.linked).toBe(true);
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/^main\.js:1 starts StepHook without a site key/),
+    ]);
+  });
+
   it('writes and uploads nothing without a yes', async () => {
     const { api, h } = await ready();
     const refused = JSON.parse((await h.run('link', '--json')).out);

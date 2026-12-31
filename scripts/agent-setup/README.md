@@ -43,6 +43,7 @@ A run passed when all of this is true:
 
 - the agent's own `try` reached the end;
 - a journey is saved, and no file of the repository holds one;
+- the page passes the site key from `stephook.config.ts` to `init`, also while it is empty;
 - the SDK warns of nothing in the console, such as an option that `init` does not have;
 - the page has markers, and looks the same to a visitor, picture by picture;
 - the journey books each of the two services, when we try it;
