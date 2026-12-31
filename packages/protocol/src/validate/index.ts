@@ -36,6 +36,13 @@ export {
   type BatchValidation,
   type EventValidation,
 } from './event';
+export {
+  readServerSync,
+  serverBundleSchema,
+  toolWordsSchema,
+  validateServerBundle,
+  type ServerBundleValidation,
+} from './server';
 export { validationCodes, type ValidationCode, type ValidationError } from './error';
 
 export type ValidationResult =

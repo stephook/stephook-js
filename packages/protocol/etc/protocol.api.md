@@ -252,6 +252,8 @@ export interface EventMap {
     // (undocumented)
     tool_call: ToolCallEvent;
     // (undocumented)
+    tool_ran: ToolRanEvent;
+    // (undocumented)
     transition: TransitionEvent;
     // (undocumented)
     unknown_journey: UnknownJourneyEvent;
@@ -263,7 +265,7 @@ export interface EventMap {
 export type EventType = keyof EventMap;
 
 // @public
-export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "connection", "settings_rejected", "sdk_error"];
+export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "connection", "settings_rejected", "sdk_error"];
 
 // @public
 export type ExitEvent = Exclude<StepEvent['type'], 'error' | 'seen' | 'activity'>;
@@ -836,6 +838,34 @@ export interface SdkErrorEvent extends EventEnvelope {
 }
 
 // @public
+export const SERVER_KEY_HEADER = "StepHook-Server-Key";
+
+// @public
+export interface ServerBundle {
+    // (undocumented)
+    configHash: string;
+    // (undocumented)
+    environment: string;
+    expiresAt: string;
+    for: 'server';
+    // (undocumented)
+    publishedAt: string;
+    site: string;
+    tools: ToolWords[];
+    // (undocumented)
+    version: number;
+}
+
+// @public
+export const serverKeyPattern: RegExp;
+
+// @public
+export interface ServerSync {
+    tools?: string[];
+    version?: number;
+}
+
+// @public
 export interface Settings {
     journeys: Record<string, JourneySettings>;
 }
@@ -878,6 +908,9 @@ export interface SiteBundle {
     site: string;
     version: number;
 }
+
+// @public
+export const siteOfServerKey: (key: string) => string | undefined;
 
 // @public
 export interface StandardSchema {
@@ -1039,6 +1072,9 @@ export interface Timeouts {
 export function toJourneyData(journey: Journey): JourneyData;
 
 // @public
+export const TOOL_WORDS_MAX = 4000;
+
+// @public
 export type ToolCallEvent = EventEnvelope & OfOptionalStep<CallFields & {
     channel: RunChannel;
     toolName: string;
@@ -1048,8 +1084,38 @@ export type ToolCallEvent = EventEnvelope & OfOptionalStep<CallFields & {
 // @public
 export function toolId(journeyId: string): string;
 
+// @public (undocumented)
+export type ToolKind = (typeof toolKinds)[number];
+
+// @public
+export const toolKinds: readonly ["wrapped"];
+
 // @public
 export const toolNamePattern: RegExp;
+
+// @public
+export interface ToolRanEvent extends EventEnvelope {
+    // (undocumented)
+    channel: RunChannel;
+    // (undocumented)
+    kind: ToolKind;
+    ms: number;
+    server?: true;
+    // (undocumented)
+    status: (typeof toolRunStatuses)[number];
+    toolName: string;
+    // (undocumented)
+    type: 'tool_ran';
+}
+
+// @public
+export const toolRunStatuses: readonly ["completed", "failed"];
+
+// @public
+export interface ToolWords {
+    description: string;
+    name: string;
+}
 
 // @public (undocumented)
 export type TransitionCause = (typeof transitionCauses)[number];
@@ -1117,6 +1183,12 @@ export interface WaitState {
 
 // @public
 export function walkSteps<S>(steps: readonly StepOf<S>[]): Generator<StepOf<S>>;
+
+// @public
+export const WRAPPED_TOOLS_MAX = 200;
+
+// @public
+export const wrappedToolNamePattern: RegExp;
 
 // (No @packageDocumentation comment for this package)
 
