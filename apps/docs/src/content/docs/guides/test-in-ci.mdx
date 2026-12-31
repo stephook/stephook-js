@@ -49,7 +49,12 @@ To watch the draft run before you write a test, pull it and
 
 ## In GitHub Actions
 
-Make a site token with scope `drafts` in StepHook and save it as the secret `STEPHOOK_TOKEN`. It can read the draft and change nothing; a `read` token sees only what is published. Then add this file to the folder where GitHub Actions reads your jobs:
+Make a site token with scope `drafts` in StepHook and save it as the secret `STEPHOOK_TOKEN`. It can read the draft and change nothing; a `read` token sees only what is published. The token is
+made in **Site settings**, under **Tokens for CI**, by an admin. In **What it may do**, `drafts` is called **Read drafts**:
+
+![Tokens for CI in Site settings: the name GitHub Actions, Read drafts, and Create token](../../../assets/dashboard/create-a-token.png)
+
+Then add this file to the folder where GitHub Actions reads your jobs:
 
 <Code code={ciFile} lang="yaml" title="journeys.yml" />
 

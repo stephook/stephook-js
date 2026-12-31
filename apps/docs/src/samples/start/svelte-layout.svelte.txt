@@ -1,0 +1,12 @@
+<script lang="ts">
+  import { stephook } from '@stephook/sdk/browser';
+  import { onMount } from 'svelte';
+
+  let { children } = $props();
+
+  onMount(() => {
+    stephook.init({ siteKey: 'us1_abc123' });
+  });
+</script>
+
+{@render children()}

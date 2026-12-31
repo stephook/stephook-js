@@ -7,6 +7,9 @@ sidebar:
 
 import { Code } from '@astrojs/starlight/components';
 import markerError from '../../../samples/marker-error.ts?raw';
+import jsx from '../../../samples/markers/services.tsx?raw';
+import vue from '../../../samples/markers/services.vue.txt?raw';
+import erb from '../../../samples/markers/services.html.erb?raw';
 
 A marker is an attribute you put on an element of your page. It is the one thing your team owns in
 your code. The product team builds journeys on your markers in StepHook, the way a feature flag's
@@ -24,6 +27,11 @@ text or by CSS selector, so a copy change or a translation never breaks a journe
 `data-stephook` names a kind of thing. The name is the marker's key: 1 to 64 lowercase letters, digits and hyphens.
 Write it as a plain string in your source, not one put together at run time, so a text search can
 find it.
+
+Visitors see no difference. The [dev overlay](/cli/dev-overlay/) shows you which elements have a marker, with **Show
+markers**:
+
+![A form with outlines around the form, its ZIP code field and its button, each labelled with its marker](../../../assets/page/markers.png)
 
 A key may repeat, as on the rows of a list. Give each row a `data-stephook-id` as well:
 
@@ -53,6 +61,25 @@ A step names a key. Where the key repeats, it also gives the element's `data-ste
 ```json
 { "id": "service", "click": { "key": "service-row", "value": "haircut" } }
 ```
+
+## In your templates
+
+A marker is written the same in every framework: the key is plain text, and only the id of a row comes from your
+data. In React, and anything else that uses JSX:
+
+<Code code={jsx} lang="tsx" title="booking-form.tsx" />
+
+In Vue:
+
+<Code code={vue} lang="vue" title="BookingForm.vue" />
+
+In Rails:
+
+<Code code={erb} lang="erb" title="new.html.erb" />
+
+In Rails, write the whole name, `"data-stephook": "book-date"`. The short form, `data: { stephook: "book-date" }`, makes the
+same HTML, but [`stephook register`](/cli/register/) and `stephook check` search for the text `data-stephook` and don't
+find it.
 
 ## The element each kind of step can use
 

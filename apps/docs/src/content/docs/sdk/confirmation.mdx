@@ -20,6 +20,25 @@ A `confirm` step points at an element your page already has, marked like any oth
 no dialog and no button. The user approves by pressing your control, and declines by pressing the
 one you offer for that, or by leaving.
 
+It can be a button. Pressing it is the yes, and leaving is the no:
+
+```html
+<button data-stephook="pay-button">Pay $80.00</button>
+```
+
+Or it can be a dialog that also has a way to say no. Its two buttons have the dialog's key with `-approve` and
+`-decline` after it:
+
+```html
+<dialog data-stephook="review-order">
+  <p>Order 2 tickets for $80.00?</p>
+  <button data-stephook="review-order-approve">Place the order</button>
+  <button data-stephook="review-order-decline">Go back</button>
+</dialog>
+```
+
+The step names only `review-order`. Closing the dialog with Escape is a no as well.
+
 Nothing gets past a confirmation without the user:
 
 - **The SDK** waits at the step. It never presses the

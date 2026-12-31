@@ -9,13 +9,17 @@ import { Code } from '@astrojs/starlight/components';
 import installBrowser from '../../../samples/install-browser.ts?raw';
 import cspNpm from '../../../samples/csp-npm.txt?raw';
 import cspScriptTag from '../../../samples/csp-script-tag.txt?raw';
+import siteKey from '../../../samples/site-key.ts?raw';
 
 StepHook is one package, `@stephook/sdk`. Install it from npm if your site has a build step. Use the
 script tag if it doesn't. New to StepHook? [Your first journey](/get-started/first-journey/) takes you
 through all of it on a small page.
 
 You need a site key. `npx stephook login` makes one, and it is free. See
-[Sign in, link and pull](/cli/sign-in/).
+[Sign in, link and pull](/cli/sign-in/). If your team already has a site, its key is in the dashboard under **Site
+settings**, in **Install the SDK**:
+
+![Install the SDK in Site settings: the npm code, with the site key filled in](../../../assets/dashboard/site-key.png)
 
 ## With npm
 
@@ -113,7 +117,27 @@ Start the SDK once, in your entry file, before your router. It follows route cha
 ## Server-rendered pages
 
 Start the SDK in code that runs in the browser, and write your markers in the templates your server
-renders. [Next.js and other server-rendered frameworks](/guides/nextjs/) has a component to copy.
+renders. [Next.js and other server-rendered frameworks](/guides/nextjs/) has the file to copy for Next.js, Nuxt,
+SvelteKit, Astro and React Router.
+
+## A test site with its own key
+
+If your team adds a [staging environment](/product-teams/environments/), your test site needs staging's
+site key, and your live site keeps the one it has. Take the key from a setting of the build. With Vite, write
+one file for each:
+
+```sh title=".env.production"
+VITE_STEPHOOK_SITE_KEY=us1_abc123
+```
+
+```sh title=".env.staging"
+VITE_STEPHOOK_SITE_KEY=us1_def456
+```
+
+<Code code={siteKey} lang="ts" title="main.ts" />
+
+`vite build` uses the first file, and `vite build --mode staging` the second. Both keys are public, so you can commit
+the files. In another build tool, use its own public settings, such as `NEXT_PUBLIC_…` in Next.js.
 
 ## Check that it is on
 

@@ -54,6 +54,10 @@ A tool never presses a control where the user confirms. Its call doesn't wait th
 answers straight away with `waiting_for_confirmation` and a `message` for the model, so your chat can tell
 the user what to do on the page.
 
+![A page with its checkout form filled in, and beside it the chat, which asks the user to check the page and confirm there](../../../assets/page/chatbot-waits.png)
+
+This is our demo site. Its chat follows a script and uses no model.
+
 From then on the list has one more tool, such as `book_visit_status`. Once the user has answered, the model
 calls it and gets the result. It [changes nothing on the page](/sdk/perform/#ask-how-it-is-going), so
 the model can ask more than once. If the user corrected a field meanwhile,

@@ -99,6 +99,72 @@ A call that ends `rejected` leaves the run where it is. A second call with a cor
 from there. `results` holds what the journey's `read` steps read, and `report` the fields the goal
 reports.
 
+This is what your chatbot gets from `stephook.callTool` for a journey that books a visit. The page waits for the user:
+
+```json
+{
+  "status": "waiting_for_confirmation",
+  "message": "The run is waiting for confirmation on the page, at \"book\". Tell the user. Once they have confirmed, call book_visit again with the same arguments."
+}
+```
+
+The user said yes, and the tool was called again:
+
+```json
+{ "status": "completed", "goal": "met" }
+```
+
+The user said no:
+
+```json
+{
+  "status": "declined",
+  "goal": "unknown",
+  "message": "The user declined on the page. Do not try again unless they ask."
+}
+```
+
+Your site refused a value, and `error.message` has its own words:
+
+```json
+{
+  "status": "rejected",
+  "message": "Call again with every argument, the refused ones corrected.",
+  "error": {
+    "kind": "rejected",
+    "step": "day",
+    "argument": "day",
+    "message": "We are closed that day. Choose another."
+  }
+}
+```
+
+An argument was wrong, so the page wasn't touched:
+
+```json
+{
+  "status": "not_run",
+  "error": {
+    "kind": "invalid_arguments",
+    "argument": "service",
+    "message": "\"service\" must be one of: tyres, full-service."
+  }
+}
+```
+
+A marker is missing from the page:
+
+```json
+{
+  "status": "failed",
+  "error": {
+    "kind": "not_found",
+    "step": "service",
+    "message": "No element on the page has data-stephook=\"service\"."
+  }
+}
+```
+
 The kinds of `not_run`:
 
 | `error.kind`        | Why                                                                                                   |
