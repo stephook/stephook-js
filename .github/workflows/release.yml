@@ -69,6 +69,7 @@ jobs:
     environment: production
     outputs:
       published: ${{ steps.changesets.outputs.published }}
+      packages: ${{ steps.changesets.outputs.published-packages }}
     permissions:
       contents: write
       pull-requests: write
@@ -85,6 +86,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # A release of one package leaves the other changesets on main for a later one (RELEASING.md).
+      # The action publishes only when it finds none, so they go from this checkout.
+      - run: find .changeset -name '*.md' ! -name README.md -delete
       # Staged publishing needs npm 11.15.0 or later. Node 26 brings one from 26.3, so nothing is
       # installed here from outside the lockfile.
       - id: changesets
@@ -117,10 +121,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Deploy the docs to production once packages are published, so docs.stephook.com
-  # describes the released packages (docs-deploy.yml, ENG-213).
+  # describes the released packages (docs-deploy.yml, ENG-213). A release of the protocol alone
+  # changes nothing a developer uses, and main's docs may be ahead of the SDK and CLI on npm.
   docs:
     needs: release
-    if: needs.release.outputs.published == 'true'
+    if: >-
+      needs.release.outputs.published == 'true' &&
+      (contains(needs.release.outputs.packages, '"@stephook/sdk"') ||
+      contains(needs.release.outputs.packages, '"@stephook/cli"'))
     permissions:
       contents: read
       id-token: write
