@@ -187,6 +187,16 @@ const samples: Record<(typeof eventTypes)[number], Json> = {
     stepId: 'zip',
     ms: 1200,
   },
+  tool_ran: {
+    ...envelope,
+    type: 'tool_ran',
+    kind: 'wrapped',
+    toolName: 'orders.track-order',
+    status: 'completed',
+    ms: 80,
+    channel: 'bot',
+    server: true,
+  },
   connection: {
     ...envelope,
     type: 'connection',

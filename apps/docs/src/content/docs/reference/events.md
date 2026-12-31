@@ -20,7 +20,7 @@ No event holds what a person typed or what the page showed. The one exception is
 
 ## Every event
 
-Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `connection`, `settings_rejected`, `sdk_error`.
+Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `connection`, `settings_rejected`, `sdk_error`.
 It also has these fields.
 
 | Field           | Present         | Holds                                         | What it says                                                                                                                       |
@@ -156,6 +156,19 @@ An agent called a journey's tool, and the call answered.
 | `stepId`    | When it applies | A name                                                                                                                                                    | The id of the step.                                                                                                      |
 | `toolName`  | Always          | A tool name                                                                                                                                               | Letters, digits and underscores, starting with a letter, at most 64.                                                     |
 | `channel`   | Always          | `page`, `webmcp`, `bot`, `test`                                                                                                                           | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test.    |
+
+## `tool_ran`
+
+A tool that is no journey ran. Never what went in, what came out or what was thrown.
+
+| Field      | Present         | Holds                           | What it says                                                                                                          |
+| ---------- | --------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `kind`     | Always          | `wrapped`                       | What the tool is made of: wrapped is a function of the company's own.                                                 |
+| `toolName` | Always          | A name                          | Its name in the company's code.                                                                                       |
+| `status`   | Always          | `completed`, `failed`           | Whether its function returned or threw.                                                                               |
+| `ms`       | Always          | A whole number                  | How long it took, in milliseconds.                                                                                    |
+| `channel`  | Always          | `page`, `webmcp`, `bot`, `test` | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test. |
+| `server`   | When it applies | `true`                          | It ran on the company's server. Taken only with the server key.                                                       |
 
 ## `connection`
 

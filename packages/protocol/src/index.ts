@@ -8,5 +8,6 @@ export * from './journey';
 export * from './machine';
 export * from './path';
 export * from './rules';
+export * from './server';
 export * from './settings';
 export { kindsOf, locateSteps, locatorOf, stepId, walkSteps, type LocatedStep } from './walk';

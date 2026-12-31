@@ -363,6 +363,35 @@ export type LinkPerformedEvent = EventEnvelope &
 export type ToolCallEvent = EventEnvelope &
   OfOptionalStep<CallFields & { type: 'tool_call'; toolName: string; channel: RunChannel }>;
 
+/**
+ * What a tool that is no journey is made of. Stored: never rename or remove one.
+ *
+ * - `wrapped`: a function of the company's own, which `stephook.wrap` counts.
+ */
+export const toolKinds = ['wrapped'] as const;
+
+export type ToolKind = (typeof toolKinds)[number];
+
+/** How such a tool ended: its function returned, or threw. Stored: never rename one. */
+export const toolRunStatuses = ['completed', 'failed'] as const;
+
+/**
+ * A tool that is no journey ran. A journey's call is a `tool_call`. It never says what went in, what
+ * came out or what was thrown.
+ */
+export interface ToolRanEvent extends EventEnvelope {
+  type: 'tool_ran';
+  kind: ToolKind;
+  /** Its name in the company's code. */
+  toolName: string;
+  status: (typeof toolRunStatuses)[number];
+  /** How long it took, in milliseconds. */
+  ms: number;
+  channel: RunChannel;
+  /** It ran on the company's server. StepHook takes such an event only with the server key. */
+  server?: true;
+}
+
 /** What answers an agent interface: the browser itself, a polyfill, or something else. */
 export const bindings = ['native', 'polyfill', 'other'] as const;
 
@@ -430,6 +459,7 @@ export interface EventMap {
   link_ignored: LinkIgnoredEvent;
   link_performed: LinkPerformedEvent;
   tool_call: ToolCallEvent;
+  tool_ran: ToolRanEvent;
   connection: ConnectionEvent;
   settings_rejected: SettingsRejectedEvent;
   sdk_error: SdkErrorEvent;
@@ -450,6 +480,7 @@ export const eventTypes = [
   'link_ignored',
   'link_performed',
   'tool_call',
+  'tool_ran',
   'connection',
   'settings_rejected',
   'sdk_error',
