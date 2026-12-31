@@ -16,6 +16,49 @@ done, read the result in plain sentences and watch it on your page. To start tha
 to run `npx stephook@latest guide` and follow it, or see
 [Set up StepHook with your coding agent](/guides/set-up-with-your-agent/).
 
+## Make one by answering questions
+
+Without an agent, or to see what a journey is made of, run this in your terminal while your app runs:
+
+```sh
+npx stephook drafts new
+```
+
+It asks for the address of your page, opens it in a browser with no window and reads what is marked
+with `data-stephook`. From those elements it makes a first version, which you agree to or change:
+
+```text
+Where is the page?  http://localhost:3000/visit
+✔ Read 5 marked elements on it.
+What does a visitor get done here?  Book a visit
+What kind of task is it?  Create appointment
+
+Here is a first version, from what is on the page:
+
+  1. Fills in day: a date.
+  2. Chooses service: tyres or full-service.
+  3. Stops at book. The visitor confirms there.
+  Done when booked shows.
+```
+
+Then it asks what an agent should know about each value, with the label on your page as the first
+answer, saves the draft and offers to try it.
+
+To change a draft the same way:
+
+```sh
+npx stephook drafts edit book-a-visit
+```
+
+You pick a step, or something about the journey itself, and answer one question. Nothing is saved until you
+choose **Save it**. Escape goes back to the list with nothing changed. Everything
+[the format](/sdk/journeys/) has can be asked for, branches and answers of your server included, and
+**Edit it as JSON** opens the whole document in the editor that `EDITOR` names.
+
+Without Playwright in your project, or when your page doesn't open, it goes on with the names in your
+source. Both commands need a terminal with a person at it, and stop once a site is linked: from then
+on a journey is changed in the StepHook dashboard.
+
 ## Save a draft
 
 ```sh
@@ -34,12 +77,14 @@ After it saves, the CLI also says when your source lacks a marker the journey ne
 | Command                       | What it does                                                          |
 | ----------------------------- | --------------------------------------------------------------------- |
 | `stephook drafts`             | Lists the drafts, and the folder they are in.                         |
+| `stephook drafts new`         | Makes one by asking you questions.                                    |
+| `stephook drafts edit <id>`   | Changes one by asking you questions.                                  |
 | `stephook drafts show <id>`   | Reads one out in plain sentences. With `--json`, prints the document. |
 | `stephook drafts save <file>` | Checks one and saves it.                                              |
 | `stephook drafts remove <id>` | Removes one from this machine.                                        |
 | `stephook drafts clear`       | Removes them all, after asking.                                       |
 
-To change a draft, print it with `--json`, change it and save it again.
+To change a draft without questions, print it with `--json`, change it and save it again.
 
 ## See what is on the page
 
@@ -81,7 +126,9 @@ lists what was marked on the page at that moment. Your app has to be running. `s
 - It stops at the first confirmation, because that is for the visitor. To go on, pass
   `--confirm accept`, or `--confirm decline` to say no. That presses the real control on your page,
   so use it only with test data.
-- Each argument takes the example in the journey, on every path of a branch. Give your own with `--value day=2027-03-01`, once
+- In your terminal it asks for each value, with the example in the journey as the first answer, and when
+  a step stops the run it offers to change that step.
+- In a script, or for an agent, each argument takes the example in the journey, on every path of a branch. Give your own with `--value day=2027-03-01`, once
   for each.
 - It warns when the element that says the journey is done shows before the journey starts. A journey is
   done when that element appears, so it has to be one that shows only then.

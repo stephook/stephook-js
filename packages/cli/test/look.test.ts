@@ -31,10 +31,11 @@ describe('stephook look', () => {
       sdk: true,
       markers: [
         { key: 'visit-form', element: '<form>', state: 'visible', steps: [] },
-        { key: 'day', element: '<input>', state: 'visible', steps: ['fill'] },
+        { key: 'day', element: '<input>', label: 'Day', state: 'visible', steps: ['fill'] },
         {
           key: 'send',
           element: '<button type="button">',
+          label: 'Send',
           state: 'visible',
           steps: ['click', 'confirm'],
         },

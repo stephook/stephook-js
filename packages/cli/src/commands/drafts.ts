@@ -7,6 +7,7 @@ import { ApiError, client, enc, requireCredential } from '../api';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
 import { dashboardUrl, saveDraft } from '../drafts';
+import { editDraft, newDraft } from '../guided';
 import {
   adoptDrafts,
   localDrafts,
@@ -17,8 +18,18 @@ import {
 } from '../local';
 import { linkedSite } from '../site';
 import { clean, count, MARK, paint, wrap } from '../ui';
+import { tryJourney } from './try';
 
-export const DRAFT_ACTIONS = ['list', 'show', 'save', 'remove', 'clear', 'adopt'] as const;
+export const DRAFT_ACTIONS = [
+  'list',
+  'new',
+  'edit',
+  'show',
+  'save',
+  'remove',
+  'clear',
+  'adopt',
+] as const;
 
 export interface DraftsOptions {
   action?: string | undefined;
@@ -27,7 +38,7 @@ export interface DraftsOptions {
   yes?: boolean | undefined;
 }
 
-const USAGE = 'Usage: stephook drafts [show|save|remove|clear|adopt] [id, file or name]';
+const USAGE = 'Usage: stephook drafts [new|edit|show|save|remove|clear|adopt] [id, file or name]';
 
 const named = ({ id }: { id: string }) => `the journey "${id}"`;
 
@@ -38,6 +49,7 @@ export async function drafts(ctx: Context, options: DraftsOptions): Promise<numb
     if (target === undefined) throw new CliError(`Name ${what}.\n${USAGE}`, 2);
     return target;
   };
+  if (action === 'new' || action === 'edit') return guided(ctx, action, target);
   const project = await loadProject(ctx.cwd);
   switch (action) {
     case 'list':
@@ -64,6 +76,23 @@ export async function drafts(ctx: Context, options: DraftsOptions): Promise<numb
     default:
       throw new CliError(`Unknown action: ${action}.\n${USAGE}`, 2);
   }
+}
+
+/** Makes or changes a draft with questions, then offers to try it. */
+async function guided(ctx: Context, action: 'new' | 'edit', target?: string): Promise<number> {
+  if (action === 'new' && target !== undefined) {
+    throw new CliError('`stephook drafts new` takes no name: it asks for one.', 2);
+  }
+  const p = paint(ctx);
+  const { id, isSaved, canTry } =
+    action === 'new' ? await newDraft(ctx) : await editDraft(ctx, target);
+  if (!isSaved) return 0;
+  if (canTry && (await ctx.prompt.confirm('Try it on the page now?', true))) {
+    ctx.out();
+    return tryJourney(ctx, { journey: id });
+  }
+  ctx.out(`${p.blue(MARK.info)} Try it with ${p.cyan(`stephook try ${id}`)}.`);
+  return 0;
 }
 
 interface Listed {
@@ -116,7 +145,7 @@ async function list(ctx: Context, project: Project): Promise<void> {
     ctx.out(
       linked
         ? 'The linked site has no drafts.'
-        : 'No drafts yet. Ask your coding agent for a journey, or save one with `stephook drafts save <file>`.',
+        : 'No drafts yet. Ask your coding agent for a journey, or make one yourself with `stephook drafts new`.',
     );
   }
   const width = Math.max(0, ...found.map(({ id }) => id.length));

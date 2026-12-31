@@ -13,7 +13,7 @@ import {
   urlNeeded,
 } from '../browser';
 import { findBundleFile, loadBundle } from '../bundle-file';
-import { loadProject } from '../config';
+import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
 import { placeOf, projectBundle, readInfo } from '../local';
 import { scanMarkers } from '../markers/scan';
@@ -118,6 +118,38 @@ function nextFor({ sdk, markers, journeys }: Omit<LookResult, 'next'>): string {
     : 'No journey can start here. Look at the page one starts on, or fix the marker it starts at.';
 }
 
+/** Opens an address of the developer's app, reads what is marked there and closes it again. */
+export async function readAddress(
+  ctx: Context,
+  project: Project,
+  url: string,
+  file?: string,
+  journeys: readonly JourneyData[] = [],
+): Promise<{ reading: PageReading; sdk: boolean; pageErrors: string[] }> {
+  const chromium = await playwright(project);
+  return withSpinner(ctx, `Looking at ${url}…`, async () => {
+    const browser = await openBrowser(chromium);
+    try {
+      const page = await browser.newPage();
+      const pageErrors = errorsOf(page);
+      if (file !== undefined) await serveLocalBundle(page, { file });
+      await goTo(page, url);
+      await rememberOrigin(ctx, project, new URL(url).origin);
+      const reading = await settled(page, journeys);
+      if (reading === undefined) {
+        throw new CliError(
+          `The page at ${url} never stood still long enough to be read. Does it keep loading itself again?`,
+          1,
+          'page_unreadable',
+        );
+      }
+      return { reading, sdk: (await seenOn(page)).sdk, pageErrors };
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
 /** Opens a page of the developer's app and says what is marked on it, and which journeys can start. */
 export async function look(ctx: Context, options: LookOptions): Promise<number> {
   const project = await loadProject(ctx.cwd);
@@ -134,35 +166,15 @@ export async function look(ctx: Context, options: LookOptions): Promise<number> 
     url = addressOf(pageUrl(origin).origin, given, (await scanMarkers(project.root)).hashRouting);
   } else url = pageUrl(given).href;
 
-  const chromium = await playwright(project);
-  const result = await withSpinner(ctx, `Looking at ${url}…`, async (): Promise<LookResult> => {
-    const browser = await openBrowser(chromium);
-    try {
-      const page = await browser.newPage();
-      const pageErrors = errorsOf(page);
-      if (found) await serveLocalBundle(page, { file: found.file });
-      await goTo(page, url);
-      await rememberOrigin(ctx, project, new URL(url).origin);
-      const reading = await settled(page, all);
-      if (reading === undefined) {
-        throw new CliError(
-          `The page at ${url} never stood still long enough to be read. Does it keep loading itself again?`,
-          1,
-          'page_unreadable',
-        );
-      }
-      const { journeys, ...onPage } = reading;
-      const seen = {
-        ...onPage,
-        sdk: (await seenOn(page)).sdk,
-        journeys: journeys.map((each, index) => journeyOf(each, all[index]!)),
-        ...(pageErrors.length > 0 ? { pageErrors } : {}),
-      };
-      return { ...seen, next: nextFor(seen) };
-    } finally {
-      await browser.close();
-    }
-  });
+  const { reading, sdk, pageErrors } = await readAddress(ctx, project, url, found?.file, all);
+  const { journeys, ...onPage } = reading;
+  const seen = {
+    ...onPage,
+    sdk,
+    journeys: journeys.map((each, index) => journeyOf(each, all[index]!)),
+    ...(pageErrors.length > 0 ? { pageErrors } : {}),
+  };
+  const result: LookResult = { ...seen, next: nextFor(seen) };
   ctx.report?.(result);
 
   const p = paint(ctx);
