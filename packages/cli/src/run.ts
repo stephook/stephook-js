@@ -35,6 +35,7 @@ const RUN: Record<CommandName, Run> = {
     login(ctx, {
       name: values.name as string | undefined,
       host: values.host as string | undefined,
+      deviceCode: values['device-code'] as boolean | undefined,
     }),
   link: (ctx, values, [siteKey]) => link(ctx, { siteKey, yes: values.yes as boolean | undefined }),
   sites: (ctx, values, [action]) =>

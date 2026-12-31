@@ -12,11 +12,10 @@ import { z } from 'zod';
 import { credential, mask, origin } from '../api';
 import {
   pendingTerms,
-  pollDeviceGrant,
   saveSignIn,
-  startDeviceGrant,
+  startSignIn,
   waitForTerms,
-  type DeviceGrant,
+  type SignIn,
 } from '../commands/login';
 import { CliError, type Context } from '../context';
 import { failureOf, parse, runForJson, type Failure } from '../run';
@@ -90,7 +89,11 @@ export function createServer(ctx: Context, version: string): McpServer {
     { name: 'stephook', title: 'StepHook', version },
     { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS },
   );
-  let pending: (DeviceGrant & { id: string }) | undefined;
+  let pending: (SignIn & { id: string }) | undefined;
+  const forget = () => {
+    pending?.close();
+    pending = undefined;
+  };
   /** A sign-in that is saved, while its organization's terms are still to accept. */
   let awaitingTerms: string | undefined;
 
@@ -101,7 +104,7 @@ export function createServer(ctx: Context, version: string): McpServer {
     } catch {
       // No store, nothing saved in it.
     }
-    if (pending) found.push(pending.deviceCode);
+    if (pending?.secret) found.push(pending.secret);
     return found;
   };
 
@@ -139,7 +142,7 @@ export function createServer(ctx: Context, version: string): McpServer {
 
   const signedIn = async (token: string) => {
     const { me, where } = await saveSignIn(ctx, token);
-    pending = undefined;
+    forget();
     const role = me.principal.credential === 'site_token' ? 'site token' : me.principal.role;
     const terms = pendingTerms(ctx, me);
     if (terms) {
@@ -164,22 +167,26 @@ export function createServer(ctx: Context, version: string): McpServer {
     });
   };
 
-  const waitForApproval = async (grant: DeviceGrant): Promise<Result> => {
-    const polls = Math.max(1, Math.floor(LOGIN_WAIT_MS / grant.interval));
+  /** What the agent shows the person, and does next. */
+  const waiting = ({ url, userCode }: SignIn, next: string) =>
+    json({ status: 'waiting_for_approval', url, ...(userCode ? { code: userCode } : {}), next });
+
+  const waitForApproval = async (signIn: SignIn): Promise<Result> => {
     let token: string | undefined;
     try {
-      token = await pollDeviceGrant(ctx, grant, polls);
+      token = await signIn.wait(LOGIN_WAIT_MS);
     } catch (error) {
-      pending = undefined;
+      forget();
       throw error;
     }
     if (token) return signedIn(token);
-    return json({
-      status: 'waiting_for_approval',
-      url: grant.completeUrl,
-      code: grant.userCode,
-      next: 'The person has not approved yet. Call `login` again to keep waiting.',
-    });
+    const elsewhere = signIn.userCode
+      ? ''
+      : ' If their browser is on another computer than this one, call it with `deviceCode`.';
+    return waiting(
+      signIn,
+      `The person has not approved yet. Call \`login\` again to keep waiting.${elsewhere}`,
+    );
   };
 
   server.registerTool(
@@ -187,12 +194,22 @@ export function createServer(ctx: Context, version: string): McpServer {
     {
       title: 'Sign in to StepHook',
       description:
-        'Signs this machine in to StepHook, or signs the person up. The first call returns an address and a code: show both to the person, who opens the address and approves. Call again to wait for the approval, and with a new account for the person to accept the terms. The token is saved where the CLI keeps it and never returned.',
-      inputSchema: z.object({}),
+        'Signs this machine in to StepHook, or signs the person up. The first call returns an address, and a code when the person has to type one there: show the person what it returns. Call again to wait for the approval, and with a new account for the person to accept the terms. The token is saved where the CLI keeps it and never returned.',
+      inputSchema: z.object({
+        deviceCode: z
+          .boolean()
+          .optional()
+          .describe(
+            "Set it when the person's browser is on another computer than this one, such as when you run in the cloud. They then type a code.",
+          ),
+      }),
       annotations: { openWorldHint: true, destructiveHint: false },
     },
-    tool(async (_args, extra) => {
-      if (pending && pending.expiresAt <= Date.now()) pending = undefined;
+    tool(async ({ deviceCode }: { deviceCode?: boolean | undefined }, extra) => {
+      // One that waits for a browser on this computer is no use to a person elsewhere.
+      if (pending && (pending.expiresAt <= Date.now() || (deviceCode && !pending.userCode))) {
+        forget();
+      }
       if (awaitingTerms && !pending) {
         const token = awaitingTerms;
         // Kept only while the wait goes on: after a failure the next call starts afresh.
@@ -200,45 +217,43 @@ export function createServer(ctx: Context, version: string): McpServer {
         await waitForTerms(ctx, token, LOGIN_WAIT_MS);
         return signedIn(token);
       }
+      const cancelled = () => {
+        forget();
+        return text('The sign-in was cancelled. Call `login` to start again.');
+      };
       if (pending) {
         const view = answered(extra, 'sign-in');
-        if (view.kind === 'elicit' && view.action !== 'accept') {
-          pending = undefined;
-          return text('The sign-in was cancelled. Call `login` to start again.');
-        }
+        if (view.kind === 'elicit' && view.action !== 'accept') return cancelled();
         return waitForApproval(pending);
       }
-      const grant = { ...(await startDeviceGrant(ctx)), id: crypto.randomUUID() };
-      pending = grant;
-      const message = `Sign in to StepHook and approve this device. Check the code is ${grant.userCode}.`;
+      const started = { ...(await startSignIn(ctx, { deviceCode })), id: crypto.randomUUID() };
+      pending = started;
+      const { url, userCode } = started;
+      const message = userCode
+        ? `Sign in to StepHook, and type this code there: ${userCode}`
+        : 'Sign in to StepHook on this computer, and approve it.';
       const can = elicitation(server, extra);
       if (can.url && can.modern) {
         return inputRequired({
-          inputRequests: {
-            'sign-in': inputRequired.elicitUrl({ message, url: grant.completeUrl }),
-          },
-          requestState: grant.id,
+          inputRequests: { 'sign-in': inputRequired.elicitUrl({ message, url }) },
+          requestState: started.id,
         });
       }
       if (can.url) {
         const answer = await extra.mcpReq.elicitInput({
           mode: 'url',
           message,
-          url: grant.completeUrl,
-          elicitationId: grant.id,
+          url,
+          elicitationId: started.id,
         });
-        if (answer.action !== 'accept') {
-          pending = undefined;
-          return text('The sign-in was cancelled. Call `login` to start again.');
-        }
-        return waitForApproval(grant);
+        return answer.action === 'accept' ? waitForApproval(started) : cancelled();
       }
-      return json({
-        status: 'waiting_for_approval',
-        url: grant.completeUrl,
-        code: grant.userCode,
-        next: 'Show the person the address and the code. Once they have approved, call `login` again.',
-      });
+      return waiting(
+        started,
+        userCode
+          ? 'Show the person the address and the code, which they type there. Once they have approved, call `login` again.'
+          : 'Show the person the address, to open on this computer. Then call `login` again. If their browser is on another computer, call it with `deviceCode`.',
+      );
     }),
   );
 

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { hostname } from 'node:os';
 import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { hasBrowser } from './browser-sign-in';
 import { defaultStore } from './credentials';
 import { main } from './main';
 import { terminalPrompter, terminalSpinner } from './prompt';
@@ -59,7 +60,8 @@ const ctx: Context = {
   }),
   fetch: globalThis.fetch,
   open: openBrowser,
-  sleep: (ms) => sleep(ms),
+  hasBrowser: hasBrowser(env),
+  sleep: (ms, signal) => sleep(ms, undefined, { signal }).catch(() => {}),
   credentials: await defaultStore(process.env),
   hostname: hostname(),
   telemetry: POSTHOG.key ? postHogSender(globalThis.fetch, POSTHOG) : undefined,

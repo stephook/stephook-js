@@ -34,7 +34,10 @@ export interface Context {
   fetch: typeof fetch;
   /** Opens an address in the person's browser. Best effort: a failure is ignored. */
   open(url: string): void;
-  sleep(ms: number): Promise<void>;
+  /** Whether a browser on this computer can come back to the CLI (`hasBrowser`). */
+  hasBrowser: boolean;
+  /** Ends early, without an error, when `signal` is aborted. */
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
   credentials: CredentialStore;
   hostname: string;
   /** Where anonymous usage telemetry goes. Absent when this build has none, and in tests. */

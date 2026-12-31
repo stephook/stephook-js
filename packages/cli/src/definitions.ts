@@ -62,10 +62,15 @@ export const DEFINITIONS = {
   login: {
     group: 'Set up',
     summary: 'Sign in or sign up in your browser, and add your first site',
-    usage: 'stephook login [--name <site name>] [--host <host>]',
+    usage: 'stephook login [--device-code] [--name <site name>] [--host <host>]',
     description:
-      'Opens your browser to sign in or sign up, then saves a token on this machine. If your organization has no site yet, it adds one: it asks for its name and host, or takes them from `--name` and `--host`. In CI, set `STEPHOOK_TOKEN` instead.',
+      'Opens your browser to sign in or sign up, then saves a token on this machine. Over SSH, in a container or in a cloud workspace it gives you an address and a code to type there instead. If your organization has no site yet, it adds one: it asks for its name and host, or takes them from `--name` and `--host`. In CI, set `STEPHOOK_TOKEN` instead.',
     options: {
+      'device-code': {
+        type: 'boolean',
+        description:
+          'Sign in with a code you type, for when your browser is on another computer than the CLI.',
+      },
       name: {
         type: 'string',
         value: 'site name',

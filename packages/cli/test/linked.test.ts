@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
+import { hasBrowser, listenForApproval } from '../src/browser-sign-in';
 import { findConfig } from '../src/config';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
@@ -44,7 +47,10 @@ describe('stephook login', () => {
 
     expect(result.code).toBe(0);
     expect(result.out).toContain('Your one-time code:  BCDF-GHJK');
-    expect(h.opened).toEqual([`${ORIGIN}/auth/device?user_code=BCDF-GHJK`]);
+    // The code is for the person to type, so the address doesn't hold it.
+    expect(result.out).toContain(`Open ${ORIGIN}/auth/device to sign in or sign up, and type`);
+    expect(result.out).not.toContain('user_code=');
+    expect(h.opened).toEqual([]);
     expect(api.deviceName).toBe('stephook on test-host');
     expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
     expect(result.out).toContain('Signed in to Acme as admin.');
@@ -56,12 +62,82 @@ describe('stephook login', () => {
     expect(result.out + result.err).not.toContain('device-secret');
   });
 
-  it('gives a coding agent the address with the code in it, and the code to compare', async () => {
-    const h = await harness(new FakeStepHook());
-    const { out } = await h.run('login');
+  /** What the person's browser does with the address: StepHook sends it back to the CLI. */
+  const comeBack = async (address: string, answer: Record<string, string>) => {
+    const { port, state } = Object.fromEntries(new URL(address).searchParams);
+    const query = new URLSearchParams({ state: state!, ...answer });
+    return fetch(`http://127.0.0.1:${port}/callback?${query.toString()}`, { redirect: 'manual' });
+  };
+  /** A computer with a browser, whose person answers as told. */
+  const atHome = async (answer: Record<string, string>, api = new FakeStepHook()) => {
+    const h = await harness(api, { interactive: true, hasBrowser: true });
+    const answers: Response[] = [];
+    // Real waiting, so that the browser has the time to come back.
+    h.ctx.sleep = (ms, signal) => sleep(ms, undefined, { signal }).catch(() => {});
+    h.ctx.open = (address) => {
+      h.opened.push(address);
+      void comeBack(address, answer).then((response) => answers.push(response));
+    };
+    return { api, h, answers };
+  };
+
+  it('signs in through the browser on the same computer, with no code to type', async () => {
+    const { api, h, answers } = await atHome({ code: 'approved' });
+    h.answers.push('My shop', '');
+    const result = await h.run('login');
+    expect(result.err).toBe('');
+    expect(result.out).not.toContain('one-time code');
+    expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
+
+    const page = new URL(h.opened[0]!);
+    expect(page.origin + page.pathname).toBe(`${ORIGIN}/auth/cli`);
+    expect(page.searchParams.get('device_name')).toBe('stephook on test-host');
+    // The address holds the hash of the secret, and only the CLI's own request the secret.
+    const hash = createHash('sha256').update(api.verifier!).digest('base64url');
+    expect(page.searchParams.get('code_challenge')).toBe(hash);
+    expect(h.opened[0]).not.toContain(api.verifier);
+    expect(result.out).not.toContain(api.verifier);
+    // StepHook's page says that all is done, or asks for the terms.
+    expect(answers[0]!.status).toBe(303);
+    expect(answers[0]!.headers.get('location')).toBe(`${ORIGIN}/accept-terms`);
+  });
+
+  it('stops when the person denies it there, and when StepHook refuses the code', async () => {
+    const denied = await atHome({ error: 'access_denied' });
+    expect((await denied.h.run('login')).err).toContain('denied');
+    const refused = await atHome({ code: 'made-up' });
+    expect((await refused.h.run('login')).err).toContain('The sign-in failed');
+    expect(refused.h.credentials.tokens.size).toBe(0);
+  });
+
+  it('ignores a page that answers another sign-in', async () => {
+    const listener = await listenForApproval(ORIGIN, 'stephook on test-host');
+    try {
+      expect((await comeBack(listener.url, { code: 'approved', state: 'guess' })).status).toBe(404);
+      await comeBack(listener.url, { code: 'approved' });
+      expect(await listener.answer).toMatchObject({ code: 'approved' });
+    } finally {
+      listener.close();
+    }
+  });
+
+  it('has the person type a code when they ask for it', async () => {
+    const h = await harness(new FakeStepHook(), { hasBrowser: true });
+    const { out } = await h.run('login', '--device-code');
     expect(out).toContain('Your one-time code:  BCDF-GHJK');
-    expect(out).toContain(`Open ${ORIGIN}/auth/device?user_code=BCDF-GHJK to sign in or sign up`);
-    expect(h.opened).toEqual([]);
+    expect(out).toContain(`Open ${ORIGIN}/auth/device to sign in or sign up`);
+    expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
+  });
+
+  it('knows where a browser can come back to', () => {
+    const none = () => false;
+    expect(hasBrowser({}, 'darwin', none)).toBe(true);
+    expect(hasBrowser({}, 'win32', none)).toBe(true);
+    expect(hasBrowser({ WAYLAND_DISPLAY: 'wayland-0' }, 'linux', none)).toBe(true);
+    expect(hasBrowser({}, 'linux', none)).toBe(false);
+    expect(hasBrowser({ SSH_CONNECTION: '10.0.0.1 1 10.0.0.2 22' }, 'darwin', none)).toBe(false);
+    expect(hasBrowser({ CODESPACES: 'true', DISPLAY: ':0' }, 'linux', none)).toBe(false);
+    expect(hasBrowser({ DISPLAY: ':0' }, 'linux', (path) => path === '/.dockerenv')).toBe(false);
   });
 
   it('waits longer when told to slow down, and stops when denied', async () => {

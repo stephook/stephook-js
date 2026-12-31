@@ -32,6 +32,8 @@ export class FakeStepHook {
   /** What `/auth/device/token` answers, in turn, before it approves. */
   pending: string[] = ['authorization_pending'];
   deviceName: string | undefined;
+  /** The secret that a CLI on the person's own computer sent with its code. */
+  verifier: string | undefined;
   /** How many times `/me` still says there are terms to accept. Until then, all else is refused. */
   termsFor = 0;
   /** The page to accept them on, as the API gives it. */
@@ -91,12 +93,18 @@ export class FakeStepHook {
         device_code: 'device-secret',
         user_code: 'BCDF-GHJK',
         verification_uri: `${this.verificationOrigin ?? url.origin}/auth/device`,
-        verification_uri_complete: `${this.verificationOrigin ?? url.origin}/auth/device?user_code=BCDF-GHJK`,
         expires_in: 600,
         interval: 5,
       });
     }
     if (path === '/auth/device/token' && method === 'POST') {
+      const sent = new URLSearchParams(body);
+      if (sent.get('grant_type') === 'authorization_code') {
+        this.verifier = sent.get('code_verifier') ?? undefined;
+        return sent.get('code') === 'approved'
+          ? this.json(200, { access_token: 'shu_user', token_type: 'Bearer', expires_in: 100 })
+          : this.json(400, { error: 'invalid_grant' });
+      }
       const next = this.pending.shift();
       if (next) return this.json(400, { error: next });
       return this.json(200, { access_token: 'shu_user', token_type: 'Bearer', expires_in: 100 });
@@ -304,7 +312,10 @@ export interface Run {
 }
 
 /** A context in a new empty folder, talking to `api`, with scripted answers to questions. */
-export async function harness(api: FakeStepHook, options: { interactive?: boolean } = {}) {
+export async function harness(
+  api: FakeStepHook,
+  options: { interactive?: boolean; hasBrowser?: boolean } = {},
+) {
   const cwd = await mkdtemp(join(tmpdir(), 'stephook-cli-'));
   const credentials = memoryStore();
   // Outside the project, as the home folder is.
@@ -352,6 +363,7 @@ export async function harness(api: FakeStepHook, options: { interactive?: boolea
     },
     fetch: api.fetch,
     open: (url) => void opened.push(url),
+    hasBrowser: options.hasBrowser ?? false,
     sleep: async () => {},
     credentials,
     hostname: 'test-host',

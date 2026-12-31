@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { listenForApproval } from '../browser-sign-in';
 import { client, describe, origin, type Environment, type Me, type Site } from '../api';
 import { loadProject } from '../config';
 import { CliError, type Context } from '../context';
@@ -10,7 +11,6 @@ interface DeviceCode {
   device_code: string;
   user_code: string;
   verification_uri: string;
-  verification_uri_complete?: string;
   expires_in: number;
   interval?: number;
 }
@@ -38,16 +38,27 @@ export async function postAuth(
 }
 
 /** A sign-in that was started and is waiting for the person to approve it in their browser. */
-export interface DeviceGrant {
-  /** The secret that redeems the grant. Never shown or returned. */
-  deviceCode: string;
-  userCode: string;
+export interface SignIn {
+  /** The page to open. */
   url: string;
-  /** The address with the code filled in, when StepHook gives one. */
-  completeUrl: string;
-  interval: number;
+  /** What the person types there. Absent when the browser is on this computer and comes back. */
+  userCode?: string;
   expiresAt: number;
+  /** Never shown or returned. */
+  secret?: string;
+  /** The token, or undefined when `ms` ran out first. Without `ms` it waits until the end. */
+  wait(ms?: number): Promise<string | undefined>;
+  /** Stops waiting for the browser. */
+  close(): void;
 }
+
+const TOO_LATE = 'Nobody approved in time. Run `stephook login` again.';
+const FAILED = 'The sign-in failed. Run `stephook login` again.';
+const DENIED = 'The sign-in was denied in the browser.';
+/** How long the CLI waits for a browser on this computer. */
+const BROWSER_WAIT_MS = 10 * 60_000;
+
+const deviceName = (ctx: Context) => `stephook on ${ctx.hostname}`;
 
 /** Whether the address is on the API's own origin, over https or on this machine. */
 function isOwnPage(ctx: Context, address: string): boolean {
@@ -59,81 +70,128 @@ function isOwnPage(ctx: Context, address: string): boolean {
   }
 }
 
-/** Starts the device authorization grant (RFC 8628): the person approves this device. */
-export async function startDeviceGrant(ctx: Context): Promise<DeviceGrant> {
-  const start = await postAuth(ctx, '/device/code', { device_name: `stephook on ${ctx.hostname}` });
+/**
+ * Starts the device authorization grant (RFC 8628), for a person whose browser is somewhere else:
+ * they open the page and type the code. The address never holds the code. A link that did could be
+ * sent to someone else, who would only have to say yes.
+ */
+async function startWithCode(ctx: Context): Promise<SignIn> {
+  const start = await postAuth(ctx, '/device/code', { device_name: deviceName(ctx) });
   if (!start.ok) throw new CliError('StepHook could not start a sign-in. Try again shortly.');
   const grant = start.body as unknown as DeviceCode;
-  // The CLI opens these in a browser, so they must be StepHook's own sign-in pages.
-  for (const address of [grant.verification_uri, grant.verification_uri_complete]) {
-    if (address !== undefined && !isOwnPage(ctx, address)) {
-      throw new CliError(`StepHook sent a sign-in address on another site: ${clean(address)}`);
-    }
+  // It is opened in a browser, so it must be StepHook's own sign-in page.
+  if (!isOwnPage(ctx, grant.verification_uri)) {
+    throw new CliError(
+      `StepHook sent a sign-in address on another site: ${clean(grant.verification_uri)}`,
+    );
   }
+  let interval = Math.max(grant.interval ?? 5, 1) * 1000;
+  const expiresAt = Date.now() + grant.expires_in * 1000;
   return {
-    deviceCode: grant.device_code,
-    userCode: grant.user_code,
     url: grant.verification_uri,
-    completeUrl: grant.verification_uri_complete ?? grant.verification_uri,
-    interval: Math.max(grant.interval ?? 5, 1) * 1000,
-    expiresAt: Date.now() + grant.expires_in * 1000,
+    userCode: grant.user_code,
+    expiresAt,
+    secret: grant.device_code,
+    close: () => {},
+    wait: async (ms = Infinity) => {
+      const polls = Math.max(1, Math.floor(ms / interval));
+      for (let poll = 0; poll < polls && Date.now() < expiresAt; poll++) {
+        await ctx.sleep(interval);
+        const answer = await postAuth(ctx, '/device/token', {
+          grant_type: GRANT_TYPE,
+          device_code: grant.device_code,
+        });
+        if (answer.ok && typeof answer.body.access_token === 'string') {
+          return answer.body.access_token;
+        }
+        switch (answer.body.error) {
+          case 'authorization_pending':
+            continue;
+          case 'slow_down':
+            interval += 5000;
+            continue;
+          case 'access_denied':
+            throw new CliError(DENIED);
+          case 'expired_token':
+            throw new CliError('The code expired. Run `stephook login` again.');
+          default:
+            throw new CliError(FAILED);
+        }
+      }
+      if (Date.now() >= expiresAt) {
+        throw new CliError('The code expired. Run `stephook login` again.');
+      }
+      return undefined;
+    },
   };
 }
 
-/**
- * Asks StepHook whether the person approved, at most `polls` times, waiting the grant's interval
- * before each. Returns the token, or undefined while the person has not answered yet.
- */
-export async function pollDeviceGrant(
-  ctx: Context,
-  grant: DeviceGrant,
-  polls = Infinity,
-): Promise<string | undefined> {
-  for (let poll = 0; poll < polls && Date.now() < grant.expiresAt; poll++) {
-    await ctx.sleep(grant.interval);
-    const answer = await postAuth(ctx, '/device/token', {
-      grant_type: GRANT_TYPE,
-      device_code: grant.deviceCode,
-    });
-    if (answer.ok && typeof answer.body.access_token === 'string') return answer.body.access_token;
-    switch (answer.body.error) {
-      case 'authorization_pending':
-        continue;
-      case 'slow_down':
-        grant.interval += 5000;
-        continue;
-      case 'access_denied':
-        throw new CliError('The sign-in was denied in the browser.');
-      case 'expired_token':
-        throw new CliError('The code expired. Run `stephook login` again.');
-      default:
-        throw new CliError('The sign-in failed. Run `stephook login` again.');
-    }
-  }
-  if (Date.now() >= grant.expiresAt) {
-    throw new CliError('The code expired. Run `stephook login` again.');
-  }
-  return undefined;
+/** Starts a sign-in in a browser on this computer, which comes back to the CLI by itself. */
+async function startInBrowser(ctx: Context): Promise<SignIn | undefined> {
+  const listener = await listenForApproval(origin(ctx), deviceName(ctx)).catch(() => undefined);
+  // Some sandboxes allow no port. The code works there.
+  if (!listener) return undefined;
+  const expiresAt = Date.now() + BROWSER_WAIT_MS;
+  return {
+    url: listener.url,
+    expiresAt,
+    close: listener.close,
+    wait: async (ms = BROWSER_WAIT_MS) => {
+      const timer = new AbortController();
+      const over = ctx.sleep(Math.min(ms, Math.max(0, expiresAt - Date.now())), timer.signal);
+      const answer = await Promise.race([listener.answer, over.then(() => undefined)]);
+      timer.abort();
+      if (!answer) {
+        if (Date.now() < expiresAt) return undefined;
+        listener.close();
+        throw new CliError(TOO_LATE);
+      }
+      listener.close();
+      if (answer === 'denied') throw new CliError(DENIED);
+      const made = await postAuth(ctx, '/device/token', {
+        grant_type: 'authorization_code',
+        code: answer.code,
+        code_verifier: answer.verifier,
+      });
+      if (!made.ok || typeof made.body.access_token !== 'string') throw new CliError(FAILED);
+      return made.body.access_token;
+    },
+  };
 }
 
-async function deviceSignIn(ctx: Context): Promise<string> {
+/** Starts a sign-in: in a browser on this computer when there is one, and otherwise with a code. */
+export async function startSignIn(
+  ctx: Context,
+  options: { deviceCode?: boolean | undefined } = {},
+): Promise<SignIn> {
+  const inBrowser = ctx.hasBrowser && !options.deviceCode ? await startInBrowser(ctx) : undefined;
+  return inBrowser ?? startWithCode(ctx);
+}
+
+async function signIn(ctx: Context, options: LoginOptions): Promise<string> {
   const p = paint(ctx);
-  const grant = await startDeviceGrant(ctx);
-  ctx.out(`${p.dim('Your one-time code:')}  ${p.bold(p.yellow(grant.userCode))}`);
-  if (ctx.interactive) {
-    ctx.out(`${p.dim('Opened')} ${p.underline(grant.url)} ${p.dim('in your browser.')}`);
-    ctx.out(p.dim('Check the code matches, then sign in or sign up and approve this device.'));
+  const started = await startSignIn(ctx, options);
+  const { url, userCode } = started;
+  if (userCode) {
+    ctx.out(`${p.dim('Your one-time code:')}  ${p.bold(p.yellow(userCode))}`);
+    ctx.out(`Open ${p.underline(url)} to sign in or sign up, and type the code there.`);
+  } else if (ctx.interactive) {
+    ctx.out(p.dim('Sign in or sign up in your browser, and approve this computer.'));
+    ctx.out(`${p.dim('If it did not open:')} ${url}`);
+    ctx.out(p.dim('Is your browser on another computer? Run `stephook login --device-code`.'));
   } else {
-    ctx.out(
-      `Open ${grant.completeUrl} to sign in or sign up. Check that the page shows this code, and approve this device.`,
-    );
+    ctx.out(`Open this address on this computer, to sign in or sign up and approve: ${url}`);
+    ctx.out('Is the browser on another computer? Run `stephook login --device-code` instead.');
   }
-  if (ctx.interactive) ctx.open(grant.completeUrl);
+  if (ctx.interactive && ctx.hasBrowser) ctx.open(url);
   const spin = spinner(ctx, 'Waiting for you to approve in the browser…');
   try {
-    return (await pollDeviceGrant(ctx, grant))!;
+    const token = await started.wait();
+    if (!token) throw new CliError(TOO_LATE);
+    return token;
   } finally {
     spin.stop();
+    started.close();
   }
 }
 
@@ -202,6 +260,8 @@ export interface LoginOptions {
   name?: string | undefined;
   /** The first site's host, instead of asking. */
   host?: string | undefined;
+  /** Sign in with a typed code, for a browser on another computer. */
+  deviceCode?: boolean | undefined;
 }
 
 /** The first site of a new account: asks for its name and host, and prints its site key. */
@@ -262,7 +322,7 @@ export async function login(ctx: Context, options: LoginOptions = {}): Promise<v
       `${p.yellow(MARK.warn)} STEPHOOK_TOKEN is set, and commands use it over the sign-in saved here.`,
     );
   }
-  const token = await deviceSignIn(ctx);
+  const token = await signIn(ctx, options);
   const { me, where } = await saveSignIn(ctx, token);
   const role = me.principal.credential === 'site_token' ? 'site token' : me.principal.role;
   ctx.out(`${p.green(MARK.ok)} Signed in to ${p.bold(clean(me.organization.name))} as ${role}.`);

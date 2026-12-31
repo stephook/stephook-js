@@ -11,9 +11,13 @@ sidebar:
 npx stephook login
 ```
 
-The CLI prints a code and opens StepHook in your browser. Sign in, or sign up if you have no account
-yet, check that the code matches and approve the device. A new account is free and gets an
-organization of its own.
+The CLI opens StepHook in your browser. Sign in, or sign up if you have no account yet, and approve.
+Your browser then tells the CLI on the same computer, with nothing to copy. A new account is free and
+gets an organization of its own.
+
+**When your browser is on another computer,** as over SSH, in a container or in a cloud workspace, the
+CLI prints an address and a code instead. Open the address and type the code there. The CLI picks
+this by itself when it can tell. If it doesn't, run `npx stephook login --device-code`.
 
 With a new account, the next page asks you to accept StepHook's terms, and the CLI waits until you
 have. Only an admin can accept them, and until one has, StepHook refuses the CLI's other commands
@@ -31,8 +35,8 @@ CLI never prints it in full.
 The token lasts 30 days. It can read your organization's sites, report markers and save drafts, as
 far as your role allows, and add a site if you are an admin. It can never publish, turn a journey
 off, or change members, tokens, site settings or exports, whatever your role: those are done in the
-dashboard. So approve a sign-in only when you ran `stephook login` yourself, and deny a link or a
-code someone else sent you.
+dashboard. So approve a sign-in only when you started it yourself. Never type a code someone
+else sent you: it would sign their computer in as you.
 
 ## Link a site
 

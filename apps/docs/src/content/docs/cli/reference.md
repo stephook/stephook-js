@@ -60,16 +60,17 @@ stephook init [--allow-dirty]
 
 ## `login`
 
-Opens your browser to sign in or sign up, then saves a token on this machine. If your organization has no site yet, it adds one: it asks for its name and host, or takes them from `--name` and `--host`. In CI, set `STEPHOOK_TOKEN` instead.
+Opens your browser to sign in or sign up, then saves a token on this machine. Over SSH, in a container or in a cloud workspace it gives you an address and a code to type there instead. If your organization has no site yet, it adds one: it asks for its name and host, or takes them from `--name` and `--host`. In CI, set `STEPHOOK_TOKEN` instead.
 
 ```sh
-stephook login [--name <site name>] [--host <host>]
+stephook login [--device-code] [--name <site name>] [--host <host>]
 ```
 
-| Flag     | Takes         | What it does                                                                                              |
-| -------- | ------------- | --------------------------------------------------------------------------------------------------------- |
-| `--name` | `<site name>` | The name of your first site, if your organization has none yet. The default is the project folder's name. |
-| `--host` | `<host>`      | The host your first site runs on, such as `example.com`. You can add it later in the dashboard.           |
+| Flag            | Takes         | What it does                                                                                              |
+| --------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| `--device-code` | No value      | Sign in with a code you type, for when your browser is on another computer than the CLI.                  |
+| `--name`        | `<site name>` | The name of your first site, if your organization has none yet. The default is the project folder's name. |
+| `--host`        | `<host>`      | The host your first site runs on, such as `example.com`. You can add it later in the dashboard.           |
 
 | Reads                   | Writes                                                          | Network  |
 | ----------------------- | --------------------------------------------------------------- | -------- |

@@ -53,7 +53,7 @@ The server works on the folder your agent starts it in, so start your agent in y
 | `check`       | Checks the journeys against the markers in your code.                                                | `check`         |
 | `look`        | Lists what is marked on your running page, and which journeys can start there.                       | `look`          |
 | `try`         | Runs a journey on your page on localhost, and says which step stopped it and what the page had then. | `try`           |
-| `login`       | Starts a sign-in and returns an address and a code; called again, waits for your approval.           | `login`         |
+| `login`       | Starts a sign-in and returns an address, sometimes with a code; called again, waits for you.         | `login`         |
 | `whoami`      | Shows the organization and the credential, never the token.                                          | `whoami`        |
 | `sites`       | Lists your sites, each environment with its site key, and which one is linked.                       | `sites`         |
 | `create_site` | Adds a site and returns its key. Admins only.                                                        | `sites add`     |
@@ -76,10 +76,11 @@ the `setup_guide` tool. See [Set up StepHook with your coding agent](/guides/set
 
 ## Signing in
 
-The first `login` call starts the same browser sign-in as `stephook login` and returns its address
-and code. Where your agent can open an address for you, it asks you to; otherwise it shows you the
-address and the code. Approve the device in your browser and, with a new account, accept
-the terms on the page after it. The next call saves the token where
+The first `login` call starts the same browser sign-in as `stephook login` and returns its address.
+Where your agent can open an address for you, it asks you to; otherwise it shows you the address.
+Open it on the computer your agent runs on and approve and, with a new account, accept the terms on
+the page after it. If your agent runs somewhere else, such as in the cloud, it gives you a code too,
+which you type on the page. If it doesn't, tell it that your browser is on another computer. The next call saves the token where
 the CLI keeps it: your system keychain, or a file only you can read. No tool ever returns a token,
 and a token in `STEPHOOK_TOKEN` is masked wherever it would show.
 

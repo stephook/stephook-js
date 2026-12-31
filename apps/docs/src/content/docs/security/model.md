@@ -57,7 +57,9 @@ own button. The SDK doesn't press it.
   add to it, but can't change or remove an entry. An admin reads and
   exports it on the [Audit log](/product-teams/audit-log/) page.
 - **Command line sign-ins can't publish.** A sign-in with `stephook login` lasts 30 days and can never
-  publish, stop a journey or change members. A site token does only what its scope says.
+  publish, stop a journey or change members. The browser hands it to the CLI on the same computer, so
+  a sign-in link someone sends you gives them nothing. Where you type a code instead, type only one
+  that your own terminal shows. A site token does only what its scope says.
 - **Tenants are kept apart** by organization id on every record and query, with the database's
   row-level security as a second guard.
 - **Encryption.** TLS in transit, and AWS-managed encryption at rest.

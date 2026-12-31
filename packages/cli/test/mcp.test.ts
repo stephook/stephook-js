@@ -68,6 +68,7 @@ async function connect(
     elicit?: Elicit;
     linked?: boolean;
     signedIn?: boolean;
+    hasBrowser?: boolean;
   } = {},
 ) {
   const api = new FakeStepHook();
@@ -77,7 +78,7 @@ async function connect(
     environments: [{ name: 'production', siteKey: 'us1_abc' }],
     draft: bundle(),
   });
-  const h = await harness(api);
+  const h = await harness(api, { hasBrowser: options.hasBrowser ?? false });
   if (options.signedIn !== false) h.credentials.tokens.set(ORIGIN, 'shu_user');
   if (options.linked !== false) {
     await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
@@ -232,7 +233,7 @@ describe('stephook mcp', () => {
       const first = await call('login');
       expect(first.data).toMatchObject({
         status: 'waiting_for_approval',
-        url: `${ORIGIN}/auth/device?user_code=BCDF-GHJK`,
+        url: `${ORIGIN}/auth/device`,
         code: 'BCDF-GHJK',
       });
       expect(h.credentials.tokens.size).toBe(0);
@@ -248,6 +249,26 @@ describe('stephook mcp', () => {
       expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
       expect(second.text).not.toContain('shu_user');
       expect(first.text + second.text).not.toContain('device-secret');
+    });
+
+    it('waits for a browser on this computer, or gives a code when told it is elsewhere', async () => {
+      const { api, h, call } = await connect({ signedIn: false, hasBrowser: true });
+      const first = await call('login');
+      expect(first.data?.url).toContain(`${ORIGIN}/auth/cli?port=`);
+      expect(first.data).not.toHaveProperty('code');
+      expect(first.data?.next).toContain('`deviceCode`');
+      expect((await call('login')).data?.status).toBe('waiting_for_approval');
+
+      const elsewhere = await call('login', { deviceCode: true });
+      expect(elsewhere.data).toMatchObject({ url: `${ORIGIN}/auth/device`, code: 'BCDF-GHJK' });
+      // The first one is over: its port is closed.
+      await expect(
+        fetch(`http://127.0.0.1:${new URL(first.data!.url).searchParams.get('port')}`),
+      ).rejects.toThrow();
+
+      api.pending = [];
+      expect((await call('login', { deviceCode: true })).data?.status).toBe('signed_in');
+      expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
     });
 
     it('says it is still waiting when the person has not approved within the call', async () => {
@@ -309,7 +330,7 @@ describe('stephook mcp', () => {
         expect(asked).toHaveLength(1);
         expect(asked[0]).toMatchObject({
           mode: 'url',
-          url: `${ORIGIN}/auth/device?user_code=BCDF-GHJK`,
+          url: `${ORIGIN}/auth/device`,
         });
         expect(String(asked[0]!.message)).toContain('BCDF-GHJK');
         expect(result.data?.status).toBe('signed_in');

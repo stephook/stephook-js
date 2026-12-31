@@ -23,7 +23,7 @@ interface ToolCommand {
  * answers of the two.
  */
 export const TOOLS = {
-  login: { command: ['login'] },
+  login: { command: ['login'], args: { deviceCode: '--device-code' } },
   whoami: { command: ['whoami'] },
   sites: { command: ['sites'] },
   create_site: { command: ['sites', 'add'], args: { name: '--name', host: '--host' } },

@@ -1,6 +1,6 @@
 # Set up StepHook in this project
 
-Setup guide, version 7.
+Setup guide, version 8.
 
 You are setting StepHook up in this repository, together with its developer. StepHook lets a product team publish journeys: tasks an agent can carry out for a visitor on a website, through the page's own fields and buttons. You start without an account: the journeys you write are drafts on this machine, and they run only on the developer's own page on localhost. When the developer likes what they see, they sign up, and you upload the drafts for their product team. Nothing is live at the end. A person on the product team reviews each draft, switches it on and publishes it.
 
@@ -69,7 +69,7 @@ Then ask whether they want to link a site now, so that their product team gets t
 
 Do this when the developer wants their product team to have the journeys, now or in a later session, for example when they say "link the site".
 
-1. Run `whoami` (`whoami`). If nobody is signed in, run `login` (`login`), show the developer the address and the code it gives, and wait until they have approved. Signing up is free and happens on the same page. A new account then accepts StepHook's terms on the next page: only the developer can do that, and `login` waits for it. If it says that an admin has to accept them, give the developer that address and stop.
+1. Run `whoami` (`whoami`). If nobody is signed in, run `login` (`login`), show the developer the address it gives, and the code if there is one, and wait until they have approved. If their browser is on another computer than yours, use `login --device-code` (`login` with `deviceCode`). Signing up is free and happens on the same page. A new account then accepts StepHook's terms on the next page: only the developer can do that, and `login` waits for it. If it says that an admin has to accept them, give the developer that address and stop.
 2. Run `sites` (`sites`). Ask which site to use. If there is none, ask for a name and the host the site runs on, and add it with `sites add --name <name> --host <host>` (`create_site`).
 3. Tell the developer what `link` does: it writes the site key to `stephook.config.ts`, and uploads the drafts and the marker keys to that site, switched off. When they agree, run `link <site key> --yes` (`link`).
 4. If it says that the site already has a journey with the same id, nothing was changed. Tell the developer, and save yours under a new id if they want that.
