@@ -378,7 +378,9 @@ async function change(
         value: { do: 'topic', topic } as const,
       })),
       { label: 'Edit it as JSON', hint: 'in your editor', value: { do: 'json' } },
-      ...(isChanged ? [] : [{ label: 'Nothing, leave it as it is', value: { do: 'leave' } } as const]),
+      ...(isChanged
+        ? []
+        : [{ label: 'Nothing, leave it as it is', value: { do: 'leave' } } as const]),
     ]);
     switch (action.do) {
       case 'leave':
