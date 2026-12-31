@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - examples/*
+  - tests/*
 
 # Versions every workspace shares. Use "catalog:" in package.json.
 catalog:
@@ -23,6 +24,9 @@ overrides:
   # GHSA-rfgr-cjwv-66j6 is fixed in 7.8.6, but API Extractor still asks for an older 7.
   # Remove once it accepts 7.8.6.
   semver@7: ^7.8.6
+  # GHSA-q6pp-gp3x-fc7h and GHSA-qxp6-2fh7-hvwj are fixed in 8.1.5, but the OpenAI Agents SDK still
+  # asks for an older 8. Only tests/ai-libraries has it. Remove once it accepts 8.1.5.
+  tar@8: ^8.1.5
 
 # Dependencies allowed to run install scripts. pnpm blocks all others.
 allowBuilds:

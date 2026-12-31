@@ -23,6 +23,15 @@ export default defineConfig([
     clean: false,
   },
   {
+    // A company's own server: Node, Bun, Deno or an edge host. It uses no API of one of them.
+    entry: { server: 'src/server.ts' },
+    format: 'esm',
+    platform: 'neutral',
+    fixedExtension: false,
+    dts: true,
+    clean: false,
+  },
+  {
     // The test helpers run in Node, under Playwright, and never in a page.
     entry: { testing: 'src/testing.ts' },
     format: 'esm',

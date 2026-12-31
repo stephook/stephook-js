@@ -25,6 +25,10 @@
       "types": "./dist/dev.d.ts",
       "default": "./dist/dev.js"
     },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
     "./sign": {
       "types": "./dist/sign.d.ts",
       "default": "./dist/sign.js"

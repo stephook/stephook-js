@@ -14,6 +14,7 @@ it can give it the page's tools too. Your code never holds a journey.
 
 - [**Markers**](/sdk/markers/): the two attributes, and which element each kind of step can use.
 - [**Your own chatbot**](/sdk/chatbot/): list the page's tools and call them, with any model.
+- [**Your own tools**](/sdk/wrap/): keep them in your code, with descriptions your product team can change.
 - [**Events**](/sdk/events/): listen to steps and results in your own code.
 - [**Test a journey with Playwright**](/sdk/testing/): run it by its id, with no model.
 

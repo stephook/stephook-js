@@ -31,17 +31,18 @@ handler never breaks the page or the journey.
 
 ## The events
 
-| Type                | When                                                                        |
-| ------------------- | --------------------------------------------------------------------------- |
-| `run_started`       | A run began.                                                                |
-| `transition`        | A step was done, and the run moved on.                                      |
-| `step_error`        | A step went wrong. When the site refuses an input, the run stays at it.     |
-| `confirm`           | The user answered a [confirmation](/sdk/confirmation/), or it went stale.   |
-| `run_ended`         | A run is over, with its path and goal. See [goals](/sdk/goals/).            |
-| `tool_call`         | An agent called a journey's tool, and the call answered.                    |
-| `connection`        | A journey was offered as a tool through an agent interface, or couldn't be. |
-| `settings_rejected` | A site bundle failed a check. The bundle in use stays.                      |
-| `sdk_error`         | Something went wrong inside the SDK or in a handler.                        |
+| Type                | When                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `run_started`       | A run began.                                                                           |
+| `transition`        | A step was done, and the run moved on.                                                 |
+| `step_error`        | A step went wrong. When the site refuses an input, the run stays at it.                |
+| `confirm`           | The user answered a [confirmation](/sdk/confirmation/), or it went stale.              |
+| `run_ended`         | A run is over, with its path and goal. See [goals](/sdk/goals/).                       |
+| `tool_call`         | An agent called a journey's tool, and the call answered.                               |
+| `tool_ran`          | A tool of your own that you [wrapped](/sdk/wrap/) ran on your server. Not on the page. |
+| `connection`        | A journey was offered as a tool through an agent interface, or couldn't be.            |
+| `settings_rejected` | A site bundle failed a check. The bundle in use stays.                                 |
+| `sdk_error`         | Something went wrong inside the SDK or in a handler.                                   |
 
 The [events reference](/reference/events/) lists every field of each one. Every event carries the
 time and the SDK's version, and where they apply the journey's id, its run and the run's channel. Event type

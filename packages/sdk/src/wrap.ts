@@ -1,0 +1,182 @@
+/**
+ * `stephook.wrap`, the same code in the browser and on a server. It knows no AI library: a tool
+ * comes back as its library made it, with two things changed. Its description is what the product
+ * team published, read each time, and its function is counted. No API of one platform is used here.
+ */
+
+/** What the words come from and the counts go to. Nothing in it may throw into a tool. */
+export interface WrapHost {
+  /** The description published for the tool, or `undefined` for the one in the code. */
+  words(name: string): string | undefined;
+  /** A tool was wrapped. */
+  wrapped(name: string): void;
+  /** The tool's function returned or threw. Never what. */
+  ran(call: { name: string; status: 'completed' | 'failed'; ms: number }): void;
+  warn(message: string): void;
+  /** Answers in place of the function, which then doesn't run. Off in every release so far. */
+  answer?: ((name: string, input: unknown) => { value: unknown } | undefined) | undefined;
+}
+
+type Fn = (this: unknown, ...args: unknown[]) => unknown;
+type Fields = Record<string, unknown>;
+
+/**
+ * What libraries call a tool's function, the most specific first: LangChain's tools have an
+ * `invoke` too, which calls their `func`.
+ */
+const FUNCTIONS = [
+  'execute',
+  'func',
+  'run',
+  'handler',
+  '$callback',
+  'callback',
+  '_callback',
+  'function',
+  'invoke',
+];
+
+const NAME = /^[A-Za-z0-9_.-]{1,128}$/;
+
+const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
+
+const functionOf = (tool: Fields) => FUNCTIONS.find((field) => typeof tool[field] === 'function');
+
+/** OpenAI's chat format keeps a tool's words one level down, in `function`. */
+const innerOf = (tool: Fields) =>
+  tool.type === 'function' && isObject(tool.function) ? tool.function : undefined;
+
+const isTool = (value: Fields) =>
+  typeof value.description === 'string' ||
+  functionOf(value) !== undefined ||
+  innerOf(value) !== undefined;
+
+const nameOf = (tool: Fields) => {
+  const name = tool.name ?? tool.id ?? innerOf(tool)?.name;
+  return typeof name === 'string' ? name : undefined;
+};
+
+const now = () => Date.now();
+
+export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
+  const done = new WeakSet<object>();
+  const warned = new Set<string>();
+
+  const warn = (message: string) => {
+    if (warned.has(message)) return;
+    warned.add(message);
+    host.warn(message);
+  };
+
+  /** A tool must never fail because of us. */
+  const safely = <T>(body: () => T): T | undefined => {
+    try {
+      return body();
+    } catch {
+      return undefined;
+    }
+  };
+
+  /** The function, called as before, with its answer handed on untouched. */
+  const counted = (name: string, fn: Fn) =>
+    // A proxy, so whatever the library reads of the function is still there.
+    new Proxy(fn, {
+      apply(target, self, args: unknown[]) {
+        const instead = safely(() => host.answer?.(name, args[0]));
+        if (instead) return instead.value;
+        const from = now();
+        const end = (status: 'completed' | 'failed') =>
+          void safely(() => host.ran({ name, status, ms: Math.max(0, now() - from) }));
+        const worked = () => end('completed');
+        const failed = () => end('failed');
+        let answer: unknown;
+        try {
+          answer = Reflect.apply(target, self, args);
+        } catch (error) {
+          failed();
+          throw error;
+        }
+        if (answer instanceof Promise) {
+          // Listened to beside the caller, who gets the promise itself.
+          answer.then(worked, failed);
+          return answer;
+        }
+        if (isObject(answer) && typeof answer.then === 'function') {
+          // Asking a query builder for its result runs it, so only one of us may ask.
+          return Promise.resolve(answer).then(
+            (value) => (worked(), value),
+            (error: unknown) => {
+              failed();
+              throw error;
+            },
+          );
+        }
+        // A stream counts once it is handed over: nothing reads it but the caller.
+        worked();
+        return answer;
+      },
+    });
+
+  /** A copy of the tool, of the same class, that reads its words from us. */
+  const copy = (name: string, tool: Fields, inner?: Fields): Fields => {
+    const fields = Object.getOwnPropertyDescriptors(tool) as Record<string, PropertyDescriptor>;
+    const field = functionOf(tool);
+    if (field) {
+      fields[field] = {
+        value: counted(name, tool[field] as Fn),
+        writable: true,
+        enumerable: fields[field]?.enumerable ?? false,
+        configurable: true,
+      };
+    }
+    if (inner) {
+      fields.function = { ...fields.function, value: copy(name, inner) };
+    } else {
+      let own = tool.description;
+      fields.description = {
+        get: () => safely(() => host.words(name)) ?? own,
+        // A library may still set it, which changes only what is in the code.
+        set: (value: unknown) => void (own = value),
+        enumerable: true,
+        configurable: true,
+      };
+    }
+    return Object.create(Object.getPrototypeOf(tool) as object | null, fields) as Fields;
+  };
+
+  const one = <Tool>(tool: Tool, given?: string): Tool => {
+    if (!isObject(tool) || done.has(tool)) return tool;
+    // A tool the provider runs, such as a web search, has neither words nor a function.
+    if (!isTool(tool)) return tool;
+    const name = given ?? nameOf(tool);
+    if (name === undefined || !NAME.test(name)) {
+      warn(
+        name === undefined
+          ? 'A tool without a name was not wrapped. Give it a name, or wrap an object with the names as its keys.'
+          : `The tool ${JSON.stringify(name)} was not wrapped: use up to 128 letters, digits, "_", "-" and ".".`,
+      );
+      return tool;
+    }
+    try {
+      const inner = innerOf(tool);
+      const wrapped = copy(name, tool, inner);
+      if (!functionOf(tool) && !(inner && functionOf(inner))) {
+        warn(`Found no function in the tool "${name}", so its calls are not counted.`);
+      }
+      done.add(wrapped);
+      host.wrapped(name);
+      return wrapped as Tool;
+    } catch {
+      warn(`The tool "${name}" could not be wrapped, so it is as it was.`);
+      return tool;
+    }
+  };
+
+  return <Tools>(tools: Tools): Tools => {
+    if (Array.isArray(tools)) return tools.map((tool: unknown) => one(tool)) as Tools;
+    if (!isObject(tools) || done.has(tools) || isTool(tools)) return one(tools);
+    return Object.fromEntries(
+      Object.entries(tools).map(([name, tool]) => [name, one(tool, name)]),
+    ) as Tools;
+  };
+}

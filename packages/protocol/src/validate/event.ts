@@ -15,6 +15,8 @@ import {
   linkIgnoredReasons,
   markerProblems,
   runEndReasons,
+  toolKinds,
+  toolRunStatuses,
   transitionCauses,
   variableOutcomes,
   type AnyEvent,
@@ -24,6 +26,7 @@ import { confirmLevels, stepKinds } from '../journey';
 import { runChannels, runGoals, runPaths, stepErrorKinds } from '../machine';
 import { codeOf, pathOf, problem, type ValidationError } from './error';
 import { journeyIdPattern } from '../identity';
+import { wrappedToolName } from './server';
 import { intentSchema, KEY, markerValue, NAME, registry, toolName } from './schema';
 
 export const EVENT_SCHEMA_ID = `https://stephook.com/schemas/event/v${EVENT_SCHEMA_VERSION}.json`;
@@ -259,6 +262,24 @@ const kinds = [
     toolName,
     channel: run.channel,
   }),
+  kind(
+    'tool_ran',
+    'A tool that is no journey ran. Never what went in, what came out or what was thrown.',
+    {
+      kind: described(
+        z.enum(toolKinds),
+        "What the tool is made of: wrapped is a function of the company's own.",
+      ),
+      toolName: described(wrappedToolName, "Its name in the company's code."),
+      status: described(z.enum(toolRunStatuses), 'Whether its function returned or threw.'),
+      ms: described(z.int().nonnegative(), 'How long it took, in milliseconds.'),
+      channel: run.channel,
+      server: described(
+        z.literal(true),
+        "It ran on the company's server. Taken only with the server key.",
+      ).optional(),
+    },
+  ),
   kind('connection', "A journey's tool was offered through an agent interface, or could not be.", {
     journeyId,
     toolName,

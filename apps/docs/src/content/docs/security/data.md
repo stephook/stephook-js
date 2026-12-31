@@ -36,6 +36,15 @@ An event describes where a journey is, not what the person typed.
 The [events reference](/reference/events/) lists every field of every event. StepHook refuses an
 event with a field that is not on that list.
 
+## What your server sends
+
+Only if you [wrap your own tools](/sdk/wrap/) and give the SDK a server key. Your server then sends
+StepHook the names of those tools, and a `tool_ran` event for each call: the tool's name, whether its
+function worked or threw, and how long it took. What the tool was given and what it answered never leave
+your server.
+
+A server key is a secret. StepHook keeps only a hash of it, and a request without a right one is refused.
+
 ## What the SDK keeps in the browser
 
 So that a journey can cross page loads, the SDK keeps the state of a run in the tab's

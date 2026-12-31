@@ -1,0 +1,82 @@
+---
+title: Wrap the tools you already have
+description: Keep your chatbot's own tools in your code, and let your product team change their descriptions without a release.
+sidebar:
+  order: 4.7
+---
+
+import { Code } from '@astrojs/starlight/components';
+import wrapTools from '../../../samples/wrap-tools.ts?raw';
+
+Your chatbot may already have tools that you wrote, such as one that looks up an order. A model picks a
+tool by its description, so the words matter, and changing them takes a release. Put `stephook.wrap`
+around your tools, and your product team writes the descriptions in StepHook.
+
+Your functions stay in your code and run as before.
+
+## On your server
+
+<Code code={wrapTools} lang="ts" title="chat.ts" />
+
+1. In StepHook, open **Settings** and make a **server key** for the environment. You see it once.
+2. Put it in an environment variable, such as `STEPHOOK_SERVER_KEY`. It is a secret, unlike a site key:
+   never use it in code that a browser loads.
+3. Wrap your tools and call `init`, as above. The tools show up in StepHook by themselves.
+
+`wrap` takes one tool, a list, or an object of tools by name, and gives back the same. It works for a
+site whose chatbot runs on a server. Wrapping tools in the browser isn't there yet.
+
+## What changes, and what doesn't
+
+| Part of the tool     | Where it comes from                                                    |
+| -------------------- | ---------------------------------------------------------------------- |
+| Description          | StepHook, once your product team publishes one. Until then, your code. |
+| Name                 | Your code.                                                             |
+| Arguments and schema | Your code.                                                             |
+| The function         | Your code. StepHook never replaces it or decides whether it runs.      |
+
+- **Your code is the fallback.** With no key, or when StepHook can't be reached, each tool keeps the
+  description it has. `init` waits a second at most and never throws.
+- **New words arrive within about a minute** of a publish, without a restart.
+- **A tool without a published description** keeps the one in your code.
+
+## Which libraries it works with
+
+`wrap` knows no library: it reads the tool's description and finds its function. Each release is tested,
+with a stand-in for the model, on:
+
+- Vercel AI SDK
+- OpenAI SDK and OpenAI Agents
+- Claude SDK
+- LangChain
+- Mastra
+- A loop of your own over any model's API
+- An MCP server made with Vercel's `mcp-handler`
+
+Wrap the tool after its library has made it: `wrap(tool({ … }))`, not `tool(wrap({ … }))`. When `wrap`
+can't handle a tool, it says so once in the console and gives the tool back unchanged.
+
+## Use them with the page's tools
+
+One chatbot can have both kinds. Put your own tools last, so that yours win when two have the same name:
+the page's list comes from the visitor's browser, and a visitor can change it. With the Vercel AI SDK that is
+`tools: { ...pageTools, ...myTools }`.
+
+[Give your own chatbot the page's tools](/sdk/chatbot/) shows where the page's list comes from.
+
+## What StepHook receives
+
+The names of your wrapped tools, and for each call that the function ran, whether it worked or threw,
+how long it took, and which published version was in use. See the
+[`tool_ran` event](/reference/events/#tool_ran).
+
+**It never receives** what the tool was given, what it answered, an error's message, or the conversation.
+
+A call counts as failed when your function throws. When it returns an error as its answer, or the library
+catches the error first, as OpenAI Agents does, it counts as one that worked.
+
+## Serverless functions
+
+Counts leave in batches, a few seconds after a call. A function that stops as soon as it has answered
+would lose them, so await `stephook.flush()` at its end. `init` costs nothing when it is called again, so
+await it at the start of each request.
