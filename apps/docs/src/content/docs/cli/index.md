@@ -23,7 +23,7 @@ file in your repository.
 | Command                                             | What it does                                                             |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`init`](/cli/init/)                                | Installs the SDK and writes `stephook.config.ts`.                        |
-| [`drafts`](/cli/drafts/)                            | Saves, reads and removes draft journeys.                                 |
+| [`drafts`](/cli/drafts/)                            | Makes, changes, saves and removes draft journeys.                        |
 | [`look`](/cli/drafts/#see-what-is-on-the-page)      | Lists what is marked on your running page, and what can start there.     |
 | [`try`](/cli/drafts/#try-it)                        | Runs a journey on your page and says which step stopped it.              |
 | [`dev`](/cli/dev/)                                  | Lets your page on localhost run the drafts, or what you pulled.          |

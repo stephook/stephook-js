@@ -8,21 +8,9 @@ sidebar:
 StepHook has parts in three places: your page, your CI, and StepHook's cloud. Your server runs none of it. StepHook serves
 data to your page, never code, and it never changes what a visitor sees.
 
-```text
- Your build or a public npm CDN          StepHook's cloud
- ──────────────────────────────          ──────────────────────────────────────────
-  @stephook/sdk (code you choose)         Dashboard: elements, journeys,
-              │                           settings, results
-              ▼                                        │ publish (signs the bundle)
- ┌───────────── Your page ──────────────┐              ▼
- │ markers on your elements             │   signed site bundle (JSON) ──────────┐
- │ SDK: observer, tools() and           │◀── fetched, signatures checked ───────┘
- │      the WebMCP adapter              │
- │                                      │── journey events ──▶ event ingest ──▶ results
- └──────────────────────────────────────┘                          │
-                                                                    └──▶ PostHog, Amplitude
-                                                                        (if you set them up)
-```
+![Your page holds your markers and the SDK, which comes from npm or a public CDN. In StepHook's cloud, the dashboard publishes a signed site bundle. The SDK fetches it, and sends how runs went to event ingest, which feeds the results in the dashboard](../../../assets/page/what-runs-where.png)
+
+If you set them up, PostHog and Amplitude get the events from StepHook's cloud.
 
 ## In your page
 

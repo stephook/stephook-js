@@ -1,0 +1,15 @@
+<template>
+  <form data-stephook="booking-form">
+    <input data-stephook="book-date" type="date" />
+    <ul>
+      <li
+        v-for="service in services"
+        :key="service.slug"
+        data-stephook="service-row"
+        :data-stephook-id="service.slug"
+      >
+        {{ service.name }}
+      </li>
+    </ul>
+  </form>
+</template>

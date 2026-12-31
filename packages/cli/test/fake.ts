@@ -6,6 +6,7 @@ import { startDevServer } from '../src/commands/dev';
 import type { Context } from '../src/context';
 import type { CredentialStore } from '../src/credentials';
 import { main } from '../src/main';
+import { Cancelled } from '../src/prompt';
 
 export interface Recorded {
   method: string;
@@ -303,6 +304,10 @@ export interface Run {
   err: string;
 }
 
+/** Scripted answers: Escape, and a line that was emptied. */
+export const ESCAPE = '(escape)';
+export const NOTHING = '(nothing)';
+
 /** A context in a new empty folder, talking to `api`, with scripted answers to questions. */
 export async function harness(api: FakeStepHook, options: { interactive?: boolean } = {}) {
   const cwd = await mkdtemp(join(tmpdir(), 'stephook-cli-'));
@@ -331,23 +336,36 @@ export async function harness(api: FakeStepHook, options: { interactive?: boolea
     stdin: async () => stdin,
     prompt: {
       // A scripted answer per question: a choice's number or label, y or n, or the text typed.
-      select: async (question, choices) => {
+      select: async (question, choices, { initial } = {}) => {
         const answer = next(question);
+        if (answer === ESCAPE) throw new Cancelled();
+        if (answer === '' && initial !== undefined) return initial;
         const chosen =
-          choices[Number(answer) - 1] ?? choices.find((c) => c.label.trim() === answer);
+          choices[Number(answer) - 1] ??
+          choices.find(({ label }) =>
+            answer.startsWith('@') ? label.startsWith(answer.slice(1)) : label.trim() === answer,
+          );
         if (!chosen) throw new Error(`No choice "${answer}" for: ${question}`);
         out += `? ${question} ${chosen.label}\n`;
         return chosen.value;
       },
       confirm: async (question, initial = false) => {
         const answer = next(question).toLowerCase();
+        if (answer === ESCAPE) throw new Cancelled();
         out += `? ${question} ${answer}\n`;
         return answer === '' ? initial : answer === 'y' || answer === 'yes';
       },
       text: async (question, textOptions = {}) => {
-        const answer = next(question);
-        out += `? ${question} ${answer}\n`;
-        return answer || textOptions.initial || '';
+        for (;;) {
+          const answer = next(question);
+          out += `? ${question} ${answer}\n`;
+          // Enter keeps what is on the line, and NOTHING is an emptied line.
+          const typed =
+            answer === NOTHING ? '' : answer || textOptions.value || textOptions.initial || '';
+          const wrong = textOptions.check?.(typed);
+          if (wrong === undefined) return typed;
+          out += `! ${wrong}\n`;
+        }
       },
     },
     fetch: api.fetch,

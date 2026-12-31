@@ -27,7 +27,7 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 | [`login`](#login)         | Sign in or sign up in your browser, and add your first site.           |
 | [`link`](#link)           | Link a site, and upload the drafts kept on this machine.               |
 | [`sites`](#sites)         | List your sites, or add one.                                           |
-| [`drafts`](#drafts)       | List, read, save and remove draft journeys.                            |
+| [`drafts`](#drafts)       | Make, change, read, save and remove draft journeys.                    |
 | [`look`](#look)           | See what is marked on your running page, and what can start there.     |
 | [`try`](#try)             | Run a journey on your own page, in a browser.                          |
 | [`pull`](#pull)           | Copy the linked site's published journeys to this machine.             |
@@ -116,14 +116,14 @@ stephook sites [add] [--name <site name>] [--host <host>] [--json]
 
 ## `drafts`
 
-Works with draft journeys. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.
+Works with draft journeys. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `new` and `edit` ask you questions in the terminal, and need a person there and no linked site. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.
 
 ```sh
-stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--yes] [--json]
+stephook drafts [new|edit|show|save|remove|clear|adopt] [id, file or name] [--yes] [--json]
 ```
 
-- `action`: `list` (the default), `show`, `save`, `remove`, `clear` to remove them all, or `adopt` to take over the drafts of a folder you moved.
-- `id, file or name`: The id to show or remove, the JSON file to save (`-` reads standard input), or the name to adopt, from the list.
+- `action`: `list` (the default), `new` to make a journey by answering questions, `edit` to change one that way, `show`, `save`, `remove`, `clear` to remove them all, or `adopt` to take over the drafts of a folder you moved.
+- `id, file or name`: The id to edit, show or remove, the JSON file to save (`-` reads standard input), or the name to adopt, from the list.
 
 | Flag          | Takes    | What it does                                                                                                              |
 | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
