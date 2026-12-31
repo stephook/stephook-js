@@ -16,6 +16,12 @@ lockfile names (pnpm, Yarn, Bun or npm). It writes `stephook.config.ts` if there
 one that exists. Then it prints the two lines that start the SDK, and where they go in the framework
 it finds: Next.js, Nuxt, SvelteKit, Astro, Remix, React Router 7 or Vite.
 
+It stops before it changes anything when your repository has uncommitted changes, or when there is no
+git repository. That way your diff shows only what the setup added, and you can undo it. Commit or
+stash your work first. To go on anyway, such as for a site that isn't kept in git, run
+`npx stephook init --allow-dirty`. Once the SDK and the config are there, `init` changes nothing and
+doesn't look.
+
 Without a `package.json`, it prints the script tag to add to your pages instead.
 
 It needs no account and writes no journey. Next, [save a draft and try it](/cli/drafts/) on your own
@@ -33,7 +39,8 @@ still need; a `✖` is broken and makes the command fail. It makes no network re
 and never prints a token, so its output is safe to paste into an issue.
 
 Run it from your site's folder. With no config file and no git repository there, it doesn't check your
-source for site keys, and says so.
+source, and says so. In a project it warns about a placeholder site key, a key other than the linked one,
+a `stephook.init` without a site key, and an option that `stephook.init` does not have.
 
 Pass your site's address to also check that its `Content-Security-Policy` lets StepHook connect: `npx stephook doctor --url https://shop.example`.
 That reads only the headers of the page at that address.

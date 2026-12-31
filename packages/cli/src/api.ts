@@ -52,7 +52,7 @@ export async function requireCredential(ctx: Context): Promise<Credential> {
   const found = await credential(ctx);
   if (!found) {
     throw new CliError(
-      'Not signed in. Run `stephook login`, or set STEPHOOK_TOKEN in CI.',
+      'Not signed in. Run `npx stephook login` to sign in or create a free account, or set STEPHOOK_TOKEN in CI.',
       1,
       'not_signed_in',
     );
@@ -163,7 +163,14 @@ export interface Me {
         scope: 'read' | 'drafts' | 'register' | 'publish';
       };
   permissions: string[];
-  organization: { id: string; name: string; plan: string; limits: { sites: number } };
+  organization: {
+    id: string;
+    name: string;
+    plan: string;
+    limits: { sites: number };
+    /** Terms an admin still has to accept. Until then StepHook answers a sign-in only `/me`. */
+    pendingTerms?: { acceptUrl?: string };
+  };
 }
 
 export interface Site {

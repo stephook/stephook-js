@@ -67,8 +67,20 @@ export function checkDraft(document: unknown): DraftIssue[] {
   const result = validateJourney(document);
   return result.ok
     ? []
-    : result.errors.map(({ at, code, message }) => issue(document, at, code, message));
+    : result.errors.map(({ at, code, message }) =>
+        issue(
+          document,
+          at,
+          code,
+          isVariableInside(message) ? `${message} ${VARIABLE_PLACE}` : message,
+        ),
+      );
 }
+
+/** Coding agents often put a step's variable inside its marker. The format's answer names only what fits there. */
+const isVariableInside = (message: string) => /^Unknown field: [^.]*"variable"/.test(message);
+const VARIABLE_PLACE =
+  'A variable goes beside the marker: { "fill": "visit-phone", "variable": "phone", "schema": { "type": "string" } }.';
 
 /** Where a person reviews the draft in the dashboard. */
 export const dashboardUrl = (ctx: Context, siteId: string, id: string) =>

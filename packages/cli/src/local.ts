@@ -31,6 +31,8 @@ export interface ProjectInfo {
   root: string;
   /** Where the developer's app runs, from the last `stephook try`. */
   url?: string;
+  /** The site of the last `stephook pull`: the pulled file holds its key, not its name. */
+  site?: { key: string; name?: string; keys?: string[] };
 }
 
 const place = (ctx: Context, project: Project): ProjectPlace => projectPlace(project.root, ctx.env);
@@ -182,6 +184,16 @@ export type ProjectBundle = {
   /** Local drafts, what was pulled, or what an earlier CLI pulled into the repository. */
   from: 'drafts' | 'pulled' | 'old';
 };
+
+/** The site a pulled bundle is for, as far as this machine knows it. */
+export async function pulledSite(
+  ctx: Context,
+  project: Project,
+  key: unknown,
+): Promise<{ name?: string; keys?: string[] } | undefined> {
+  const site = (await readInfo(place(ctx, project)))?.site;
+  return site?.key === key ? site : undefined;
+}
 
 /**
  * The bundle a command reads for this project, or `undefined` when there is none. With no site key

@@ -15,6 +15,10 @@ The CLI prints a code and opens StepHook in your browser. Sign in, or sign up if
 yet, check that the code matches and approve the device. A new account is free and gets an
 organization of its own.
 
+With a new account, the next page asks you to accept StepHook's terms, and the CLI waits until you
+have. Only an admin can accept them, and until one has, StepHook refuses the CLI's other commands
+and says where to go. If you aren't an admin, `login` gives you the address to send to one.
+
 The first time, the CLI then asks for a name for your first site and the host it runs on, such as
 `example.com`, and prints the site key. A site key is public: it goes in your pages. You can add the
 host later in the dashboard; a site needs one before its first publish. To answer without being

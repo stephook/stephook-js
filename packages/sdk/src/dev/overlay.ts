@@ -14,6 +14,7 @@ import { DEV, PERFORM, type DevView, type Performs } from '../dev-hook';
 import type { StephookEvent } from '../events';
 import { idOf, keyOf, MARKED, withKey } from '../markers';
 import type { Stephook } from '../shell';
+import { lockup } from './logo';
 
 /** The overlay's element name. A production build is checked for it, and must not hold it. */
 export const OVERLAY_TAG = 'stephook-dev-overlay';
@@ -139,17 +140,20 @@ const STYLE = `
 :host { all: initial; }
 * { box-sizing: border-box; font-family: 'Public Sans', system-ui, sans-serif; }
 .toggle { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; border: 0; border-radius: 999px;
-  padding: 8px 14px; background: #0f1b2d; color: #f6b93b; font: 600 13px/1 'Figtree', system-ui, sans-serif;
-  cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
-.panel { position: fixed; right: 16px; bottom: 60px; z-index: 2147483647; width: min(420px, calc(100vw - 32px));
-  max-height: min(70vh, 640px); overflow: auto; background: #fff; color: #0f1b2d; border-radius: 10px;
+  padding: 8px 14px; background: #111433;
+  cursor: pointer; box-shadow: 0 0 0 1px rgb(255 255 255 / .2), 0 2px 8px rgb(0 0 0 / .3); }
+.panel { position: fixed; right: 16px; bottom: 68px; z-index: 2147483647; width: min(420px, calc(100vw - 32px));
+  max-height: min(70vh, 640px); overflow: auto; background: #fff; color: #111433; border-radius: 10px;
   box-shadow: 0 8px 28px rgb(0 0 0 / .25); font-size: 13px; line-height: 1.4; }
 .panel[hidden] { display: none; }
-header { position: sticky; top: 0; background: #0f1b2d; color: #fff; padding: 10px 12px; display: flex;
+header { position: sticky; top: 0; background: #111433; color: #fff; padding: 10px 12px; display: flex;
   gap: 8px; align-items: center; justify-content: space-between; }
-header strong { font-family: 'Figtree', system-ui, sans-serif; color: #f6b93b; }
+svg { display: block; }
+.lockup { width: 104px; flex: none; }
+header .row { flex: none; }
+.brand { display: flex; align-items: center; gap: 10px; }
 header small { color: #c9d2e0; }
-button.small { border: 1px solid #c9d2e0; background: #fff; color: #0f1b2d; border-radius: 6px; padding: 3px 8px;
+button.small { border: 1px solid #c9d2e0; background: #fff; color: #111433; border-radius: 6px; padding: 3px 8px;
   font-size: 12px; cursor: pointer; }
 header button.small { background: transparent; color: #fff; border-color: #51607a; }
 section { padding: 10px 12px; border-top: 1px solid #e6eaf0; }
@@ -157,6 +161,9 @@ h3 { margin: 0 0 2px; font: 600 14px/1.3 'Figtree', system-ui, sans-serif; }
 .muted { color: #5b6880; }
 .tag { display: inline-block; border-radius: 4px; padding: 0 5px; margin-right: 4px; background: #eef1f6;
   font-size: 11px; }
+.origin { background: #f6f8fb; border-top: 0; padding: 8px 12px; }
+.origin strong { display: block; }
+.origin .newer { background: #fdf0d2; border-left: 3px solid #f2a71b; margin: 6px 0 0; padding: 6px 8px; }
 .tag.off { background: #fde8e8; color: #9b1c1c; }
 ol { margin: 6px 0; padding-left: 20px; }
 li.current { font-weight: 600; color: #b45309; }
@@ -165,11 +172,108 @@ code, textarea, pre { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, m
 textarea { width: 100%; min-height: 64px; margin: 6px 0; border: 1px solid #c9d2e0; border-radius: 6px; padding: 6px; }
 pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fb; border-radius: 6px; padding: 6px; margin: 6px 0 0; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
-.box { position: fixed; z-index: 2147483646; pointer-events: none; border: 2px solid #f6b93b; border-radius: 3px; }
-.box.focus { border-color: #b45309; background: rgb(246 185 59 / .15); }
-.box span { position: absolute; left: -2px; top: -18px; background: #0f1b2d; color: #f6b93b; font-size: 11px;
+.box { position: fixed; z-index: 2147483646; pointer-events: none; border: 2px solid #f2b233; border-radius: 3px; }
+.box.focus { border-color: #b45309; background: rgb(242 178 51 / .15); }
+.box span { position: absolute; left: -2px; top: -18px; background: #111433; color: #f2b233; font-size: 11px;
   padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
 `;
+
+/** What `stephook dev` says of the bundle it serves. An earlier CLI says nothing. */
+interface ServedFrom {
+  from?: 'drafts' | 'pulled' | 'file';
+  draft?: boolean;
+  release?: number;
+  site?: string;
+  environment?: string;
+  at?: string;
+  /** The folder `stephook dev` runs in. */
+  project?: string;
+  /** Where the dev server says whether StepHook has something newer. */
+  newest?: string;
+}
+
+/** The dev server's answer to that. Empty when it doesn't know: signed out, or offline. */
+export interface Newest {
+  newer?: boolean;
+  checkedAt?: string;
+}
+
+const servedFromOf = (bundle: DevView['bundle']): ServedFrom =>
+  (bundle as { servedFrom?: ServedFrom } | undefined)?.servedFrom ?? {};
+
+/** A time as a person says it, with the day unless it is today. */
+function when(at: string | undefined): string {
+  const time = new Date(at ?? '');
+  if (Number.isNaN(time.getTime())) return '';
+  const today = time.toDateString() === new Date().toDateString();
+  const day = today ? 'today' : time.toLocaleDateString(undefined, { dateStyle: 'medium' });
+  return ` ${day} at ${time.toLocaleTimeString(undefined, { timeStyle: 'short' })}`;
+}
+
+/**
+ * Where the page's journeys come from: a title, and a line on what that means. The same journey
+ * looks the same from everywhere, so without this nobody can tell whether a pull or a publish
+ * reached the page.
+ */
+export function originOf(
+  { source, bundle, journeys }: Pick<DevView, 'source' | 'bundle' | 'journeys'>,
+  { newer, checkedAt }: Newest = {},
+): { title: string; text: string; newer?: string } | undefined {
+  if (source === 'stephook' || source === 'saved') {
+    return {
+      title: `Published, release ${bundle?.version ?? '?'}`,
+      text:
+        source === 'stephook'
+          ? 'Loaded from StepHook, as on your live site.'
+          : 'The copy this browser kept. StepHook has not answered yet.',
+    };
+  }
+  if (source !== 'local') {
+    return journeys.length > 0
+      ? { title: 'From this page\u2019s code', text: 'Passed to init. Not from StepHook.' }
+      : undefined;
+  }
+  const { from, draft, release, site, environment, at, project } = servedFromOf(bundle);
+  const folder = project === undefined ? '' : `Project ${project}. `;
+  if (from === 'drafts') {
+    return {
+      title: 'Local draft',
+      text: `${folder}Only on this machine, not in StepHook. Changed${when(at)}.`,
+    };
+  }
+  if (from === 'pulled') {
+    const named = `${site ?? 'StepHook'}${environment === 'staging' ? ' (staging)' : ''}`;
+    const what = draft ? 'draft' : 'release';
+    const pull = `\`npx stephook pull${draft ? ' --drafts' : ''}\` and reload`;
+    const pulled = `${folder}Pulled from StepHook${when(at)}.`;
+    return {
+      title: draft ? `Draft from ${named}` : `Published, release ${release ?? '?'} of ${named}`,
+      text:
+        newer === undefined
+          ? `${pulled} Later changes there show after you run ${pull}.`
+          : newer
+            ? pulled
+            : `${pulled} It is the newest ${what}, checked${when(checkedAt)}.`,
+      ...(newer ? { newer: `StepHook has a newer ${what}. To get it, run ${pull}.` } : {}),
+    };
+  }
+  return from === 'file'
+    ? { title: 'From a file', text: `The one you gave \`stephook dev\`. Changed${when(at)}.` }
+    : {
+        title: 'From stephook dev',
+        text: project
+          ? `${folder}No draft is saved in it yet.`
+          : 'A local draft, or what you pulled last.',
+      };
+}
+
+/** What to do when `stephook dev` serves another project, whose journeys the page leaves alone. */
+export function refusedOf(refused: DevView['refused']): string | undefined {
+  if (!refused) return undefined;
+  const { project, site } = servedFromOf(refused);
+  const other = project ?? site;
+  return `\`stephook dev\` is running for another project${other ? `, ${other}` : ''}, so its journeys are not used here. Stop it, then run \`npx stephook dev\` in this page's project.`;
+}
 
 type Child = Node | string | false | undefined;
 
@@ -192,6 +296,10 @@ const stepsOf = (journey: JourneyData) =>
     key: locatorOf(step)?.key,
     variable: step.variable,
   }));
+
+/** A text whose commands stand between backticks. */
+const withCode = (text: string): Child[] =>
+  text.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
 
 /**
  * Shows the development overlay: the page's journeys, each step's
@@ -220,8 +328,8 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   root.append(el('style', {}, STYLE));
   const toggle = el(
     'button',
-    { class: 'toggle', type: 'button', 'aria-expanded': 'false' },
-    'StepHook',
+    { class: 'toggle', type: 'button', 'aria-label': 'StepHook', 'aria-expanded': 'false' },
+    lockup(),
   );
   const panel = el('div', { class: 'panel', role: 'dialog', 'aria-label': 'StepHook dev overlay' });
   panel.hidden = true;
@@ -235,6 +343,26 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   let showMarkers = false;
   let focusKey: string | undefined;
   let frame = 0;
+  let newest: Newest = {};
+  let askedFor: DevView['bundle'];
+
+  /** Asks the dev server once for each bundle, and again when the panel is opened. */
+  const askNewest = ({ source, bundle }: DevView) => {
+    if (source !== 'local' || bundle === askedFor) return;
+    askedFor = bundle;
+    newest = {};
+    const url = servedFromOf(bundle).newest;
+    if (!url || !URL.canParse(url) || !isLoopback(new URL(url).hostname)) return;
+    void fetch(url, { credentials: 'omit' })
+      .then((response) => response.json() as Promise<Newest>)
+      .then((answer) => {
+        if (bundle !== askedFor) return;
+        newest = answer;
+        render();
+      })
+      // With no answer the overlay says nothing about it.
+      .catch(() => {});
+  };
 
   const liveOf = (id: string) => {
     let entry = live.get(id);
@@ -245,6 +373,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
   const setOpen = (open: boolean) => {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
+    askedFor = undefined;
     if (open) render();
   };
   toggle.addEventListener('click', () => setOpen(panel.hidden === true));
@@ -456,7 +585,9 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       '×',
     );
     closeButton.addEventListener('click', () => setOpen(false));
-    const source = view.source ? `${view.source} bundle` : 'no bundle';
+    askNewest(view);
+    const origin = originOf(view, newest);
+    const refused = refusedOf(view.refused);
     const keys = new Set(
       [...document.querySelectorAll<HTMLElement>(MARKED)]
         .filter((element) => !host.contains(element))
@@ -466,24 +597,43 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
       el(
         'header',
         {},
-        el(
-          'div',
-          {},
-          el('strong', {}, 'StepHook'),
-          ' ',
-          el('small', {}, `dev · ${source} · ${keys.size} marker keys`),
-        ),
+        el('div', { class: 'brand' }, lockup(), el('small', {}, `dev · ${keys.size} marker keys`)),
         el('div', { class: 'row' }, markersButton, closeButton),
       ),
-      ...(view.journeys.length > 0
-        ? view.journeys.map((entry) => journeyCard(entry, view.variables))
-        : [
+      ...(refused
+        ? [
             el(
               'section',
-              { class: 'muted' },
-              'No journey is on this page yet. Run `npx stephook dev` beside your app, and ask your coding agent to run `npx stephook guide` and follow it. A draft it saves shows here when you reload the page.',
+              { class: 'origin' },
+              el('p', { class: 'newer', role: 'status' }, ...withCode(refused)),
             ),
-          ]),
+          ]
+        : []),
+      ...(origin
+        ? [
+            el(
+              'section',
+              { class: 'origin', 'aria-label': 'Where these journeys come from' },
+              el('strong', {}, origin.title),
+              el('span', { class: 'muted' }, ...withCode(origin.text)),
+              origin.newer !== undefined &&
+                el('p', { class: 'newer', role: 'status' }, ...withCode(origin.newer)),
+            ),
+          ]
+        : []),
+      ...(view.journeys.length > 0
+        ? view.journeys.map((entry) => journeyCard(entry, view.variables))
+        : refused
+          ? []
+          : [
+              el(
+                'section',
+                { class: 'muted' },
+                ...withCode(
+                  'No journey is on this page yet. Run `npx stephook dev` beside your app, and ask your coding agent to run `npx stephook guide` and follow it. A draft it saves shows here when you reload the page.',
+                ),
+              ),
+            ]),
     );
   };
 

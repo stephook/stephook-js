@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { choose, fill, holds, obstacle } from '../src/perform/page';
 import { allMarked, explainProblem, fitsKind, markedAround } from '../src/markers';
 
+// jsdom lays nothing out, so everything on the page counts as shown.
+Element.prototype.checkVisibility = () => true;
+
 const page = (html: string) => {
   document.body.innerHTML = html;
   return document.body.firstElementChild as HTMLElement;

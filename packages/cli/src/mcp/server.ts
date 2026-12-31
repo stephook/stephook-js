@@ -10,7 +10,14 @@ import {
 } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { credential, mask, origin } from '../api';
-import { pollDeviceGrant, saveSignIn, startDeviceGrant, type DeviceGrant } from '../commands/login';
+import {
+  pendingTerms,
+  pollDeviceGrant,
+  saveSignIn,
+  startDeviceGrant,
+  waitForTerms,
+  type DeviceGrant,
+} from '../commands/login';
 import { CliError, type Context } from '../context';
 import { failureOf, parse, runForJson, type Failure } from '../run';
 import { SETUP_GUIDE } from '../setup-guide';
@@ -84,6 +91,8 @@ export function createServer(ctx: Context, version: string): McpServer {
     { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS },
   );
   let pending: (DeviceGrant & { id: string }) | undefined;
+  /** A sign-in that is saved, while its organization's terms are still to accept. */
+  let awaitingTerms: string | undefined;
 
   const secrets = async () => {
     const found = [ctx.env.STEPHOOK_TOKEN?.trim() ?? ''];
@@ -132,6 +141,20 @@ export function createServer(ctx: Context, version: string): McpServer {
     const { me, where } = await saveSignIn(ctx, token);
     pending = undefined;
     const role = me.principal.credential === 'site_token' ? 'site token' : me.principal.role;
+    const terms = pendingTerms(ctx, me);
+    if (terms) {
+      awaitingTerms = terms.isAdmin ? token : undefined;
+      return json({
+        status: 'waiting_for_terms',
+        url: terms.url,
+        organization: me.organization.name,
+        role,
+        next: terms.isAdmin
+          ? "Signed in. The person now accepts StepHook's terms, on the page their browser is on after approving, or at this address. You can't do it for them. Call `login` again to wait for it."
+          : "Signed in, but an admin of the organization has to accept StepHook's terms first, at this address. Tell the person to ask one, and stop here: nothing else works until then.",
+      });
+    }
+    awaitingTerms = undefined;
     return json({
       status: 'signed_in',
       organization: me.organization.name,
@@ -164,12 +187,19 @@ export function createServer(ctx: Context, version: string): McpServer {
     {
       title: 'Sign in to StepHook',
       description:
-        'Signs this machine in to StepHook, or signs the person up. The first call returns an address and a code: show both to the person, who opens the address and approves. Call again to wait for the approval. The token is saved where the CLI keeps it and never returned.',
+        'Signs this machine in to StepHook, or signs the person up. The first call returns an address and a code: show both to the person, who opens the address and approves. Call again to wait for the approval, and with a new account for the person to accept the terms. The token is saved where the CLI keeps it and never returned.',
       inputSchema: z.object({}),
       annotations: { openWorldHint: true, destructiveHint: false },
     },
     tool(async (_args, extra) => {
       if (pending && pending.expiresAt <= Date.now()) pending = undefined;
+      if (awaitingTerms && !pending) {
+        const token = awaitingTerms;
+        // Kept only while the wait goes on: after a failure the next call starts afresh.
+        awaitingTerms = undefined;
+        await waitForTerms(ctx, token, LOGIN_WAIT_MS);
+        return signedIn(token);
+      }
       if (pending) {
         const view = answered(extra, 'sign-in');
         if (view.kind === 'elicit' && view.action !== 'accept') {

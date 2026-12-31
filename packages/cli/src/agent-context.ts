@@ -14,7 +14,8 @@ import { loadBundle } from './bundle-file';
 import { findConfig, loadProject, type Project } from './config';
 import type { Context } from './context';
 import { bundleOf, localDrafts, placeOf, projectBundle } from './local';
-import { isInRepository, scanMarkers } from './markers/scan';
+import { isInRepository } from './git';
+import { scanMarkers } from './markers/scan';
 import { linkedSite } from './site';
 
 /** Said once, above everything people typed in the dashboard. */
@@ -60,6 +61,12 @@ export const EXAMPLE_JOURNEY: JourneyData = {
   steps: [
     { fill: 'visit-day', schema: { type: 'string', format: 'date', examples: ['2027-03-01'] } },
     { choose: 'visit-reason', schema: { type: 'string', enum: ['repair', 'advice'] } },
+    // From the page, for a customer who is signed in. The schema is needed all the same.
+    {
+      fill: 'visit-phone',
+      variable: 'phone',
+      schema: { type: 'string', examples: ['604 555 0199'] },
+    },
     { confirm: 'visit-submit', level: 'ask' },
     { waitFor: 'visit-booked' },
   ],
@@ -226,7 +233,7 @@ export async function agentContext(ctx: Context): Promise<AgentContext> {
       stepKinds: STEP_KINDS,
       exampleJourney: EXAMPLE_JOURNEY,
       variables:
-        "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`. The site's own code gives a function for it, stephook.init({ variables: { phone: async () => (await getCurrentUser())?.phone } }), the name written out. StepHook asks it each time it fills the field. It must read the live session or ask the server, and return nothing when nobody is signed in. Never read localStorage or sessionStorage, and never close over a user a component was given: on a shared computer the next user's form would get the last one's details. The step is then not an argument. With `override: true` an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
+        "A fill or choose step can take its value from the page instead of the agent: `variable: 'phone'`, beside the marker and the `schema`, as in the example. The site's own code gives a function for it, stephook.init({ variables: { phone: async () => (await getCurrentUser())?.phone } }), the name written out. StepHook asks it each time it fills the field. It must read the live session or ask the server, and return nothing when nobody is signed in. Never read localStorage or sessionStorage, and never close over a user a component was given: on a shared computer the next user's form would get the last one's details. The step is then not an argument. With `override: true` an agent may give another value. Use one only for what the page knows about its signed-in user and doesn't fill in itself. Never for a password, payment details, a one-time code, a consent box or a value that must be right: the user can edit the field.",
     },
     markerRules: MARKER_RULES,
     site: { linked: false, reason: '' },

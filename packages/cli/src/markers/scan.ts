@@ -1,7 +1,7 @@
-import { execFile } from 'node:child_process';
 import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { variablesIn } from './variables';
+import { keylessInitsIn, unknownOptionsIn, variablesIn } from './variables';
+import { git } from '../git';
 
 /**
  * Finds `data-stephook` values by plain text search, the same in any framework or template
@@ -158,18 +158,6 @@ export function variablesInText(text: string): { name: string; line: number }[] 
   return variablesIn(text).map(({ name, at }) => ({ name, line: lineAt(text, at) }));
 }
 
-const git = (cwd: string, args: string[]) =>
-  new Promise<string | undefined>((resolve) => {
-    execFile('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
-      resolve(error ? undefined : stdout),
-    );
-  });
-
-/** Whether `dir` is in a git repository, whose files git can list. */
-export async function isInRepository(dir: string): Promise<boolean> {
-  return (await git(dir, ['rev-parse', '--show-toplevel'])) !== undefined;
-}
-
 function skipped(path: string): boolean {
   return path.split(/[\\/]/).some((part) => SKIPPED_DIRS.has(part)) || BINARY.test(path);
 }
@@ -287,23 +275,38 @@ export async function scanMarkers(root: string): Promise<ScanResult> {
 const SITE_KEY_LITERAL =
   /(?:siteKey["']?\s*:|data-site-key\s*=)\s*\{?\s*(["'`])([^"'`\n]{1,80})\1/g;
 
+/** What is wrong where `init` has no site key, after the file and line. */
+export const NO_KEY =
+  'starts StepHook without a site key, so visitors get no journey: pass `siteKey: config.siteKey` from stephook.config.ts';
+
+export interface Setup {
+  siteKeys: { key: string; file: string; line: number }[];
+  /** What `stephook.init` is given and doesn't have. */
+  unknownOptions: { name: string; file: string; line: number }[];
+  /** Where `stephook.init` is given no site key. */
+  keylessInits: { file: string; line: number }[];
+}
+
 /**
- * Site keys written in the source, where a page sets one. A placeholder from a
- * sample, or a key for another site, is the usual reason nothing loads.
+ * How the source sets StepHook up. A placeholder from a sample, a key for another site or a key in
+ * an option that `init` doesn't have is the usual reason nothing loads.
  */
-export async function siteKeysInSource(
-  root: string,
-): Promise<{ key: string; file: string; line: number }[]> {
+export async function setupInSource(root: string): Promise<Setup> {
   const { files, base } = await sourceFiles(root);
-  const found: { key: string; file: string; line: number }[] = [];
+  const found: Setup = { siteKeys: [], unknownOptions: [], keylessInits: [] };
   for (const file of files) {
     if (/stephook\.config\.[cm]?[jt]s$/.test(file)) continue;
     const text = await readText(join(root, file));
-    if (text === undefined || !(text.includes('siteKey') || text.includes('data-site-key')))
-      continue;
+    if (text === undefined) continue;
     const source = relative(base, join(root, file)).split(sep).join('/');
     for (const m of text.matchAll(SITE_KEY_LITERAL)) {
-      found.push({ key: m[2] ?? '', file: source, line: lineAt(text, m.index) });
+      found.siteKeys.push({ key: m[2] ?? '', file: source, line: lineAt(text, m.index) });
+    }
+    for (const { name, at } of unknownOptionsIn(text)) {
+      found.unknownOptions.push({ name, file: source, line: lineAt(text, at) });
+    }
+    for (const at of keylessInitsIn(text)) {
+      found.keylessInits.push({ file: source, line: lineAt(text, at) });
     }
   }
   return found;

@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'tsdown';
 import { inlineScript } from './inline-script.ts';
 
-const stub = (file: string) => fileURLToPath(new URL(`./src/script/${file}`, import.meta.url));
+const scriptLoaders = fileURLToPath(new URL('./src/script/loaders.ts', import.meta.url));
 
 export default defineConfig([
   {
@@ -41,10 +41,12 @@ export default defineConfig([
     dts: false,
     clean: false,
     deps: { alwaysBundle: [/.*/] },
-    alias: {
-      '@w3c/webmcp-polyfill/auto': stub('polyfill.ts'),
-      '@stephook/protocol/validate': stub('validate.ts'),
-    },
+    plugins: [
+      {
+        name: 'one-file',
+        resolveId: (id: string) => (id.endsWith('/loaders') ? scriptLoaders : null),
+      },
+    ],
     outputOptions: { codeSplitting: false, entryFileNames: '[name].global.js', comments: false },
   },
 ]);

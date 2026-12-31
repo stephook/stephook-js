@@ -8,7 +8,8 @@ import { CliError, type Context } from '../context';
 import { versionOf } from '../installed';
 import { placeOf, projectBundle } from '../local';
 import { MARK, paint } from '../ui';
-import { isInRepository, siteKeysInSource } from '../markers/scan';
+import { isInRepository } from '../git';
+import { NO_KEY, setupInSource, type Setup } from '../markers/scan';
 import { asLocalBundle } from './dev';
 
 type Status = 'ok' | 'warn' | 'fail';
@@ -156,7 +157,7 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
         () => undefined,
       )
     : undefined;
-  let inSource: Awaited<ReturnType<typeof siteKeysInSource>> = [];
+  let inSource: Setup = { siteKeys: [], unknownOptions: [], keylessInits: [] };
   if (!configPath && !(await isInRepository(root))) {
     // Nothing marks where a project starts or ends: in a home folder, a search would read all of it.
     add(
@@ -165,12 +166,18 @@ export async function doctor(ctx: Context, version: string, url?: string): Promi
     );
   } else {
     try {
-      inSource = await siteKeysInSource(root);
+      inSource = await setupInSource(root);
     } catch (error) {
       add('warn', `Could not check your source for site keys: ${scanFailure(error, root)}`);
     }
   }
-  for (const { key, file: where, line } of inSource) {
+  for (const { name, file: where, line } of inSource.unknownOptions) {
+    add('warn', `${where}:${line} gives stephook.init "${name}", an option it does not have`);
+  }
+  for (const { file: where, line } of inSource.keylessInits) {
+    add('warn', `${where}:${line} ${NO_KEY}`);
+  }
+  for (const { key, file: where, line } of inSource.siteKeys) {
     if (!isSiteKey(key)) {
       add(
         'warn',

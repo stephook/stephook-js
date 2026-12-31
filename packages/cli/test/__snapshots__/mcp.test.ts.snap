@@ -4,7 +4,7 @@ exports[`stephook mcp > the guided setup > says its version, and changes only wi
 {
   "text": "# Set up StepHook in this project
 
-Setup guide, version 6.
+Setup guide, version 7.
 
 You are setting StepHook up in this repository, together with its developer. StepHook lets a product team publish journeys: tasks an agent can carry out for a visitor on a website, through the page's own fields and buttons. You start without an account: the journeys you write are drafts on this machine, and they run only on the developer's own page on localhost. When the developer likes what they see, they sign up, and you upload the drafts for their product team. Nothing is live at the end. A person on the product team reviews each draft, switches it on and publishes it.
 
@@ -24,10 +24,11 @@ Every step below is a command. If you have the tools of the \`stephook\` MCP ser
 
 ## 1. Look at what is there
 
-1. Run \`context\` (\`context\`). Read the journey format and its example, the step kinds, the marker rules, the keys the source already has and the journeys there are, before you write anything.
-2. If \`site.linked\` is true, this project has a site. Tell the developer which one. Your drafts then go to StepHook as you save them, so after each save run \`pull --drafts\` (\`pull_drafts\`) before you try it. If you are not signed in, do step 6 first.
-3. If \`@stephook/sdk\` is not in the project's dependencies, tell the developer what \`npx stephook init\` does (it installs the SDK and writes \`stephook.config.ts\`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser. If the SDK is there but older than 0.9, ask to update it: an older one can't read \`data-stephook\`.
-4. If you run on a machine that is thrown away, such as a cloud agent's, tell the developer now that drafts kept on it are lost with it. Offer to do step 6 before you write any.
+1. Run \`git status\`. If there are uncommitted changes, ask the developer to commit or stash them before you change any file, so that their diff shows only what you added. If there is no repository, offer to run \`git init\` and make a first commit. Never commit or stash without asking. If the developer wants to go on as it is, do so, and add \`--allow-dirty\` to \`init\` below.
+2. Run \`context\` (\`context\`). Read the journey format and its example, the step kinds, the marker rules, the keys the source already has and the journeys there are, before you write anything.
+3. If \`site.linked\` is true, this project has a site. Tell the developer which one. Your drafts then go to StepHook as you save them, so after each save run \`pull --drafts\` (\`pull_drafts\`) before you try it. If you are not signed in, do step 6 first.
+4. If \`@stephook/sdk\` is not in the project's dependencies, or there is no \`stephook.config.ts\`, tell the developer what \`npx stephook init\` does (it installs the SDK and writes \`stephook.config.ts\`), and run it when they agree, before you change any other file: it stops on uncommitted changes, yours too. Add the lines it prints to start the SDK, where the app starts in the browser, with \`siteKey: config.siteKey\` in them. The key is empty until the site is linked, and \`link\` only writes it to that file: a page that doesn't pass it on would get nothing then. Right after them, add the dev overlay, in development only, so that the developer sees the journeys on their own page: inside \`if (import.meta.env.DEV)\`, or \`if (process.env.NODE_ENV !== 'production')\` where the bundler has no \`import.meta.env\`, put \`import('@stephook/sdk/dev').then(({ overlay }) => overlay(stephook))\`. The condition has to be one the bundler works out, so that a production build never holds the overlay. Tell the developer that the StepHook button in the corner is theirs alone. If the SDK is there but older than 0.9, ask to update it: an older one can't read \`data-stephook\`.
+5. If you run on a machine that is thrown away, such as a cloud agent's, tell the developer now that drafts kept on it are lost with it. Offer to do step 6 before you write any.
 
 ## 2. Propose journeys
 
@@ -44,13 +45,13 @@ Prefer tasks a visitor often comes for and can finish on one or two pages. Leave
 
 For each journey the developer picked, add \`data-stephook\` to every element it fills, chooses from, presses, waits for or reads, to the element that shows the task has started, and to the element that shows it is done. Use a key the source already has for the same kind of thing. On the rows of a list, repeat one key and give each row its \`data-stephook-id\`. Write each key out whole: one that is put together while the code runs can't be found. Two fields that ask for different things get two keys, also when they take turns in the same place: a journey tells them apart with a \`branch\`.
 
-The element that shows the task is done must appear only then. If the page has none, for example because one line shows both the errors and the success, attributes are not enough. Show the developer the smallest change that would give it one, and make it only when they agree. Never add a second message: a visitor would see it. Keep the one line, and let it carry the marker only while it shows the success. In a script, that is \`line.dataset.stephook = 'booked'\` on success and \`delete line.dataset.stephook\` before each new attempt to send the form. In a framework, render the same line in two branches, with the marker on the one for success.
+The element that shows the task is done must appear only then. If the page has none, for example because one line shows both the errors and the success, attributes are not enough. Show the developer the smallest change that would give it one, and make it only when they agree. Never add a second message: a visitor would see it. Keep the one line, and let it carry the marker only while it shows the success. In a script, that is \`line.dataset.stephook = 'booked'\` on success. Then \`delete line.dataset.stephook\` as soon as the visitor starts on the next one, for example at the form's next \`input\` event, and before each new attempt to send it: a success left over from the last one can't show that the next one worked. Take away the attribute only, and leave the words in the line as they are. In a framework, render the same line in two branches, with the marker on the one for success.
 
 Then show the developer the change. It must add attributes and nothing else.
 
 ## 4. Save drafts and try them
 
-Start the app the way the project already starts it. Then do this for one journey at a time.
+Start the app the way the project already starts it. If it was running before you added the SDK or the overlay, restart it: a dev server such as Vite's can fail to load a package it did not know when it started. Then do this for one journey at a time.
 
 1. Run \`look http://localhost:<port>/<page>\` (\`look\`) on the page the journey starts on. It opens the page in a browser with no window and lists the markers there, which of them a visitor could use now, and what each offers to choose from. A marker that is hidden needs an earlier step that shows it. It needs Playwright in the project: if that is missing, ask the developer before you add it.
 2. Write its document in the format \`context\` returned, with an example value for each argument that has no short list of choices. Save it with \`drafts save <file>\`, or \`drafts save -\` to read it from standard input (\`save_draft\`).
@@ -63,18 +64,18 @@ Start the app the way the project already starts it. Then do this for one journe
 ## 5. Show the developer
 
 1. Run \`npx stephook dev\` beside the app, and leave it running. Pages on localhost then run the drafts.
-2. Read each journey out with \`drafts show <id>\` (\`read_draft\`): what it does, in plain sentences. To watch it on their own page, the developer opens the page it starts on and presses Run in the overlay of \`@stephook/sdk/dev\`, which shows every step as it runs. If the app doesn't load the overlay yet, offer to add it where the SDK starts, in development only: \`const { overlay } = await import('@stephook/sdk/dev')\`, then \`overlay(stephook)\`.
+2. Read each journey out with \`drafts show <id>\` (\`read_draft\`): what it does, in plain sentences. To watch it on their own page, the developer opens the page it starts on and presses Run in the overlay of \`@stephook/sdk/dev\`, which shows every step as it runs. If an app that had the SDK already doesn't load the overlay, offer to add it as in step 1.
 3. Ask what they want changed. To change a draft, read it with \`drafts show <id> --json\`, change it, save it and try it again.
 
-Stop here if the developer only wants to try StepHook. Tell them that the drafts stay on this machine, that visitors get nothing, and that \`npx stephook link\` uploads them whenever they want.
+Then ask whether they want to link a site now, so that their product team gets the journeys. That takes a free account, which they can create on the way. If they don't want to yet, go to step 8.
 
 ## 6. Link the site
 
-Do this when the developer wants their product team to have the journeys.
+Do this when the developer wants their product team to have the journeys, now or in a later session, for example when they say "link the site".
 
-1. Run \`whoami\` (\`whoami\`). If nobody is signed in, run \`login\` (\`login\`), show the developer the address and the code it gives, and wait until they have approved. Signing up is free and happens on the same page.
+1. Run \`whoami\` (\`whoami\`). If nobody is signed in, run \`login\` (\`login\`), show the developer the address and the code it gives, and wait until they have approved. Signing up is free and happens on the same page. A new account then accepts StepHook's terms on the next page: only the developer can do that, and \`login\` waits for it. If it says that an admin has to accept them, give the developer that address and stop.
 2. Run \`sites\` (\`sites\`). Ask which site to use. If there is none, ask for a name and the host the site runs on, and add it with \`sites add --name <name> --host <host>\` (\`create_site\`).
-3. Tell the developer what \`link\` does: it writes the site key to \`stephook.config.ts\`, and uploads the drafts and the marker keys to that site, switched off. When they agree, run \`link <site key> --yes\` (\`link\`).
+3. Tell the developer what \`link\` does: it writes the site key to \`stephook.config.ts\`, and uploads the drafts and the marker keys to that site, switched off. When they agree, run \`link <site key> --yes\` (\`link\`). If it warns that the page starts StepHook without a site key, fix that line.
 4. If it says that the site already has a journey with the same id, nothing was changed. Tell the developer, and save yours under a new id if they want that.
 5. If markers change later, run \`register\` (\`register\`).
 
@@ -85,8 +86,9 @@ Keep the dashboard address of each draft.
 Ask the developer whether they want this now. It needs a linked site.
 
 1. Write one Playwright test for each journey with \`@stephook/sdk/testing\`: \`serveLocalBundle\` before the page loads, \`runJourney\` with made-up arguments that the page accepts, then \`expectJourney(run).toMeetGoal()\` and \`expectJourney(run).toGuardConfirmations()\`. Run them against the app on \`localhost\`.
-2. Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs \`npx stephook pull --drafts\`, \`npx stephook check\` and the tests. The pull reads its token from the environment variable \`STEPHOOK_TOKEN\`, which the job takes from the CI's secrets.
-3. Tell the developer to make a site token with scope \`drafts\` in the StepHook dashboard and to save it as the secret \`STEPHOOK_TOKEN\` themselves. You never see it.
+2. The test presses each confirmation, so every run of it books, sends or pays for real, unless the app it runs against has a test backend. Ask the developer whether it has one, in CI too, and whether the test may press. Without a yes to both, pass \`confirm: 'stop'\` to \`runJourney\` and expect \`run.path\` to be \`waiting_for_confirmation\` in place of those two checks: nothing is pressed.
+3. Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs \`npx stephook pull --drafts\`, \`npx stephook check\` and the tests. The pull reads its token from the environment variable \`STEPHOOK_TOKEN\`, which the job takes from the CI's secrets.
+4. Tell the developer to make a site token with scope \`drafts\` in the StepHook dashboard and to save it as the secret \`STEPHOOK_TOKEN\` themselves. You never see it.
 
 ## 8. Hand over
 
@@ -97,8 +99,17 @@ Tell the developer, in a short list:
 - the tests and the CI job, if you added them, and the secret they still have to add;
 - anything you proposed and left out, or couldn't finish, and why.
 
-End by saying that nothing is live yet: a person on the product team opens each draft in the dashboard, reviews it, switches it on and publishes it.
+End with what comes next, so that the developer knows how to go on without you.
+
+If a site is linked: nothing is live yet. A person on the product team opens each draft in the dashboard, reviews it, switches it on and publishes it.
+
+If no site is linked, say this in your own words, with the commands as they are here:
+
+- The journeys work on this machine only. Visitors get nothing yet.
+- To publish them, they need a free StepHook account and a site. They can say "link the site" to you, now or later, and you do step 6 with them.
+- Or they do it themselves, in this folder: \`npx stephook login\` opens the browser to sign up or sign in and adds their first site, and \`npx stephook link\` uploads the drafts, switched off. Then a person reviews and publishes them in the dashboard.
+- The same steps are on https://docs.stephook.com/guides/set-up-with-your-agent/#when-youre-ready-to-publish.
 ",
-  "version": 6,
+  "version": 7,
 }
 `;

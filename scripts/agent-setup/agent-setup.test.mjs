@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { approveBrowser } from './agents.mjs';
-import { changedMoments, valuesFor, withVariable } from './checks.mjs';
+import { changedMoments, isSetupWarning, valuesFor, withVariable } from './checks.mjs';
 import { JOURNEY } from './reference.mjs';
 import { median, table } from './report.mjs';
 import { environment, tarballs } from './run.mjs';
@@ -73,6 +73,12 @@ test('measures a Claude Code run, by commands and by MCP tools', () => {
     tokens: { input: 11, cacheRead: 3, cacheWrite: 4, output: 22 },
     costUsd: 0.25,
   });
+});
+
+test('counts only what the SDK warns the developer of', () => {
+  expect(isSetupWarning('warning', '[stephook] init has no option "config", so')).toBe(true);
+  expect(isSetupWarning('info', '[stephook] Using local drafts.')).toBe(false);
+  expect(isSetupWarning('warning', 'Something else')).toBe(false);
 });
 
 test('measures a Codex run, whose last turn counts the whole conversation', () => {

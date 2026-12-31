@@ -5,7 +5,14 @@ import { CliError } from './context';
 export interface Linked {
   site: Site | { id: string; name?: undefined };
   environment: Environment;
+  /** The site key of each of the site's environments. */
+  keys: string[];
 }
+
+const linked = (
+  { site, environments: all }: { site: Linked['site']; environments: Environment[] },
+  environment: Environment,
+): Linked => ({ site, environment, keys: all.map(({ siteKey }) => siteKey) });
 
 async function environments(api: Client, siteId: string): Promise<Environment[]> {
   return (await api.get<{ environments: Environment[] }>(`/sites/${enc(siteId)}/environments`))
@@ -38,13 +45,13 @@ export async function linkedSite(api: Client, project: Project): Promise<Linked>
   if (!siteKey) {
     if (me.principal.credential === 'site_token') {
       const environment = all[0]?.environments.find((env) => env.name === 'production');
-      if (environment) return { site: all[0]!.site, environment };
+      if (environment) return linked(all[0]!, environment);
     }
     throw new CliError('No site is linked here. Run `stephook link` first.', 1, 'not_linked');
   }
   for (const { site, environments } of all) {
     const environment = environments.find((env) => env.siteKey === siteKey);
-    if (environment) return { site, environment };
+    if (environment) return linked({ site, environments }, environment);
   }
   throw new CliError(
     me.principal.credential === 'site_token'

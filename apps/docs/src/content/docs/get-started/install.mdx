@@ -26,7 +26,8 @@ npx stephook init
 ```
 
 It installs the package with your package manager, writes `stephook.config.ts`, and prints the lines
-that start the SDK in your framework. To do it by hand:
+that start the SDK in your framework. Commit your work first: `init` stops if your repository has
+uncommitted changes, or if there is no git repository, unless you add `--allow-dirty`. To do it by hand:
 
 ```sh
 npm i @stephook/sdk

@@ -44,6 +44,8 @@ export type Performs = Record<symbol, PerformById | undefined>;
 export interface DevView {
   bundle: SiteBundle | undefined;
   source: BundleSource | undefined;
+  /** What `stephook dev` serves for another project, so this page doesn't use it. */
+  refused?: SiteBundle | undefined;
   /** Calls `watcher` when the bundle loads or changes, until the returned function is called. */
   watch: (watcher: () => void) => () => void;
   /** The names of the variables the page's code gives a function for. Never a value. */

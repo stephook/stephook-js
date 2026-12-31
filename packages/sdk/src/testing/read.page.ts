@@ -4,18 +4,19 @@
  * nothing to what a visitor's page loads.
  */
 import type { StepKind } from '@stephook/protocol';
-import { allMarked, describeElement, fitsKind, idOf, keyOf, MARKED, type Mark } from '../markers';
-import { isAt } from '../path';
 import {
-  choices,
-  isCovered,
-  isDisabled,
-  isSecret,
-  isShown,
+  allMarked,
+  describeElement,
+  fitsKind,
+  idOf,
+  keyOf,
+  MARKED,
+  type Mark,
   isVisible,
   labelsOf,
-  obstacle,
-} from '../perform/page';
+} from '../markers';
+import { isAt } from '../path';
+import { choices, isCovered, isDisabled, isSecret, isShown, obstacle } from '../perform/page';
 import type { ElementState, PageJourney, PageMarker, StepTrouble } from './read';
 
 /** A journey, with only what the page is asked about. */
