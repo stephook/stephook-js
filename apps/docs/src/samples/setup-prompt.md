@@ -23,7 +23,7 @@ Every step below is a command. If you have the tools of the `stephook` MCP serve
 1. Run `git status`. If there are uncommitted changes, ask the developer to commit or stash them before you change any file, so that their diff shows only what you added. If there is no repository, offer to run `git init` and make a first commit. Never commit or stash without asking. If the developer wants to go on as it is, do so, and add `--allow-dirty` to `init` below.
 2. Run `context` (`context`). Read the journey format and its example, the step kinds, the marker rules, the keys the source already has and the journeys there are, before you write anything.
 3. If `site.linked` is true, this project has a site. Tell the developer which one. Your drafts then go to StepHook as you save them, so after each save run `pull --drafts` (`pull_drafts`) before you try it. If you are not signed in, do step 6 first.
-4. If `@stephook/sdk` is not in the project's dependencies, tell the developer what `npx stephook init` does (it installs the SDK and writes `stephook.config.ts`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser. If the SDK is there but older than 0.9, ask to update it: an older one can't read `data-stephook`.
+4. If `@stephook/sdk` is not in the project's dependencies, tell the developer what `npx stephook init` does (it installs the SDK and writes `stephook.config.ts`), and run it when they agree. Add the lines it prints to start the SDK, where the app starts in the browser. Right after them, add the dev overlay, in development only, so that the developer sees the journeys on their own page: inside `if (import.meta.env.DEV)`, or `if (process.env.NODE_ENV !== 'production')` where the bundler has no `import.meta.env`, put `import('@stephook/sdk/dev').then(({ overlay }) => overlay(stephook))`. The condition has to be one the bundler works out, so that a production build never holds the overlay. Tell the developer that the StepHook button in the corner is theirs alone. If the SDK is there but older than 0.9, ask to update it: an older one can't read `data-stephook`.
 5. If you run on a machine that is thrown away, such as a cloud agent's, tell the developer now that drafts kept on it are lost with it. Offer to do step 6 before you write any.
 
 ## 2. Propose journeys
@@ -60,7 +60,7 @@ Start the app the way the project already starts it. Then do this for one journe
 ## 5. Show the developer
 
 1. Run `npx stephook dev` beside the app, and leave it running. Pages on localhost then run the drafts.
-2. Read each journey out with `drafts show <id>` (`read_draft`): what it does, in plain sentences. To watch it on their own page, the developer opens the page it starts on and presses Run in the overlay of `@stephook/sdk/dev`, which shows every step as it runs. If the app doesn't load the overlay yet, offer to add it where the SDK starts, in development only: `const { overlay } = await import('@stephook/sdk/dev')`, then `overlay(stephook)`.
+2. Read each journey out with `drafts show <id>` (`read_draft`): what it does, in plain sentences. To watch it on their own page, the developer opens the page it starts on and presses Run in the overlay of `@stephook/sdk/dev`, which shows every step as it runs. If an app that had the SDK already doesn't load the overlay, offer to add it as in step 1.
 3. Ask what they want changed. To change a draft, read it with `drafts show <id> --json`, change it, save it and try it again.
 
 Then ask whether they want to link a site now, so that their product team gets the journeys. That takes a free account, which they can create on the way. If they don't want to yet, go to step 8.
@@ -82,8 +82,9 @@ Keep the dashboard address of each draft.
 Ask the developer whether they want this now. It needs a linked site.
 
 1. Write one Playwright test for each journey with `@stephook/sdk/testing`: `serveLocalBundle` before the page loads, `runJourney` with made-up arguments that the page accepts, then `expectJourney(run).toMeetGoal()` and `expectJourney(run).toGuardConfirmations()`. Run them against the app on `localhost`.
-2. Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs `npx stephook pull --drafts`, `npx stephook check` and the tests. The pull reads its token from the environment variable `STEPHOOK_TOKEN`, which the job takes from the CI's secrets.
-3. Tell the developer to make a site token with scope `drafts` in the StepHook dashboard and to save it as the secret `STEPHOOK_TOKEN` themselves. You never see it.
+2. The test presses each confirmation, so every run of it books, sends or pays for real, unless the app it runs against has a test backend. Ask the developer whether it has one, in CI too, and whether the test may press. Without a yes to both, pass `confirm: 'stop'` to `runJourney` and expect `run.path` to be `waiting_for_confirmation` in place of those two checks: nothing is pressed.
+3. Add a job to the CI the project already uses, or ask which one to use. It installs the project, then runs `npx stephook pull --drafts`, `npx stephook check` and the tests. The pull reads its token from the environment variable `STEPHOOK_TOKEN`, which the job takes from the CI's secrets.
+4. Tell the developer to make a site token with scope `drafts` in the StepHook dashboard and to save it as the secret `STEPHOOK_TOKEN` themselves. You never see it.
 
 ## 8. Hand over
 
