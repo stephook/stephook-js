@@ -51,8 +51,8 @@ interface Entry {
   value: number;
 }
 
-/** The keys of the object whose `{` is at `open`. */
-function entriesOf(text: string, open: number): Entry[] {
+/** The keys of the object whose `{` is at `open`. Calls `onSpread` for each `...other` in it. */
+function entriesOf(text: string, open: number, onSpread?: () => void): Entry[] {
   const entries: Entry[] = [];
   let depth = 0;
   let isKey = false;
@@ -69,6 +69,7 @@ function entriesOf(text: string, open: number): Entry[] {
         at = end;
         continue;
       }
+      if (text.startsWith('...', at)) onSpread?.();
     }
     const after = past(text, at);
     if (after > at) {
@@ -95,13 +96,43 @@ function objectAt(text: string, at: number): number | undefined {
   return made ? made.index + made[0].length : undefined;
 }
 
+/** What each call of `init` in one file's text is given. */
+const optionsIn = (text: string): Entry[] =>
+  [...text.matchAll(INIT)].flatMap((call) => {
+    const options = objectAt(text, next(text, call.index + call[0].length));
+    return options === undefined ? [] : entriesOf(text, options);
+  });
+
+/** What `init` takes: `InitOptions` in the SDK. */
+const OPTIONS = ['siteKey', 'variables', 'identify', 'journeys', 'bundleUrl', 'debug'];
+
+/** The names `init` is given and doesn't have, and where each is written. The SDK ignores them. */
+export const unknownOptionsIn = (text: string): { name: string; at: number }[] =>
+  optionsIn(text)
+    .filter(({ name }) => !OPTIONS.includes(name))
+    .map(({ name, at }) => ({ name, at }));
+
+/**
+ * Where `init` is called without a site key, so that the page loads nothing from StepHook. Left out
+ * where it can't be told: options from another file, or spread in, and a page with its own journeys.
+ */
+export const keylessInitsIn = (text: string): number[] =>
+  [...text.matchAll(INIT)].flatMap((call) => {
+    const at = next(text, call.index + call[0].length);
+    if (text[at] === ')') return [call.index];
+    const open = objectAt(text, at);
+    if (open === undefined) return [];
+    let isSpread = false;
+    const names = entriesOf(text, open, () => (isSpread = true)).map(({ name }) => name);
+    return isSpread || names.some((name) => ['siteKey', 'journeys', 'bundleUrl'].includes(name))
+      ? []
+      : [call.index];
+  });
+
 /** The variables one file's text gives, and where each is written. */
 export function variablesIn(text: string): { name: string; at: number }[] {
-  return [...text.matchAll(INIT)].flatMap((call) => {
-    const options = objectAt(text, next(text, call.index + call[0].length));
-    const given =
-      options !== undefined && entriesOf(text, options).find(({ name }) => name === 'variables');
-    const open = given ? objectAt(text, given.value) : undefined;
+  return optionsIn(text).flatMap((given) => {
+    const open = given.name === 'variables' ? objectAt(text, given.value) : undefined;
     return open === undefined ? [] : entriesOf(text, open).map(({ name, at }) => ({ name, at }));
   });
 }

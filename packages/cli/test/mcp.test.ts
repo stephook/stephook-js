@@ -259,6 +259,34 @@ describe('stephook mcp', () => {
       expect(waiting.data?.next).toContain('Call `login` again');
     });
 
+    it('waits for the terms of a new account before it says signed in', async () => {
+      const { api, h, call } = await connect({ signedIn: false });
+      api.pending = [];
+      api.termsFor = 30;
+      await call('login');
+      const approved = await call('login');
+      expect(approved.data).toMatchObject({ status: 'waiting_for_terms', url: api.acceptUrl });
+      expect(h.credentials.tokens.get(ORIGIN)).toBe('shu_user');
+      expect((await call('create_site', { name: 'Shop' })).text).toContain(api.acceptUrl);
+
+      // Not yet within one call, so it says so again and keeps the sign-in.
+      expect((await call('login')).data?.status).toBe('waiting_for_terms');
+      expect((await call('login')).data?.status).toBe('signed_in');
+      expect(api.requests.filter((r) => r.path === '/auth/device/code')).toHaveLength(1);
+    });
+
+    it('sends someone who is not an admin to one, and does not wait for it', async () => {
+      const { api, call } = await connect({ signedIn: false });
+      api.pending = [];
+      api.termsFor = Infinity;
+      api.role = 'editor';
+      await call('login');
+      const { data } = await call('login');
+      expect(data).toMatchObject({ status: 'waiting_for_terms', role: 'editor' });
+      expect(data?.next).toContain('ask one');
+      expect(api.requests.filter((r) => r.path === '/api/v1/me')).toHaveLength(1);
+    });
+
     it('reports a denial and starts afresh after it', async () => {
       const { api, call } = await connect({ signedIn: false });
       api.pending = ['access_denied'];

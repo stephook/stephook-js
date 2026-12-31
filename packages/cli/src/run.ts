@@ -30,7 +30,7 @@ type Run = (
 
 /** The code that runs each command. What each one is, in words, is in `definitions.ts`. */
 const RUN: Record<CommandName, Run> = {
-  init: (ctx) => init(ctx),
+  init: (ctx, values) => init(ctx, { allowDirty: values['allow-dirty'] as boolean | undefined }),
   login: (ctx, values) =>
     login(ctx, {
       name: values.name as string | undefined,

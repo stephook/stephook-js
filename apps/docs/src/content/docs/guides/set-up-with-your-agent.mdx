@@ -16,7 +16,7 @@ does the typing.
 
 You need no account to start. The agent saves the journeys as drafts on your machine, and they run on
 your own page on `localhost`. If you like what you see, you sign up and the drafts go to your product
-team.
+team: see [When you're ready to publish](#when-youre-ready-to-publish).
 
 ## What you end up with
 
@@ -76,17 +76,44 @@ This is the whole text the agent follows. If it can't run the command, paste thi
 
 <Code code={setupPrompt} lang="md" title="Set up StepHook" wrap />
 
+## When you're ready to publish
+
+The journeys run only on your machine until you link a site. For that you need an account, which is
+free.
+
+**With your agent.** Say "link the site". It shows you an address and a code. Open the address, sign
+up or sign in, check that the code matches and approve. With a new account, the next
+page asks you to accept the terms: the agent can't do that for you, and waits until you have. It
+then asks which site to use, or adds your first one, and uploads the drafts.
+
+**By yourself.** Run these in your project's folder:
+
+```sh
+npx stephook login
+npx stephook link
+```
+
+`login` opens your browser to sign up or sign in, then asks for the name of your first site and the
+host it runs on. With a new account, you accept the terms in the browser before that.
+`link` asks once, writes the site key to `stephook.config.ts` and uploads your drafts, switched off. [Sign in, link and pull](/cli/sign-in/) has the details.
+
+**Then, in the dashboard.** `link` prints an address for each draft. Someone on your product team
+opens it, reviews the journey, switches it on and publishes it. That can be you.
+[Build a journey](/product-teams/build-a-journey/) shows how.
+
 ## What the agent asks you
 
 It asks at every choice and waits for your answer:
 
+- to commit or stash your work first, if there are uncommitted changes. It never does that without asking;
 - which of the journeys it proposes to set up. It proposes at most five;
 - to look at the markers it added before it goes on;
 - whether to add Playwright, if your project doesn't have it. It tries each journey with it;
 - whether it may press the confirmation when it tries a journey. Say yes only with test data;
 - what you want changed, once you have seen a journey run;
 - whether to link a site, and then to approve the sign-in in your browser and which site to use;
-- whether to add tests and a CI job.
+- whether to add tests and a CI job, and whether the test may press the confirmation. It then does so on
+  every CI run, so say yes only if the app has a test backend there. Otherwise the test stops before it.
 
 ## What only you do
 
@@ -95,7 +122,8 @@ CI. The agent never makes, sees or stores a token.
 
 ## What the agent never does
 
-- Change what a visitor sees, or how a page works.
+- Change what a visitor sees, or how a page works. The [dev overlay](/cli/dev-overlay/) it adds shows only in
+  development, on your machine.
 - Put an internal id or personal data in a marker, or a password, payment details or a one-time
   code in a journey or a test.
 - Publish, switch a journey on, or change one that is already published.

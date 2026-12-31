@@ -27,7 +27,8 @@ can't be one. To see a run counted, use a [staging environment](/product-teams/e
 If the page has no journey, look for the first of these that is true:
 
 1. **The SDK isn't on the page.** Run `npx stephook doctor` in your project. On the page, the
-   dev overlay shows a **StepHook** button when it is.
+   dev overlay shows a **StepHook** button when it is. The console names any option you gave
+   `stephook.init` that it does not have.
 2. **The journey isn't published,** or it is switched off or stopped. The dashboard's **Journeys** page
    shows its state.
 3. **The page's host isn't one of your site's allowed hosts.** The console says so once. An admin adds

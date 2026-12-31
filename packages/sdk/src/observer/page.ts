@@ -1,3 +1,5 @@
+import { KEY } from '../markers';
+
 /** One set of listeners for every journey on the page. They watch and never stop an event. */
 
 const EVENTS = ['input', 'change', 'click', 'focusout', 'cancel'] as const;
@@ -15,19 +17,26 @@ export interface Watcher {
 
 export interface Page {
   add(watcher: Watcher): () => void;
-  /** Calls `look` soon after the page changes, until the returned function is called. */
-  onChange(look: () => void): () => void;
+  /**
+   * Calls `look` soon after the page changes, until the returned function is called. It gets the
+   * elements whose key was set or taken off since the last time.
+   */
+  onChange(look: (marked: ReadonlySet<Node>) => void): () => void;
 }
 
 export function createPage(): Page {
   const watchers = new Set<Watcher>();
-  const looks = new Set<() => void>();
+  const looks = new Set<(marked: ReadonlySet<Node>) => void>();
+  let marked = new Set<Node>();
   let pending: ReturnType<typeof setTimeout> | undefined;
 
-  const mutations = new MutationObserver(() => {
+  const mutations = new MutationObserver((records) => {
+    for (const each of records) if (each.attributeName === KEY) marked.add(each.target);
     pending ??= setTimeout(() => {
       pending = undefined;
-      for (const look of [...looks]) look();
+      const those = marked;
+      marked = new Set();
+      for (const look of [...looks]) look(those);
     }, THROTTLE);
   });
 

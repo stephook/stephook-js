@@ -8,25 +8,30 @@ import {
 } from '@stephook/protocol';
 import type { Run, RunSnapshot } from '../engine';
 import type { EventInput } from '../events';
-import { describeMark, markedAround, type Mark } from '../markers';
+import {
+  hasValue,
+  describeMark,
+  find,
+  isAmbiguous,
+  isVisible,
+  markedAround,
+  problemWith,
+  type Mark,
+} from '../markers';
 import type { ObserverContext } from '../seams';
 import {
   answersField,
   boxOf,
-  find,
-  hasValue,
-  isAmbiguous,
   isButton,
   isMarkerVisible,
   isOptionOf,
   isUsable,
-  isVisible,
-  problemWith,
   rejectionOf,
   textOf,
   within,
 } from './dom';
 import type { Page } from './page';
+import { newId } from '../id';
 import { isAt } from '../path';
 import { clearRun, loadRun, saveRun, type SavedAnswer } from './saved';
 import { watchResponses, type GoalEvent } from './responses';
@@ -86,10 +91,6 @@ const isField = ({ kind }: StepState) => kind === 'fill' || kind === 'choose';
 const isPassive = ({ kind }: StepState) =>
   kind === 'waitFor' || kind === 'read' || kind === 'branch';
 
-/** `randomUUID` is only there on a secure page. Elsewhere any random id will do. */
-const uuid = () =>
-  crypto.randomUUID?.() ?? String(crypto.getRandomValues(new Uint32Array(4))).replaceAll(',', '-');
-
 export function observeJourney(
   journey: JourneyData,
   context: ObserverContext,
@@ -133,7 +134,10 @@ export function observeJourney(
    * What the goal last said, already sent to the run. It also tells a click that the page reacted.
    */
   let held: { event: GoalEvent; at: number } | undefined;
-  /** The goal's marker shows from before, so it says nothing about this run. */
+  /**
+   * The goal's marker shows from before, so it says nothing about this run until the page takes it
+   * off, or sets it again.
+   */
   let goalWasVisible = false;
   let startWasVisible = false;
   let lastInput = 0;
@@ -359,7 +363,7 @@ export function observeJourney(
     const started = context.startRun();
     if (started === undefined) return;
     run = started;
-    runId = uuid();
+    runId = newId();
     context.keep().id = runId;
     startedAt = Date.now();
     told = false;
@@ -626,10 +630,12 @@ export function observeJourney(
     return marks.some(isMarkerVisible);
   };
 
-  const look = () => {
+  const look = (marked?: ReadonlySet<Node>) => {
     if (run === undefined) return lookForStart();
     if (doneMark !== undefined) {
       const visible = isMarkerVisible(doneMark);
+      // A page may take it off and set it again at once, too fast to see it gone.
+      if (visible && marked?.has(find(doneMark)!)) goalWasVisible = false;
       if (visible && !goalWasVisible) noteGoal({ type: 'goal.met' });
       goalWasVisible = visible;
     }
@@ -681,7 +687,7 @@ export function observeJourney(
   /** Watches the page for changes only while there is something to see. */
   const watch = () => {
     const needed = run !== undefined || startsAlone;
-    if (needed) unwatch ??= page.onChange(() => safely(look));
+    if (needed) unwatch ??= page.onChange((marked) => safely(() => look(marked)));
     else {
       unwatch?.();
       unwatch = undefined;

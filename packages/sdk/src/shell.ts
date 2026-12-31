@@ -26,6 +26,8 @@ import type {
 } from './seams';
 import type { BundleClient } from './bundle';
 import { sdkVersion } from './version';
+import { newId } from './id';
+import { loadValidate } from './loaders';
 import { DEV, PERFORM, REGISTER, type DevView, type PerformById, type Register } from './dev-hook';
 
 /**
@@ -173,11 +175,7 @@ const idOf = (id: unknown) => {
   return typeof text === 'string' && /^[^@]{1,128}$/.test(text) ? text : undefined;
 };
 
-/**
- * One per event, so that an event received twice is counted once. `randomUUID` is only there on a
- * secure page. Elsewhere the time and a random number tell two events apart well enough.
- */
-const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${String(Math.random()).slice(2)}`;
+const OPTIONS = ['siteKey', 'variables', 'identify', 'journeys', 'bundleUrl', 'debug'];
 
 export function createStephook(parts: Parts): Stephook {
   const registry = new Map<string, Registered>();
@@ -669,7 +667,7 @@ export function createStephook(parts: Parts): Stephook {
   const check = async (entry: Registered) => {
     const { id } = entry.journey;
     try {
-      const { validateJourney } = await import('@stephook/protocol/validate');
+      const { validateJourney } = await loadValidate();
       const result = validateJourney(entry.journey);
       if (!result.ok) {
         const why = result.errors.map(({ path, message }) => `${path}: ${message}`).join('\n');
@@ -750,6 +748,11 @@ export function createStephook(parts: Parts): Stephook {
     init(input = {}) {
       guard('init', () => {
         if (parts.hasPage?.() === false) return;
+        // Code that isn't type-checked gets no other word of a site key in the wrong place.
+        for (const name of Object.keys(input)) {
+          if (OPTIONS.includes(name)) continue;
+          console.warn(`[stephook] init has no option "${name}", so it is ignored.`);
+        }
         for (const [name, given] of Object.entries({
           ...input.variables,
           identify: input.identify,
@@ -842,6 +845,7 @@ export function createStephook(parts: Parts): Stephook {
     [DEV]: (): DevView => ({
       bundle: bundle?.get(),
       source: bundle?.source,
+      refused: bundle?.refused,
       watch: (watcher) => {
         watchers.add(watcher);
         return () => void watchers.delete(watcher);

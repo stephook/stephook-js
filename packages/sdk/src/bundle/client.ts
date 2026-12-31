@@ -1,3 +1,4 @@
+import { loadVerify } from '../loaders';
 import {
   isLoopback,
   type BundleSource,
@@ -31,6 +32,11 @@ export type RejectReason =
    */
   | 'rollback';
 
+/** A local bundle, with what the CLI says of it. */
+type ServedBundle = SiteBundle & {
+  servedFrom?: { from?: string; project?: string; keys?: string[] };
+};
+
 export interface BundleOptions {
   siteKey?: string | undefined;
   /**
@@ -55,6 +61,8 @@ export interface BundleClient {
    */
   get(): SiteBundle | undefined;
   readonly source: BundleSource;
+  /** What `stephook dev` serves for another project than this page's, so it is not used. */
+  readonly refused?: SiteBundle | undefined;
   readonly version: number | undefined;
   /** The hash of the content of the bundle in use, once its signatures are checked. */
   readonly configHash: string | undefined;
@@ -187,7 +195,13 @@ export function createBundleClient(options: BundleOptions): BundleClient {
 
   const check = (bundle: unknown): SiteBundle | RejectReason => {
     if (!isBundle(bundle)) return 'bad_shape';
-    return !signed || bundle.site === siteKey ? bundle : 'wrong_site';
+    if (bundle.site === siteKey) return bundle;
+    if (signed) return 'wrong_site';
+    // Every project's `stephook dev` answers at the same address, so the one running may be
+    // another's. A page that has no key, or was told to use this address or file, can't be mistaken.
+    const { from, keys } = (bundle as ServedBundle).servedFrom ?? {};
+    if (!siteKey || options.localUrl || from === 'file') return bundle;
+    return keys?.includes(siteKey) ? bundle : 'wrong_site';
   };
 
   /** What StepHook signed in a file, a bundle or the global flag, or why nobody can say it did. */
@@ -196,7 +210,7 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     flag?: boolean,
   ): Promise<{ payload: unknown } | RejectReason> {
     try {
-      const { verifyBundle, verifyFlags } = await import('./verify');
+      const { verifyBundle, verifyFlags } = await loadVerify();
       const result = await (flag
         ? verifyFlags(parse(text), options.flagKeys)
         : verifyBundle(parse(text), publicKeys));
@@ -223,6 +237,7 @@ export function createBundleClient(options: BundleOptions): BundleClient {
   /** The text of the bundle in use, so the same one is not checked twice. */
   let applied: string | undefined;
   let refreshing: Promise<void> | undefined;
+  let refused: ServedBundle | undefined;
 
   /**
    * Whether StepHook has stopped everything, by its global flag. Only with a signed bundle. Saved
@@ -314,6 +329,14 @@ export function createBundleClient(options: BundleOptions): BundleClient {
 
     const bundle = await open(text);
     if (typeof bundle === 'string') {
+      if (!signed && bundle === 'wrong_site') {
+        // As if nothing answered: the page goes on with its own site's bundle.
+        refused = parse(text) as ServedBundle;
+        console.warn(
+          `[stephook] \`stephook dev\` runs for another project, ${refused.servedFrom?.project ?? refused.site}. Not used here.`,
+        );
+        return (tell(), false);
+      }
       reject(bundle);
       return true;
     }
@@ -366,6 +389,9 @@ export function createBundleClient(options: BundleOptions): BundleClient {
     halted,
     get source() {
       return source;
+    },
+    get refused() {
+      return refused;
     },
     get version() {
       return current?.version;

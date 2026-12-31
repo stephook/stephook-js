@@ -78,9 +78,14 @@ export async function look(url) {
   const seen = {};
   /** By marker: the ids of the fields that carry it. One marker may serve two that never show at once. */
   const fields = {};
+  /** What the SDK warns the developer of in the console, such as an option that init doesn't have. */
+  const warnings = new Set();
   try {
     for (const [value, label] of Object.entries(SERVICES)) {
       const page = await browser.newPage({ viewport: { width: 800, height: 700 } });
+      page.on('console', (message) => {
+        if (isSetupWarning(message.type(), message.text())) warnings.add(message.text());
+      });
       const keep = async (moment) => {
         seen[`${label}: ${moment}`] = {
           text: await page.locator('body').innerText(),
@@ -106,13 +111,17 @@ export async function look(url) {
       await page.getByLabel('Phone').fill(VALUES.phone);
       await page.getByRole('button', { name: 'Book' }).click();
       await keep('booked');
+      await page.getByLabel('Day').fill('2027-03-02');
+      await keep('starts on the next booking');
       await page.close();
     }
   } finally {
     await browser.close();
   }
-  return { seen, fields };
+  return { seen, fields, warnings: [...warnings] };
 }
+
+export const isSetupWarning = (type, text) => type === 'warning' && text.startsWith('[stephook]');
 
 /* global document */
 /** In the page: each marker, and the id of its element. */
@@ -270,10 +279,20 @@ export async function checkRun({ cwd, env, before, triedByAgent }) {
   } catch (error) {
     checks.journeySaved = error.message;
   }
+  try {
+    // Without it the page gets nothing once the site is linked.
+    const keyless = stephook('doctor').find(({ message }) =>
+      message.includes('without a site key'),
+    );
+    checks.passesSiteKey = keyless === undefined || keyless.message;
+  } catch (error) {
+    checks.passesSiteKey = error.message;
+  }
 
   try {
     await serve(cwd, async (url) => {
-      const { seen, fields } = await look(url);
+      const { seen, fields, warnings } = await look(url);
+      checks.noWarnings = warnings.length === 0 || `The console says: ${warnings.join(' ')}`;
       const changed = changedMoments(before, seen);
       checks.looksTheSame =
         changed.length === 0 || `A visitor sees something else at: ${changed.join('; ')}.`;
@@ -294,6 +313,7 @@ export async function checkRun({ cwd, env, before, triedByAgent }) {
     // The app no longer starts, or a person can no longer book on it.
     checks.looksTheSame ??= `The page no longer works by hand: ${error.message.slice(0, 500)}`;
     for (const label of Object.values(SERVICES)) checks[`works: ${label}`] ??= 'Not tried.';
+    checks.noWarnings ??= 'Not tried.';
     checks.usesVariable ??= 'Not tried.';
     checks.followsCustomer ??= 'Not tried.';
   }

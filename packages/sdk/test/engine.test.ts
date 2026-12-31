@@ -648,7 +648,7 @@ describe('never breaking the page', () => {
     expect(run.snapshot()).toMatchObject({
       value: 'failed',
       status: 'done',
-      context: { step: 'quote-zip', error: { kind: 'unexpected', internal: true } },
+      context: { step: 'quote-zip', error: { kind: 'unexpected' } },
     });
     expect(listener).toHaveBeenCalledTimes(1);
   });
@@ -695,7 +695,7 @@ describe('never breaking the page', () => {
     expect(report).toHaveBeenCalledTimes(1);
     expect(run.snapshot()).toMatchObject({
       value: 'failed',
-      context: { error: { kind: 'unexpected', internal: true } },
+      context: { error: { kind: 'unexpected' } },
     });
   });
 

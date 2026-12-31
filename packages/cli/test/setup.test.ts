@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +10,23 @@ import { describe, expect, it } from 'vitest';
 import { sdkRelease } from '../src/sdk-release';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
+/** Runs git in a folder, as a person with a name, whatever this machine is set to. */
+function git(cwd: string, ...args: string[]) {
+  const { status, stderr } = spawnSync(
+    'git',
+    ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', ...args],
+    { cwd, encoding: 'utf8' },
+  );
+  expect(status, stderr).toBe(0);
+}
+
+/** Makes the folder a repository with everything in it committed. */
+function commitAll(cwd: string) {
+  git(cwd, 'init', '-q');
+  git(cwd, 'add', '-A');
+  git(cwd, 'commit', '-qm', 'Start', '--allow-empty', '--no-gpg-sign');
+}
+
 describe('stephook init', () => {
   it('installs the SDK with the project’s package manager and writes the config', async () => {
     const h = await harness(new FakeStepHook());
@@ -17,6 +35,7 @@ describe('stephook init', () => {
       JSON.stringify({ devDependencies: { vite: '7' } }),
     );
     await writeFile(join(h.cwd, 'pnpm-lock.yaml'), '');
+    commitAll(h.cwd);
     const result = await h.run('init');
     expect(result.code).toBe(0);
     expect(h.executed).toEqual([{ command: 'pnpm', args: ['add', '@stephook/sdk'], cwd: h.cwd }]);
@@ -31,6 +50,7 @@ describe('stephook init', () => {
 
   it('prints the exact script tag without a package.json, pinned as the quickstart pins it', async () => {
     const h = await harness(new FakeStepHook());
+    commitAll(h.cwd);
     const result = await h.run('init');
     expect(result.out).toContain(`@stephook/sdk@${sdkRelease.version}/dist/browser.global.js`);
     expect(result.out).toContain(`integrity="${sdkRelease.integrity}"`);
@@ -50,6 +70,7 @@ describe('stephook init', () => {
       join(h.cwd, 'package.json'),
       JSON.stringify({ dependencies: { '@react-router/dev': '7.9.0', 'react-router': '7.9.0' } }),
     );
+    commitAll(h.cwd);
     const result = await h.run('init');
     expect(result.out).toContain('Start the SDK (React Router)');
     expect(result.out).toContain('In a useEffect in app/root.tsx:');
@@ -62,6 +83,7 @@ describe('stephook init', () => {
       JSON.stringify({ dependencies: { '@stephook/sdk': '0.1.0' } }),
     );
     await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    commitAll(h.cwd);
     const result = await h.run('init');
     expect(h.executed).toEqual([]);
     expect(result.out).toContain('Kept stephook.config.ts');
@@ -70,9 +92,77 @@ describe('stephook init', () => {
 
   it('prints the script tag where there is no package.json', async () => {
     const h = await harness(new FakeStepHook());
+    commitAll(h.cwd);
     const result = await h.run('init');
     expect(h.executed).toEqual([]);
     expect(result.out).toContain('dist/browser.global.js');
+  });
+
+  describe('when the work so far is not committed', () => {
+    const app = async () => {
+      const h = await harness(new FakeStepHook());
+      await writeFile(join(h.cwd, 'package.json'), '{}');
+      return h;
+    };
+    const isUntouched = (h: Awaited<ReturnType<typeof app>>) => {
+      expect(h.executed).toEqual([]);
+      expect(existsSync(join(h.cwd, 'stephook.config.ts'))).toBe(false);
+    };
+
+    it('stops before it changes anything, and names the files', async () => {
+      const h = await app();
+      commitAll(h.cwd);
+      await writeFile(join(h.cwd, 'package.json'), '{ "name": "garage" }');
+      for (const n of [1, 2, 3, 4, 5, 6]) await writeFile(join(h.cwd, `new-${n}.ts`), '');
+      const result = await h.run('init');
+      expect(result.code).toBe(1);
+      expect(result.err).toContain('uncommitted changes');
+      expect(result.err).toContain('Commit or stash them first');
+      expect(result.err).toContain('--allow-dirty');
+      expect(result.err).toContain('  package.json\n  new-1.ts');
+      expect(result.err).toContain('and 2 more');
+      isUntouched(h);
+    });
+
+    it('stops for a change elsewhere in the repository', async () => {
+      const h = await app();
+      commitAll(h.cwd);
+      await writeFile(join(h.cwd, 'other.ts'), '');
+      await mkdir(join(h.cwd, 'site'));
+      h.ctx.cwd = join(h.cwd, 'site');
+      const result = await h.run('init');
+      expect(result.code).toBe(1);
+      expect(result.err).toContain('other.ts');
+      isUntouched(h);
+    });
+
+    it('stops where there is no repository', async () => {
+      const h = await app();
+      const result = await h.run('init');
+      expect(result.code).toBe(1);
+      expect(result.err).toContain('not in a git repository');
+      expect(result.err).toContain('git init');
+      isUntouched(h);
+    });
+
+    it('goes on with --allow-dirty', async () => {
+      const h = await app();
+      expect((await h.run('init', '--allow-dirty')).code).toBe(0);
+      expect(h.executed).toHaveLength(1);
+      expect(existsSync(join(h.cwd, 'stephook.config.ts'))).toBe(true);
+    });
+
+    it('does not look when everything is set up already', async () => {
+      const h = await harness(new FakeStepHook());
+      await writeFile(
+        join(h.cwd, 'package.json'),
+        JSON.stringify({ dependencies: { '@stephook/sdk': '0.14.0' } }),
+      );
+      await writeFile(join(h.cwd, 'stephook.config.ts'), 'export default {};\n');
+      const result = await h.run('init');
+      expect(result.code).toBe(0);
+      expect(result.out).toContain('Kept stephook.config.ts');
+    });
   });
 });
 
@@ -182,6 +272,39 @@ describe('stephook doctor', () => {
     expect(result.out).toContain('▲ src/main.ts:1 has "YOUR_SITE_KEY" for a site key');
     expect(result.out).toContain('▲ index.html:2 uses site key us1_other, not the linked us1_abc');
     expect(result.out).toContain('Nothing is broken;');
+  });
+
+  it('warns about an option that init does not have, such as the whole config', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    await writeFile(
+      join(h.cwd, 'main.ts'),
+      "import config from './stephook.config';\nstephook.init({ config, debug: true });\n",
+    );
+    const result = await h.run('doctor');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('▲ main.ts:2 gives stephook.init "config", an option it does not');
+    expect(result.out).not.toContain('"debug"');
+  });
+
+  it('warns where StepHook is started without a site key, and only where that is certain', async () => {
+    const h = await harness(new FakeStepHook());
+    await writeFile(join(h.cwd, 'stephook.config.ts'), "export default { siteKey: 'us1_abc' };\n");
+    const files = {
+      'none.ts': 'stephook.init();\n',
+      'other.ts': "\nstephook.init({ variables: { phone: () => '1' } });\n",
+      'named.ts': 'const options = { debug: true };\nstephook.init(options);\n',
+      'given.ts': 'stephook.init({ debug: true, siteKey: config.siteKey });\n',
+      'short.ts': 'stephook.init({ siteKey });\n',
+      'spread.ts': 'stephook.init({ debug: true, ...config });\n',
+      'imported.ts': 'stephook.init(options);\n',
+      'own.ts': 'stephook.init({ journeys: [journey] });\n',
+    };
+    for (const [name, text] of Object.entries(files)) await writeFile(join(h.cwd, name), text);
+    const { out } = await h.run('doctor');
+    expect(
+      [...out.matchAll(/(\S+) starts StepHook without a site key/g)].map((m) => m[1]).sort(),
+    ).toEqual(['named.ts:2', 'none.ts:1', 'other.ts:2']);
   });
 
   it('leaves the files alone outside a project, such as in a home folder, and says so', async () => {

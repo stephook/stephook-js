@@ -79,31 +79,76 @@ interface Shop {
   warned: string[];
 }
 
-async function open(origin = 'http://localhost:5173', the: object = journey) {
+async function open(
+  origin = 'http://localhost:5173',
+  the: object = journey,
+  /** What `stephook dev` says of the bundle. With it, the page gets its journey from there. */
+  servedFrom?: object,
+  /** Its answer to whether StepHook has something newer. Without one the request fails. */
+  newest?: object,
+  siteKey?: string,
+) {
   const page: Page = await browser.newPage({ viewport: { width: 900, height: 700 } });
   await page.route(`${origin}/**`, (route) =>
     route.fulfill({ contentType: 'text/html', body: shop }),
   );
+  await page.route('https://cdn.stephook.com/**', (route) => route.abort());
+  if (servedFrom) {
+    const bundle = {
+      site: 'us1_abc',
+      environment: 'production',
+      version: 1,
+      configHash: 'h',
+      publishedAt: '2026-12-30T00:00:00Z',
+      journeys: [the],
+      settings: { journeys: {} },
+      killed: { site: false, journeys: [] },
+      servedFrom,
+    };
+    const headers = { 'access-control-allow-origin': origin };
+    await page.route('http://127.0.0.1:4319/**', (route) =>
+      route.request().url().endsWith('/newest.json')
+        ? newest
+          ? route.fulfill({ json: newest, headers })
+          : route.abort()
+        : route.fulfill({ json: bundle, headers }),
+    );
+  }
   await page.goto(`${origin}/`);
   await page.addScriptTag({ content: script });
-  await page.evaluate((each) => {
-    const shop = window as unknown as Shop;
-    shop.events = [];
-    shop.warned = [];
-    const warn = console.warn;
-    console.warn = (...args: unknown[]) => {
-      shop.warned.push(args.join(' '));
-      warn(...args);
-    };
-    shop.stephook.on('event', (event) => shop.events.push(event));
-    shop.stephook.init({ journeys: [each] });
-    shop.overlay(shop.stephook, { open: true });
-  }, the);
+  await page.evaluate(
+    ([each, fromServer, key]) => {
+      const shop = window as unknown as Shop;
+      shop.events = [];
+      shop.warned = [];
+      const warn = console.warn;
+      console.warn = (...args: unknown[]) => {
+        shop.warned.push(args.join(' '));
+        warn(...args);
+      };
+      shop.stephook.on('event', (event) => shop.events.push(event));
+      shop.stephook.init(fromServer ? (key ? { siteKey: key } : {}) : { journeys: [each] });
+      shop.overlay(shop.stephook, { open: true });
+    },
+    [the, servedFrom !== undefined, siteKey] as const,
+  );
   const panel = page.locator('stephook-dev-overlay').locator('.panel');
   return { page, panel };
 }
 
 describe('the dev overlay', { timeout: 20_000 }, () => {
+  it('shows the logo, and its button still has a name', async () => {
+    const { page, panel } = await open();
+    const button = page.getByRole('button', { name: 'StepHook', exact: true });
+    expect(await button.getAttribute('aria-expanded')).toBe('true');
+    for (const logo of [button.locator('svg.lockup'), panel.locator('header svg.lockup')]) {
+      // The brand's smallest size on a screen.
+      expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(96);
+    }
+    await button.click();
+    expect(await panel.isVisible()).toBe(false);
+  });
+
   it("lists the page's journeys with their steps, and flags a marker the page lacks", async () => {
     const { panel } = await open();
     await expect.poll(() => panel.locator('h3').allTextContents()).toEqual(['Book a visit']);
@@ -116,6 +161,64 @@ describe('the dev overlay', { timeout: 20_000 }, () => {
     ]);
     expect(await panel.locator('.tag').allTextContents()).toContain('WebMCP');
     expect(await panel.locator('header').textContent()).toContain('3 marker keys');
+  });
+
+  it('says where the journeys come from, as the dev server tells it', async () => {
+    const { panel } = await open();
+    const origin = panel.locator('.origin');
+    expect(await origin.textContent()).toContain('From this page\u2019s code');
+
+    const at = new Date().toISOString();
+    const pulled = {
+      from: 'pulled',
+      draft: true,
+      site: 'Garage QA',
+      environment: 'production',
+      at,
+    };
+    const { panel: served } = await open(undefined, journey, pulled);
+    const line = served.locator('.origin');
+    await expect.poll(() => line.locator('strong').textContent()).toBe('Draft from Garage QA');
+    expect(await line.textContent()).toContain('Pulled from StepHook today at');
+    expect(await line.textContent()).toContain('npx stephook pull --drafts');
+  });
+
+  it('names the other project whose dev server is running, and shows none of its journeys', async () => {
+    const at = new Date().toISOString();
+    const from = { from: 'pulled', draft: true, site: 'Garage QA', project: 'garage', at };
+    const { panel } = await open(undefined, journey, from, undefined, 'us1_clinic');
+    await expect
+      .poll(() => panel.getByRole('status').textContent())
+      .toBe(
+        "stephook dev is running for another project, garage, so its journeys are not used here. Stop it, then run npx stephook dev in this page's project.",
+      );
+    expect(await panel.locator('h3').count()).toBe(0);
+    // Its own project's: named, so that two pages without a key can be told apart too.
+    const { panel: own } = await open(undefined, journey, from, undefined, 'us1_abc');
+    await expect.poll(() => own.locator('.origin').textContent()).toContain('Project garage.');
+  });
+
+  it('says whether StepHook has a newer draft, and nothing when that is not known', async () => {
+    const pulled = { from: 'pulled', draft: true, site: 'Garage QA', at: new Date().toISOString() };
+    const newest = 'http://127.0.0.1:4319/newest.json';
+    const says = async (answer: object | undefined, from: object = { ...pulled, newest }) => {
+      const { panel } = await open(undefined, journey, from, answer);
+      const line = panel.locator('.origin');
+      await expect.poll(() => line.locator('strong').textContent()).toBe('Draft from Garage QA');
+      return line;
+    };
+    const newer = await says({ newer: true, checkedAt: pulled.at });
+    await expect
+      .poll(() => newer.textContent())
+      .toContain('StepHook has a newer draft. To get it, run npx stephook pull --drafts');
+    const same = await says({ newer: false, checkedAt: pulled.at });
+    await expect.poll(() => same.textContent()).toContain('It is the newest draft, checked today');
+    // Signed out or offline, no answer at all, and an address that isn't this machine.
+    const elsewhere = { ...pulled, newest: 'https://shop.example/newest.json' };
+    for (const line of [await says({}), await says(undefined), await says({}, elsewhere)]) {
+      expect(await line.textContent()).toContain('Later changes there show after');
+      expect(await line.textContent()).not.toContain('newe');
+    }
   });
 
   it('says whether the page has a function for a variable, and never asks it', async () => {

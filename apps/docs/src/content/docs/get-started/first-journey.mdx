@@ -28,8 +28,13 @@ as the page describes it.
 npm create vite@latest garage -- --template vanilla-ts --no-interactive
 cd garage
 npm install
+git init
+git add -A
+git commit -m "Start the garage site"
 npx stephook init
 ```
+
+The commit comes first because `init` stops when there is work it could mix with its own changes.
 
 `init` installs `@stephook/sdk` and writes `stephook.config.ts`, which will hold your site key.
 

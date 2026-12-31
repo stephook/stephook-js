@@ -20,8 +20,6 @@ export interface RunError {
   kind: StepErrorKind;
   /** The marker of the step that failed. A `branch` has none. */
   marker?: string;
-  /** The error was the interpreter's own, not the page's. What was thrown went to `report`. */
-  internal?: true;
 }
 
 export interface RunContext {
@@ -175,7 +173,7 @@ export function createMachine(definition: MachineDefinition, options: EngineOpti
       if (status !== 'active') return;
       clearTimeout(timer);
       clearTimeout(idle);
-      context = { ...context, step: value, error: { kind: 'unexpected', internal: true } };
+      context = { ...context, step: value, error: { kind: 'unexpected' } };
       delete context.rejected;
       value = 'failed';
       status = 'done';

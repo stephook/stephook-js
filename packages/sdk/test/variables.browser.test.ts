@@ -664,6 +664,21 @@ describe('when someone else signs in and the page never loads again', { timeout:
     expect([await value('name'), await value('phone')]).toEqual(['', '']);
   });
 
+  it('empties what the agent gave for the first user, and keeps what a person typed', async () => {
+    const { set, call, value, type } = await visit('/repairs', all, known);
+    await call({ day: 'Tuesday' });
+    await set(sam);
+    expect(await call({ day: 'Friday' })).toMatchObject(stopped);
+    expect([await value('name'), await value('phone'), await value('day')]).toEqual(['', '', '']);
+
+    expect((await call({ day: 'Friday' })).status).toBe('waiting_for_confirmation');
+    await type('day', 'Monday, please');
+    await set(known);
+    expect(await call({ day: 'Friday' })).toMatchObject(stopped);
+    expect(await value('phone')).toBe('');
+    expect(await value('day')).toBe('Monday, please');
+  });
+
   it('keeps what the user typed over it, and does not fill in the rest when it can not tell', async () => {
     const { set, call, value, type } = await visit('/repairs', all, known);
     await call({ day: 'Tuesday' });

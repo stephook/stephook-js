@@ -124,7 +124,9 @@ async function deviceSignIn(ctx: Context): Promise<string> {
     ctx.out(`${p.dim('Opened')} ${p.underline(grant.url)} ${p.dim('in your browser.')}`);
     ctx.out(p.dim('Check the code matches, then sign in or sign up and approve this device.'));
   } else {
-    ctx.out(`Open ${grant.url} to sign in or sign up, and approve this device.`);
+    ctx.out(
+      `Open ${grant.completeUrl} to sign in or sign up. Check that the page shows this code, and approve this device.`,
+    );
   }
   if (ctx.interactive) ctx.open(grant.completeUrl);
   const spin = spinner(ctx, 'Waiting for you to approve in the browser…');
@@ -140,6 +142,59 @@ export async function saveSignIn(ctx: Context, token: string) {
   const where = await ctx.credentials.set(origin(ctx), token);
   const me = await client(ctx, { token, from: 'login' }).get<Me>('/me');
   return { me, where };
+}
+
+/** How often to ask whether the terms are accepted, and how long `login` waits for it. */
+const TERMS_INTERVAL_MS = 3_000;
+const TERMS_WAIT_MS = 10 * 60_000;
+
+/**
+ * StepHook's terms, when the organization still has to accept them: the page to do it on, and
+ * whether this person can. Until an admin has, StepHook answers a sign-in only who it is.
+ */
+export function pendingTerms(ctx: Context, me: Me): { url: string; isAdmin: boolean } | undefined {
+  const { principal, organization } = me;
+  if (!organization.pendingTerms || principal.credential === 'site_token') return undefined;
+  const { acceptUrl } = organization.pendingTerms;
+  return {
+    url: acceptUrl && isOwnPage(ctx, acceptUrl) ? acceptUrl : `${origin(ctx)}/accept-terms`,
+    isAdmin: principal.role === 'admin',
+  };
+}
+
+/** Waits up to `ms` for an admin to accept the terms. True once they have. */
+export async function waitForTerms(ctx: Context, token: string, ms: number): Promise<boolean> {
+  const api = client(ctx, { token, from: 'login' });
+  for (let waited = 0; waited < ms; waited += TERMS_INTERVAL_MS) {
+    if (!pendingTerms(ctx, await api.get<Me>('/me'))) return true;
+    await ctx.sleep(TERMS_INTERVAL_MS);
+  }
+  return false;
+}
+
+/** Whether the terms are accepted, after waiting for an admin to do it in the browser. */
+async function termsAccepted(ctx: Context, token: string, me: Me): Promise<boolean> {
+  const terms = pendingTerms(ctx, me);
+  if (!terms) return true;
+  const p = paint(ctx);
+  if (!terms.isAdmin) {
+    ctx.out(
+      `${p.yellow(MARK.warn)} An admin of ${clean(me.organization.name)} has to accept StepHook's terms before you can go on. Ask one to open ${terms.url}`,
+    );
+    return false;
+  }
+  ctx.out(`One last step: accept StepHook's terms in your browser, at ${terms.url}`);
+  const spin = spinner(ctx, 'Waiting for you to accept the terms in the browser…');
+  try {
+    if (await waitForTerms(ctx, token, TERMS_WAIT_MS)) return true;
+  } finally {
+    spin.stop();
+  }
+  throw new CliError(
+    `You are signed in, but nobody has accepted StepHook's terms yet. Accept them at ${terms.url}, then run the command again.`,
+    1,
+    'terms_required',
+  );
 }
 
 export interface LoginOptions {
@@ -218,5 +273,5 @@ export async function login(ctx: Context, options: LoginOptions = {}): Promise<v
         : 'Your token is saved in a file only you can read.',
     )}`,
   );
-  await firstSite(ctx, token, me, options);
+  if (await termsAccepted(ctx, token, me)) await firstSite(ctx, token, me, options);
 }

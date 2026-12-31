@@ -1,3 +1,4 @@
+import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { close, launch, open } from './browser';
 
@@ -686,6 +687,65 @@ describe('the path and the goal', () => {
     // Never answered: nothing more happens for as long as a confirmation waits.
     await page.clock.runFor(300_000);
     expect(await story()).toEqual(['send done', '= abandoned met']);
+  });
+
+  describe('when the last booking still shows as done', () => {
+    /** Books at once, and keeps the form for the next one. `full` is a day the site refuses. */
+    const again = (onBooked: string) => `
+      <form data-stephook="form">
+        <label>Day <input name="day" data-stephook="day"></label>
+        <button data-stephook="book">Book</button>
+      </form>
+      <p id="line"></p>
+      <script>
+        const form = document.querySelector('form');
+        const line = document.getElementById('line');
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          const day = form.day.value;
+          form.reset();
+          if (day !== 'full') { ${onBooked} }
+        };
+      </script>`;
+    const steps = [{ fill: 'day', schema: text }, { confirm: 'book' }];
+    const book = async (page: Page, day: string) => {
+      await page.getByLabel('Day').fill(day);
+      await page.getByRole('button').click();
+      // Past the time a run waits for its goal.
+      await page.clock.runFor(35_000);
+    };
+
+    it('sees the next one when the page sets the marker again at once', async () => {
+      const { page, story } = await open(
+        again(`delete line.dataset.stephook;
+          line.textContent = 'Booked';
+          line.dataset.stephook = 'result';`),
+        journey(steps),
+        { clock: true },
+      );
+      const one = ['day done', 'book approved', '= completed met'];
+      await book(page, 'Friday');
+      expect(await story()).toEqual(one);
+      await book(page, 'Friday');
+      expect(await story()).toEqual([...one, ...one]);
+      // The line of the booking before is still there, and says nothing about this one.
+      await book(page, 'full');
+      expect((await story()).at(-1)).toBe('= completed unknown');
+    });
+
+    it('takes no other change to the line for a new one', async () => {
+      const { page, story } = await open(
+        again(`line.dataset.stephook ??= 'result'; line.textContent = 'Saving ' + day;`),
+        journey(steps),
+        { clock: true },
+      );
+      await book(page, 'Friday');
+      await book(page, 'Monday');
+      expect((await story()).filter((each) => each.startsWith('='))).toEqual([
+        '= completed met',
+        '= completed unknown',
+      ]);
+    });
   });
 
   it('ends completed and met once that confirm is answered', async () => {

@@ -16,7 +16,7 @@ import {
   type VariableOutcome,
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
-import { allMarked, describeMark, type Mark } from '../markers';
+import { allMarked, describeMark, find, hasValue, type Mark } from '../markers';
 import type { PerformContext } from '../seams';
 import { checkArgs, PATTERN_INPUT_MAX, problem, type Args } from './args';
 import { Cancelled, Pacer } from './pacer';
@@ -25,7 +25,6 @@ import {
   click,
   complaint,
   fill,
-  find,
   holds,
   isSecret,
   isShown,
@@ -61,6 +60,8 @@ export interface Memory {
    * and what the field then showed. It outlives the run, as the form does.
    */
   filled: Map<string, { given: number; shown: number }>;
+  /** What each field showed once an agent's value was in it, as a print. It outlives the run too. */
+  typed: Map<string, number>;
   /** The run that was for a user before the one who is there now. */
   others?: RunView | undefined;
   /** The step a call last left to the user. */
@@ -406,9 +407,32 @@ class Performance {
 
   /** Only the user answers a confirmation, on the page. */
   #atConfirm(step: string): CallResult {
-    return this.#wait(
-      `The run is waiting for confirmation on the page, at "${step}". Tell the user.`,
-    );
+    const at = `The run is waiting for confirmation on the page, at "${step}".`;
+    const lost = this.#lost();
+    if (!lost) return this.#wait(`${at} Tell the user.`);
+    // Asking for the confirmation now would send the user to an empty form.
+    return this.#result({
+      status: 'waiting_for_confirmation',
+      message: `${at} But the page has lost what was filled in at ${lost}, so do not ask the user to confirm yet. Call ${this.call.name} again with the same values first.`,
+    });
+  }
+
+  /**
+   * The fields that calls filled in and that are empty now, as after a page load. One the user
+   * changed is left out: they may have emptied it.
+   */
+  #lost(): string {
+    const { machine, context } = this.call;
+    const performed = this.pacer.active()?.context.performed ?? [];
+    return [...new Set(performed)]
+      .filter((step) => {
+        const state = machine.states[step] as StepState;
+        if (state.kind === 'click' || context.keep().changed?.includes(step)) return false;
+        const mark = markOf(state);
+        return isShown(mark) && !hasValue(find(mark)!, mark);
+      })
+      .map((step) => `"${step}"`)
+      .join(', ');
   }
 
   #wait(message: string): CallResult {
@@ -465,16 +489,21 @@ class Performance {
     });
   }
 
-  /** Empties the fields that still show what a variable put there, and ends the run. */
+  /**
+   * Empties the fields that still show what a variable or the agent put there, and ends the run.
+   * What the user typed stays: clearing that is the site's own, as it is without StepHook.
+   */
   #takeBack(): void {
     const { machine, memory, context } = this.call;
-    for (const [step, { shown }] of memory.filled) {
+    for (const [step, { shown }] of memory.filled) memory.typed.set(step, shown);
+    for (const [step, shown] of memory.typed) {
       const field = find(markOf(machine.states[step] as StepState));
       if (field && textIn(field) && print(textIn(field)) === shown) {
         context.act(() => fill(field, ''));
       }
     }
     memory.filled.clear();
+    memory.typed.clear();
     context.abandon();
   }
 
@@ -714,6 +743,7 @@ class Performance {
     if (failure !== undefined) throw failure;
     if (kind !== 'click' && !isOwn) {
       memory.values[step] = value;
+      memory.typed.set(step, print(textIn(element)));
       this.#setChanged(step, false);
       // Another value took the place of the page's own.
       if (memory.told.has(step)) memory.told.set(step, 'not_needed');

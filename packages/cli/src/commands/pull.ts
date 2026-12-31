@@ -6,11 +6,12 @@ import { ApiError, client, enc, requireCredential, type Client } from '../api';
 import { loadProject, type Project } from '../config';
 import { CliError, type Context } from '../context';
 import { hasOldSdk } from '../installed';
-import { localDrafts, openPlace, placeOf, writeWhole } from '../local';
+import { localDrafts, openPlace, placeOf, readInfo, writeInfo, writeWhole } from '../local';
 import { clean, count, fileLine, MARK, paint, spinner, type Paint, type Spinner } from '../ui';
 import { linkedSite } from '../site';
 
 interface PulledBundle {
+  site?: string;
   version: number;
   configHash: string;
   journeys: unknown[];
@@ -73,7 +74,7 @@ async function pullWith(
   spin: Spinner,
   p: Paint,
 ): Promise<void> {
-  const { site, environment } = await linkedSite(api, project);
+  const { site, environment, keys } = await linkedSite(api, project);
 
   const path = `/sites/${enc(site.id)}/environments/${enc(environment.name)}/bundle`;
   let bundle: PulledBundle;
@@ -106,6 +107,20 @@ async function pullWith(
   const existed = existsSync(file);
   const content = `${JSON.stringify(bundle, null, 2)}\n`;
   await writeWhole(file, content);
+  // Beside the file, which stays as StepHook gave it. The dev overlay shows the name, and the keys
+  // say which pages may run it.
+  if (options.out === undefined) {
+    const place = placeOf(ctx, project);
+    await writeInfo(place, {
+      ...(await readInfo(place)),
+      root: project.root,
+      site: {
+        key: environment.siteKey,
+        keys,
+        ...(site.name === undefined ? {} : { name: site.name }),
+      },
+    });
+  }
 
   const what = options.drafts ? 'the draft' : `version ${bundle.version}`;
   spin.succeed(

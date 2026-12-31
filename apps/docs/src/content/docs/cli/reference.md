@@ -44,15 +44,19 @@ Every command takes `--help` (`-h`). `stephook --version` prints the version.
 
 ## `init`
 
-Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.
+Installs the SDK with your package manager, writes `stephook.config.ts` if there is none, and prints the lines that start the SDK. It needs no account and asks nothing. It stops before it changes anything when your repository has uncommitted changes, or when there is no git repository, so that your diff shows only what the setup added. Run it again and it keeps what is already set up. With no `package.json`, it prints the script tag instead.
 
 ```sh
-stephook init
+stephook init [--allow-dirty]
 ```
 
-| Reads                          | Writes                                                                | Network                                        |
-| ------------------------------ | --------------------------------------------------------------------- | ---------------------------------------------- |
-| package.json and the lock file | stephook.config.ts, and the SDK in your dependencies if it is missing | Only what your package manager does to install |
+| Flag            | Takes    | What it does                                               |
+| --------------- | -------- | ---------------------------------------------------------- |
+| `--allow-dirty` | No value | Go on with uncommitted changes, or with no git repository. |
+
+| Reads                                                     | Writes                                                                | Network                                        |
+| --------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| package.json, the lock file and what git says has changed | stephook.config.ts, and the SDK in your dependencies if it is missing | Only what your package manager does to install |
 
 ## `login`
 
@@ -225,7 +229,7 @@ stephook check [--file <path>] [--format text|json|sarif|prompt] [--json]
 
 ## `dev`
 
-Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. Stop it with Ctrl+C.
+Serves your local drafts, or what you pulled, to pages on localhost, where the SDK finds them by itself. Start it before there is any draft if you like: a page shows each one as soon as it is saved and the page is loaded again. Only pages on localhost can read it. For what you pulled, it asks StepHook at most once a minute, while the dev overlay is open, whether there is something newer, and the overlay says so. It uses your sign-in, works without one and offline, and never pulls by itself. Stop it with Ctrl+C.
 
 ```sh
 stephook dev [--file <path>] [--port <number>]
@@ -236,13 +240,13 @@ stephook dev [--file <path>] [--port <number>]
 | `--file` | `<path>`   | Serve this file instead.                    |
 | `--port` | `<number>` | The port to listen on. The default is 4319. |
 
-| Reads                                                           | Writes  | Network                   |
-| --------------------------------------------------------------- | ------- | ------------------------- |
-| stephook.config.ts and the project's folder in your home folder | Nothing | Listens on 127.0.0.1 only |
+| Reads                                                           | Writes  | Network                                                                              |
+| --------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| stephook.config.ts and the project's folder in your home folder | Nothing | Listens on 127.0.0.1 only. Asks StepHook whether what you pulled is still the newest |
 
 ## `doctor`
 
-Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, or a key other than the linked one. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.
+Shows what is set up on this machine, one line per thing, marked as fine, still to set up, or failed. It also warns when your source holds a placeholder site key, a key other than the linked one, a `stephook.init` without a site key, or an option that `stephook.init` does not have. Outside a project, with no config file and no git repository, it leaves your source alone and says so. It never prints a token, so the output is safe to paste into an issue. It exits with 1 when something failed.
 
 ```sh
 stephook doctor [--url <site>] [--json]
