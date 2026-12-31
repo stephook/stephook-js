@@ -40,6 +40,14 @@ When changesets land on `main`, a bot opens or updates a pull request called "Ve
 It bumps versions and writes each package's `CHANGELOG.md`. Merging it publishes every changed
 package to npm and creates a GitHub release for each, with the changelog entry as its notes.
 
+### One package on its own
+
+To release one package and leave the other changesets for later, open a pull request by hand whose
+title starts with "Version packages". In it, raise that package's version, move its changesets into
+its `CHANGELOG.md`, and add an empty changeset. Only do this for a package that depends on no
+unreleased change in another. Its merge publishes every version that isn't on npm yet, so no other
+version may change. The docs go to production only with a release of the SDK or the CLI.
+
 ## Publishing
 
 Before anything is published, `scripts/check-keys.mjs` fetches the global flag StepHook serves and
