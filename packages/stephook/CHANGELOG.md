@@ -1,5 +1,12 @@
 # stephook
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [[`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`2abf906`](https://github.com/stephook/stephook-js/commit/2abf906d75e56f30f2466adb6463641038cf9a53), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0), [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0)]:
+  - @stephook/cli@0.12.0
+
 ## 0.11.2
 
 ### Patch Changes
