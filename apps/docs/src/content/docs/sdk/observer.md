@@ -23,7 +23,7 @@ What it does record is what drove the run, as the run's channel:
 | `page`   | Nobody performed it: a visitor did the steps on the page. |
 | `webmcp` | An agent that called the journey's tool in the browser.   |
 | `bot`    | Your own code, such as your site's chatbot.               |
-| `test`   | A test, through the handle in `@stephook/sdk/testing`.    |
+| `test`   | A test, through the helper in `@stephook/sdk/testing`.    |
 
 Each step event also says whether the browser marked the input as a person's own, as `isTrusted`.
 These are tags for results, not rules: a run counts the same whatever drove it.

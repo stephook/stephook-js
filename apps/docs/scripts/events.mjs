@@ -20,6 +20,7 @@ const forAll = (kinds) => {
 /** What the format keeps so that stored events stay valid, and the SDK no longer sends. */
 export const retiredTypes = ['partial_fill', 'unknown_journey', 'link_ignored', 'link_performed'];
 const retiredChannel = 'url';
+export const retiredWords = ', url (a link)';
 
 const code = (value) => `\`${String(value)}\``;
 const list = (values) => values.map(code).join(', ');
@@ -39,7 +40,7 @@ function values(field) {
   return `Text, at most ${field.maxLength} characters`;
 }
 
-const cell = (text) => String(text).replaceAll('|', '\\|');
+const cell = (text) => String(text).replaceAll(retiredWords, '').replaceAll('|', '\\|');
 
 function table(schema, properties, required, names) {
   const rows = names.map((name) => {

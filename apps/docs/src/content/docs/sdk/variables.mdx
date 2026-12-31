@@ -6,49 +6,106 @@ sidebar:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import clearVariables from '../../../samples/clear-variables.ts?raw';
-import setVariables from '../../../samples/set-variables.ts?raw';
+import variables from '../../../samples/variables.ts?raw';
 
-A page often knows its customer's name and phone number. With a variable, your code tells the SDK,
-and a journey fills a field with it. The agent doesn't have to ask for it, and
+A page often knows its customer's name and phone number. With a variable, the SDK asks your
+code for it, and a journey fills a field with the answer. The agent doesn't have to ask for it, and
 StepHook never receives it.
 
 Agents still give the other values, and people still fill in what is left. A variable is one more place a
 value can come from.
 
-Variables need `@stephook/sdk` 0.7.0 and `stephook` 0.4.0 or later.
+This page is for `@stephook/sdk` 0.14.0 and `stephook` 0.11.2 or later. Before those, a variable was
+[set with a call](/changelog/upgrade/0-14-0/).
 
 ## Do you need one?
 
 If your page already fills in the customer's name, you don't. A journey can make that step optional.
 Use a variable for what the page knows and doesn't put in the form.
 
-## Set a variable
+## Give StepHook a function
 
-Make one call for each value, wherever your page knows who its customer is:
+Give `init` one function for each value. It looks up who is signed in, at that moment:
 
-<Code code={setVariables} lang="ts" title="set-variables.ts" />
+<Code code={variables} lang="ts" title="main.ts" />
 
-With the script tag, `stephook` is a global, and the calls are the same.
+StepHook calls the function each time it is about to fill in a field, and keeps no copy of the answer.
+**There is nothing to clear when a customer signs out:** your function returns nothing, so nothing is filled
+in. When someone else signs in, it returns their value.
 
-- **Write the name out in full.** `npx stephook register` finds it with a text search and tells your
-  product team. [`stephook check`](/cli/check/) fails when a live journey uses a variable your code
-  no longer sets.
-- **A name** has 1 to 64 letters and digits and starts with a lowercase letter.
+- **Return nothing when nobody is signed in:** `null`, `undefined` or an empty text.
+- **It may be asynchronous.** After 3 seconds StepHook goes on without it, and ignores an answer that
+  comes later. When your page is still finding out who is signed in, wait for that in the function.
+- **A function that fails counts as having nothing.** The error is an
+  [`sdk_error` event](/reference/events/#sdk_error) on your page.
+- **Expect it to be called more than once in a journey.** Before each field, StepHook also asks again about
+  the ones it has filled in.
 - **A value** is text or a number, at most 1,024 characters. There are no yes-or-no values, and a
   variable never ticks a checkbox, so a site can't give its customer's consent for them.
-- **Call it again when the value changes.** `null`, `undefined` or an empty text removes it.
-- **It can come late.** Call it before or after `init`, also when a slow request answers.
+- **A name** has 1 to 64 letters and digits and starts with a lowercase letter.
 
-### When the customer signs out
+### How your product team sees it
 
-In a single-page app nothing clears the page's memory for you. Call `clearVariables` when the
-customer signs out or changes account:
+You declare a variable once, in `init`. There is no second place to add it. The
+[`npx stephook register`](/cli/register/) you already run for your markers also reads the names of your variables
+from your code, and puts them in the dashboard for your product team to pick from.
 
-<Code code={clearVariables} lang="ts" title="clear-variables.ts" />
+The names don't come from the live page, because your site key is public: anyone could send names with it. They
+come from a developer who is signed in, or from your CI with a site token.
 
-**Without it, the next customer's form could get the last one's details.** A page load clears them
-too.
+It is a text search, so write each name out in the call to `init`, or in a constant of the same file.
+[`stephook check`](/cli/check/) fails when a live journey uses a variable your code no longer gives.
+
+### With the script tag
+
+The script starts by itself. Call `init` once more in a script after it, with only the functions:
+
+```html
+<script>
+  stephook.init({
+    variables: {
+      phone: async () => (await getCurrentUser())?.phone,
+    },
+  });
+</script>
+```
+
+A later `init` can give new functions, which replace the ones before. It changes nothing else.
+
+## Never return a stored copy
+
+:::danger[Another customer's details in the form]
+Don't keep these values in `localStorage`, `sessionStorage`, a cookie your script reads, or a variable of your own, and
+return them from there. A stored copy stays when the customer signs out, unless every path out of your site
+clears it. On a shared computer, the next person's form is then filled in with the last person's details.
+:::
+
+StepHook can't tell a stored copy from a live answer. Ask your session or your server every time:
+
+| Safe: asks who is signed in now                            | Unsafe: can be the last customer's                     |
+| ---------------------------------------------------------- | ------------------------------------------------------ |
+| `async () => (await getCurrentUser())?.phone`              | `() => localStorage.getItem('phone')`                  |
+| `() => auth.currentUser?.phone`, from your sign-in library | `() => user.phone`, where a component was given `user` |
+
+The last one is easy to write in React, Vue or any other framework. A function made in a component keeps
+the `user` it was made with, also after that customer has signed out. **Call `init` in your app's entry file,
+outside every component,** where there is no `user` to keep.
+
+## If the customer changes halfway
+
+One customer can sign out and another sign in without a page load, while a journey is still going on. The
+details of two people must never end up in one form, so StepHook asks again about the fields it filled in:
+before it fills in the next one, and at the start of each call. If an answer has changed, it:
+
+1. empties the text fields that still show what it put there,
+2. ends the run as `abandoned`, and
+3. answers `failed`, and tells the agent that the user of the page changed.
+
+A call after that starts over, for whoever is signed in. To compare, StepHook keeps a scrambled number
+for each filled field in the page's memory, never the value. A page load clears it.
+
+**Reset your own forms when a customer signs out,** as you would without StepHook. What the customer or an agent
+typed is still in them.
 
 ## Use it in a journey
 
@@ -83,21 +140,20 @@ page would put the customer's real name around it.
 
 ## What agents are told
 
-|                             | `variable`                                                                                     | With `override: true`                                    |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| The tool's arguments        | The field isn't one                                                                            | Optional. Its description says your site may fill it in  |
-| A tool call that sends it   | Refused before the page is touched, with "The site fills in …"                                 | Used                                                     |
-| Your page has no value      | After 3 seconds the call answers that the user fills it in on the page, and to call again then | The agent is asked for it                                |
-| Your form refuses the value | The call answers that the user corrects it on the page, and to call again then                 | The agent is asked to correct it, without being shown it |
+|                             | `variable`                                                                              | With `override: true`                                    |
+| --------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| The tool's arguments        | The field isn't one                                                                     | Optional. Its description says your site may fill it in  |
+| A tool call that sends it   | Refused before the page is touched, with "The site fills in …"                          | Used                                                     |
+| Your page has no value      | The call answers that the user fills it in on the page, and to ask the status tool then | The agent is asked for it                                |
+| Your form refuses the value | The call answers that the user corrects it on the page, and to ask the status tool then | The agent is asked to correct it, without being shown it |
 
 Fields are filled in order, so put the steps that use a variable last
 where the page allows it.
 
 ## Where the value goes
 
-Into the field, and nowhere else. It is kept in the page's memory only: never in `localStorage`,
-`sessionStorage` or a cookie, never in an event or in an answer to an agent, and there is no call to
-read it back.
+Into the field, and nowhere else. StepHook doesn't keep it: not in memory, `localStorage`,
+`sessionStorage` or a cookie, and never in an event or in an answer to an agent.
 
 These still see it, as they see anything in your form:
 

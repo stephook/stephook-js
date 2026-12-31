@@ -49,12 +49,13 @@ own button. The SDK doesn't press it.
 
 - **Sign-in** is by email address with a password or a passkey, with an optional authenticator app
   as a second factor.
-- **Roles.** Each member of an organization is an `admin`, an `editor` or a `viewer`. See
+- **Roles.** Each member of an organization is an `admin`, an `editor`, a `contributor` or a
+  `viewer`. See
   [members and roles](/product-teams/members/).
 - **A record of changes.** StepHook records who changed a draft, an element, a setting, a token or a
   member, and who published, rolled back or stopped something. The service that writes the record can
-  add to it, but can't change or remove an entry. The Releases page shows who made each release. The
-  rest has no page in the dashboard yet.
+  add to it, but can't change or remove an entry. An admin reads and
+  exports it on the [Audit log](/product-teams/audit-log/) page.
 - **Command line sign-ins can't publish.** A sign-in with `stephook login` lasts 30 days and can never
   publish, stop a journey or change members. A site token does only what its scope says.
 - **Tenants are kept apart** by organization id on every record and query, with the database's

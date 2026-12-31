@@ -203,6 +203,12 @@ describe('stephook try', () => {
     const { data } = await attempt('--url', app.origin);
     expect(data.error).toMatchObject({ code: 'markers_missing' });
     expect(data.error.message).toContain('data-stephook="booked"');
+    // The way out that the message gives, for a key the code builds.
+    await writeFile(
+      join(h.cwd, 'stephook.config.ts'),
+      "export default { checks: { 'draft-marker-missing': 'off' } };",
+    );
+    expect((await attempt('--url', app.origin)).data).toMatchObject({ ok: true });
   });
 
   it('says when the page has no SDK, or can not be opened', async () => {

@@ -15,17 +15,13 @@ export async function answer(messages: unknown[]): Promise<string> {
   for (;;) {
     // The tools of the page the user is on now. A call can lead to another page, so ask each time.
     const tools = await stephook.tools();
-    const reply = await askModel(
-      messages,
-      tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
-    );
+    const reply = await askModel(messages, tools);
     messages.push(reply);
     if (reply.calls.length === 0) return reply.text;
 
     for (const { name, input } of reply.calls) {
-      const tool = tools.find((each) => each.name === name);
       // Plain data that says how it went. Hand it to the model as it is.
-      const result = tool ? await tool.call(input) : { status: 'not_run' };
+      const result = await stephook.callTool(name, input);
       messages.push({ tool: name, result });
     }
   }

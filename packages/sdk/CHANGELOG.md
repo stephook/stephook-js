@@ -1,5 +1,48 @@
 # @stephook/sdk
 
+## 0.14.0
+
+### Minor Changes
+
+- [#207](https://github.com/stephook/stephook-js/pull/207) [`77de882`](https://github.com/stephook/stephook-js/commit/77de8821f0dec0a0032255a46dbbc6c0bf5f3f4e) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Agents can ask how a tool is going. While a call's run is going on, the page has a second tool, named after the first with `_status` at its end. It takes nothing, changes nothing and starts nothing, and gives the same `status` however often it is asked. Before, an agent had to repeat its call, which could start the task a second time.
+
+  What the user changes on the page now stands against any call, unless the call names the argument in `replace`. Answers list what the user changed in `changedByUser`. While a run waits for the user, a tool requires only the arguments of the steps that are left.
+
+  `CallStatus` has a new value, `ready_to_continue`: the user is done, and there are steps left. The script-tag build is about 0.8 kB larger.
+
+### Patch Changes
+
+- [#204](https://github.com/stephook/stephook-js/pull/204) [`0a07c27`](https://github.com/stephook/stephook-js/commit/0a07c27390ae0bf56b94a0facf0b18d90facfba7) Thanks [@spandrelsys](https://github.com/spandrelsys)! - What the user changes on the page stands. When a user corrected a field that a call had filled in, the next call with the same arguments put the old value back. Now their value stays, also after the page loads again, and the answer's `message` names the field they changed, never its value.
+- Updated dependencies [[`9ea9034`](https://github.com/stephook/stephook-js/commit/9ea9034176de70231bcb200f6bd92039039e0d8f)]:
+  - @stephook/protocol@0.11.2
+
+## 0.13.1
+
+Not published on npm. Its changes are in 0.14.0.
+
+### Patch Changes
+
+- [#201](https://github.com/stephook/stephook-js/pull/201) [`a1c6248`](https://github.com/stephook/stephook-js/commit/a1c624844e934052dcfaa5821ecf70af8d32458a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - When the page loads again while a tool waits at a confirmation, the next call also fills in the fields that take their value from a variable. Before, those stayed empty.
+
+## 0.13.0
+
+Not published on npm. Its changes are in 0.14.0.
+
+### Minor Changes
+
+- [#196](https://github.com/stephook/stephook-js/pull/196) [`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - **Breaking: the SDK is now `init`, `tools`, `callTool` and `on`.** [Upgrade guide](/changelog/upgrade/0-14-0/).
+
+  - **StepHook keeps no value of a variable.** Give `init` a function for each: `variables: { phone: async () => (await getCurrentUser())?.phone }`. StepHook asks it each time it fills in a field, so after a sign-out there is nothing to clear, and the next person's form can't get the last one's details. `setVariable` and `clearVariables` are gone.
+  - **If the customer changes while a journey is going on, the run stops.** StepHook takes back what it filled in, and never puts the details of two people in one form.
+  - **`identify` is a function in `init`,** asked for each event: `identify: () => ({ sessionId, personId })`. An id may be a number, and one with an `@` in it is left out.
+  - **`stephook.callTool(name, args, { signal })` calls a tool.** `stephook.tools()` returns plain data, with no `call` on each tool. Calls take turns, and a name the page doesn't have is answered, not thrown.
+  - **`register` is gone.** A site's journeys come from StepHook.
+
+### Patch Changes
+
+- Updated dependencies [[`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f)]:
+  - @stephook/protocol@0.11.1
+
 ## 0.12.0
 
 ### Minor Changes

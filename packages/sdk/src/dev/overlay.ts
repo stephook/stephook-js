@@ -312,7 +312,7 @@ export function overlay(stephook: Stephook, options: OverlayOptions = {}): () =>
           ? el(
               'span',
               { class: 'muted' },
-              ` {{${variable}}}: ${variables.includes(variable) ? 'set' : 'not set'} on this page`,
+              ` {{${variable}}}: this page ${variables.includes(variable) ? 'has a' : 'has no'} function for it`,
             )
           : '',
         missing ? el('span', { class: 'muted' }, ' not on this page') : '',

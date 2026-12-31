@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process';
 import { open, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
+import { variablesIn } from './variables';
 
 /**
  * Finds `data-stephook` values by plain text search, the same in any framework or template
  * language. A key built at run time (from a variable or a template string) can't be found, by
- * design: only literal keys are reported.
+ * design: only literal keys are reported, also where code picks one of them.
  */
 
 /** Folders that hold dependencies or build output, never a site's own source. */
@@ -46,11 +47,17 @@ const SCRIPTED = [
   /dataset\.stephook\s*=\s*(["'`])([a-z0-9-]{1,64})\1/g,
   /setAttribute\(\s*["']data-stephook["']\s*,\s*(["'`])([a-z0-9-]{1,64})\1/g,
 ];
+/** What code sets the attribute to, where it picks between keys: `isTyre ? 'tyre-size' : 'mileage'`. */
+const PICKED = [
+  /data-stephook["']?\s*=\s*\{([^{}<>]{1,400})\}/g,
+  /data-stephook\s*=\s*"([^"<>]{1,400})"/g,
+  /(?:dataset\.stephook\s*=(?!=)|setAttribute\(\s*["']data-stephook["']\s*,)\s*((?:[^;\n{}]|\n\s*(?=[?:|])){1,400})/g,
+];
+/** A key in quotes that such an expression can end up as. */
+const PICK = /[?:|]\s*(["'`])([a-z0-9-]{1,64})\1/g;
 const VALUE = /data-stephook-id\b/;
 /** A file without this holds no marker. */
 const MARKED = /data-stephook|dataset\.stephook/;
-/** `stephook.setVariable('phone', …)`: the page gives a value. Only a name written out is found. */
-const VARIABLE = /\bstephook\w*\s*[?!]?\.\s*setVariable\s*\(\s*(["'`])([^"'`$\n]{1,100})\1/g;
 
 export interface FoundKey {
   key: string;
@@ -64,10 +71,10 @@ export interface FoundKey {
   secret: boolean;
 }
 
-/** A variable the source sets, for journeys to fill a field with. */
+/** A variable the source gives a function for, for journeys to fill a field with. */
 export interface FoundVariable {
   name: string;
-  /** Where it is set, relative to the repository's root, with `/`. */
+  /** Where it is given, relative to the repository's root, with `/`. */
   sources: string[];
   /** The first place in each file. */
   at: Place[];
@@ -108,17 +115,22 @@ export function keysInText(
   text: string,
 ): { key: string; repeats: boolean; secret: boolean; line: number }[] {
   const found: { key: string; repeats: boolean; secret: boolean; line: number }[] = [];
-  const matches = [KEY, ...SCRIPTED]
+  const written = [KEY, ...SCRIPTED]
     .flatMap((pattern) => [...text.matchAll(pattern)])
-    .sort((a, b) => a.index - b.index);
-  for (const match of matches) {
-    const key = match[2] ?? match[3];
+    .map((match) => ({ key: match[2] ?? match[3], at: match.index, length: match[0].length }));
+  const picked = PICKED.flatMap((pattern) => [...text.matchAll(pattern)]).flatMap((match) =>
+    [...match[1]!.matchAll(PICK)].map(([, , key]) => ({
+      key,
+      at: match.index,
+      length: match[0].length,
+    })),
+  );
+  for (const { key, at, length } of [...written, ...picked].sort((a, b) => a.at - b.at)) {
     if (!key) continue;
-    const at = match.index;
     // The element is the text from the `<` before the attribute to the next `<`, within reach.
     const lt = text.lastIndexOf('<', at);
     const start = lt === -1 || at - lt > 1000 ? Math.max(0, at - 300) : lt;
-    const nextLt = text.indexOf('<', at + match[0].length);
+    const nextLt = text.indexOf('<', at + length);
     const end = nextLt === -1 || nextLt - at > 1000 ? Math.min(text.length, at + 1000) : nextLt;
     const element = text.slice(start, end);
     found.push({
@@ -141,9 +153,9 @@ export function extrasInText(text: string) {
   return { values, valuesOnFields, hashRouting: HASH_ROUTING.test(text) };
 }
 
-/** The variables one file's text sets. */
+/** The variables one file's text gives StepHook a function for. */
 export function variablesInText(text: string): { name: string; line: number }[] {
-  return [...text.matchAll(VARIABLE)].map((m) => ({ name: m[2]!, line: lineAt(text, m.index) }));
+  return variablesIn(text).map(({ name, at }) => ({ name, line: lineAt(text, at) }));
 }
 
 const git = (cwd: string, args: string[]) =>

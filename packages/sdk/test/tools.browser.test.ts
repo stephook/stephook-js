@@ -80,10 +80,10 @@ async function open(path: string) {
       ),
     );
   const call = (args: Record<string, unknown>): Promise<ToolResult> =>
-    page.evaluate(async (args) => {
-      const [tool] = await (window as unknown as { stephook: Stephook }).stephook.tools();
-      return tool!.call(args);
-    }, args);
+    page.evaluate(
+      (args) => (window as unknown as { stephook: Stephook }).stephook.callTool('buy_cover', args),
+      args,
+    );
   return { page, list, call };
 }
 
@@ -105,11 +105,38 @@ describe("a page's own chatbot", () => {
     await page.getByText('Pay').click();
     // The tool stays, wherever the user's yes took them, until the result has been told.
     await page.evaluate(() => history.pushState(null, '', '/done'));
-    expect(await list()).toEqual(['buy_cover']);
+    expect(await list()).toEqual(['buy_cover', 'buy_cover_status']);
     await expect
       .poll(() => call({ zip: '94103' }), { timeout: 3000 })
-      .toEqual({ status: 'completed', goal: 'met', results: { policy: 'P-7' } });
+      .toEqual({
+        status: 'completed',
+        goal: 'met',
+        results: { policy: 'P-7' },
+        // Or an agent that was asked for a second one would take this for it.
+        message:
+          'This call did nothing: this is how the run before it ended. Call buy_cover again to start a new one.',
+      });
+    // The agent can ask again until the user goes elsewhere.
+    expect(await list()).toEqual(['buy_cover_status']);
+    await page.evaluate(() => history.pushState(null, '', '/account'));
     expect(await list()).toEqual([]);
+  });
+
+  it('asks only for what is missing while a run waits, and offers `replace`', async () => {
+    const { page, call } = await open('/buy');
+    const schema = () =>
+      page.evaluate(async () => {
+        const [tool] = await (window as unknown as { stephook: Stephook }).stephook.tools();
+        const { required, properties } = tool!.inputSchema;
+        return { required, names: Object.keys(properties) };
+      });
+    const before = await schema();
+    expect(before.required).toEqual(['zip']);
+    expect(before.names).not.toContain('replace');
+    await call({ zip: '94103' });
+    const during = await schema();
+    expect(during.required).toEqual([]);
+    expect(during.names).toContain('replace');
   });
 
   it('is counted as the bot, and needs no WebMCP', async () => {

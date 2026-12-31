@@ -37,15 +37,15 @@ export const CHECKS = {
   },
   'variable-missing': {
     level: 'error',
-    summary: 'A live journey fills in a variable that the source does not set.',
+    summary: 'A live journey fills in a variable that the source does not give.',
   },
   'draft-variable-missing': {
     level: 'warn',
-    summary: 'A draft or switched-off journey fills in a variable that the source does not set.',
+    summary: 'A draft or switched-off journey fills in a variable that the source does not give.',
   },
   'variable-name': {
     level: 'warn',
-    summary: 'The source sets a variable with a name that no journey can use.',
+    summary: 'The source gives a variable with a name that no journey can use.',
   },
   'value-on-field': {
     level: 'warn',
@@ -189,8 +189,8 @@ export function runChecks(raw: unknown, scan: ScanResult): Finding[] {
         check: isLive(bundle, journey) ? 'variable-missing' : 'draft-variable-missing',
         journey: journey.id,
         step,
-        message: `The journey "${journey.id}", step "${step}", fills in the variable "${name}", which the source doesn't set. The user has to type it.`,
-        fix: `Call stephook.setVariable('${name}', …) where the page knows the value, with the name written out in full so a text search finds it.`,
+        message: `The journey "${journey.id}", step "${step}", fills in the variable "${name}", which the source doesn't give. The user has to type it.`,
+        fix: `Give stephook.init a function for it, with the name written out in the same file so a text search finds it: variables: { ${name}: () => … }. It has to read who is signed in now, never a stored copy.`,
       });
     }
   }
@@ -199,7 +199,7 @@ export function runChecks(raw: unknown, scan: ScanResult): Finding[] {
     findings.push({
       check: 'variable-name',
       ...(at[0] ? { place: at[0] } : {}),
-      message: `The source sets the variable "${name}", which no journey can use. A name has 1 to 64 letters and digits and starts with a lowercase letter.`,
+      message: `The source gives the variable "${name}", which no journey can use. A name has 1 to 64 letters and digits and starts with a lowercase letter.`,
       fix: 'Rename the variable, such as `customerName` or `phone`.',
     });
   }

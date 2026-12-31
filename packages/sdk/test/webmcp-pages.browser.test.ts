@@ -141,13 +141,22 @@ async function visit(binding: string, site: Site, path: string, the: object = jo
       const [tool] = await modelContext!.getTools();
       return JSON.parse(await modelContext!.executeTool(tool, given)) as CallResult;
     }, input);
+  const check = async () => {
+    // The status tool comes just after the answer to the call it is about.
+    await expect.poll(tools).toContain('get_quote_status');
+    return page.evaluate(async () => {
+      const { modelContext } = (window as unknown as Shop).document;
+      const tool = (await modelContext!.getTools()).find(({ name }) => name === 'get_quote_status');
+      return JSON.parse(await modelContext!.executeTool(tool, {})) as CallResult;
+    });
+  };
   const open = async (link: string, heading: string) => {
     await page.getByRole('link', { name: link }).click();
     await page.getByRole('heading', { name: heading }).waitFor();
   };
   const heard = (type: string) =>
     page.evaluate((type) => (window as unknown as Shop).heard.filter((t) => t === type), type);
-  return { page, tools, call, open, heard };
+  return { page, tools, call, check, open, heard };
 }
 
 /** Long enough for a tool that should not come to have come. */
@@ -174,23 +183,25 @@ describe.each(bindings)('a tool, answered by the $binding', { timeout: 20_000 },
   it.each(['path', 'hash'] as const)(
     'stays through a run that changes page, and until its result is told (%s)',
     async (site) => {
-      const { page, tools, call, open } = await visit(binding, site, '/quote');
+      const { page, tools, call, check, open } = await visit(binding, site, '/quote');
       await expect.poll(tools).toEqual(['get_quote']);
       expect(await call()).toMatchObject({ status: 'waiting_for_confirmation' });
       await page.getByRole('heading', { name: 'Plan' }).waitFor();
       await settle(page);
-      expect(await tools()).toEqual(['get_quote']);
+      await expect.poll(tools).toEqual(['get_quote', 'get_quote_status']);
+      expect(await check()).toMatchObject({ status: 'waiting_for_confirmation' });
 
       await page.getByRole('button', { name: 'Buy' }).click();
       await page.getByRole('heading', { name: 'Thank you' }).waitFor();
       await settle(page);
-      // The run is over. The agent was told to call again for how it went.
-      expect(await call()).toMatchObject({
-        status: 'completed',
-        goal: 'met',
-        results: { number: 'P-1' },
-      });
-      await expect.poll(tools).toEqual([]);
+      // The run is over, and the agent can ask how it went as often as it likes.
+      for (let i = 0; i < 2; i++) {
+        // What the page said is told once: nothing here shows that the same user asks again.
+        const { results, ...rest } = await check();
+        expect(rest).toEqual({ status: 'completed', goal: 'met' });
+        expect(results).toEqual(i === 0 ? { number: 'P-1' } : undefined);
+        await expect.poll(tools).toEqual(['get_quote_status']);
+      }
       await open('Account', 'Account');
       await settle(page);
       expect(await tools()).toEqual([]);
@@ -199,7 +210,7 @@ describe.each(bindings)('a tool, answered by the $binding', { timeout: 20_000 },
   );
 
   it('tells the result on the page that loads after the user has confirmed', async () => {
-    const { page, tools, call } = await visit(binding, 'loads', '/plan');
+    const { page, tools, call, check } = await visit(binding, 'loads', '/plan');
     await settle(page);
     expect(await tools()).toEqual([]);
     await page.goto(`${ORIGIN}/quote`);
@@ -207,19 +218,21 @@ describe.each(bindings)('a tool, answered by the $binding', { timeout: 20_000 },
     // The page the call was made on goes, and the call with it.
     void call().catch(() => {});
     await page.getByRole('heading', { name: 'Plan' }).waitFor();
-    await expect.poll(tools).toEqual(['get_quote']);
+    await expect.poll(tools).toEqual(['get_quote', 'get_quote_status']);
     expect(await call()).toMatchObject({ status: 'waiting_for_confirmation' });
 
     await page.getByRole('button', { name: 'Buy' }).click();
     await page.getByRole('heading', { name: 'Thank you' }).waitFor();
-    await expect.poll(tools).toEqual(['get_quote']);
+    await expect.poll(tools).toEqual(['get_quote', 'get_quote_status']);
     await settle(page);
-    expect(await call()).toMatchObject({
-      status: 'completed',
-      goal: 'met',
-      results: { number: 'P-1' },
-    });
-    await expect.poll(tools).toEqual([]);
+    for (let i = 0; i < 2; i++) {
+      const { results, ...rest } = await check();
+      expect(rest).toEqual({ status: 'completed', goal: 'met' });
+      expect(results).toEqual(i === 0 ? { number: 'P-1' } : undefined);
+    }
+    await page.goto(`${ORIGIN}/account`);
+    await settle(page);
+    expect(await tools()).toEqual([]);
     await page.close();
   });
 

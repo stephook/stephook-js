@@ -333,7 +333,7 @@ export function createServer(ctx: Context, version: string): McpServer {
     {
       title: "Report the project's marker keys",
       description:
-        'Finds every data-stephook in the files git tracks and reports the keys to the linked site, so journeys can be built on them, with the names of the variables set by stephook.setVariable. Sends keys, names and file paths only, never file contents or values. `link` does it too when it uploads drafts.',
+        'Finds every data-stephook in the files git tracks and reports the keys to the linked site, so journeys can be built on them, with the names of the variables the code gives stephook.init. Sends keys, names and file paths only, never file contents or values. `link` does it too when it uploads drafts.',
       inputSchema: z.object({
         dryRun: z
           .boolean()

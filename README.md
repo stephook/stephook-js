@@ -52,10 +52,13 @@ JavaScript. The call fills the page in and stops at your own Book button, for th
 and press.
 
 ```ts
-const tools = await stephook.tools(); // each with a name, a description and an inputSchema
-const bookVisit = tools.find((tool) => tool.name === 'book_visit');
-const answer = await bookVisit?.call({ day: '2027-03-01', service: 'tyres' });
+const tools = await stephook.tools(); // for your model: names, descriptions and input schemas
+const answer = await stephook.callTool('book_visit', { day: '2027-03-01', service: 'tyres' });
 // { status: 'waiting_for_confirmation', … }
+
+// Once the person has pressed Book. It changes nothing, so the model can ask as often as it likes.
+await stephook.callTool('book_visit_status', {});
+// { status: 'completed', goal: 'met', … }
 ```
 
 With a switch in StepHook, the browser's agent gets the same tool through
@@ -74,8 +77,8 @@ Or with a script tag, which starts the SDK by itself, so you skip step 2:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.12.0/dist/browser.global.js"
-  integrity="sha384-LCMiRcTucssVq+9tauQAipVDoSz/+5dcW4ZQbpdicx8j+QIzvd590poCAN+Fc6XV"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.14.0/dist/browser.global.js"
+  integrity="sha384-irLSfix9aIRCHsCaF39a8RL4sQKboX+NiGHwJaLzA+ZOsTm/k6+LUSoB9+0gRUof"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>

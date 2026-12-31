@@ -26,7 +26,22 @@ import type {
 } from './seams';
 import type { BundleClient } from './bundle';
 import { sdkVersion } from './version';
-import { DEV, PERFORM, type DevView, type PerformById } from './dev-hook';
+import { DEV, PERFORM, REGISTER, type DevView, type PerformById, type Register } from './dev-hook';
+
+/**
+ * Gives what the page knows now, or nothing. It is asked again for each field, so it has to look
+ * at who is signed in at that moment, never at a copy.
+ */
+export type Variable = () =>
+  string | number | null | undefined | Promise<string | number | null | undefined>;
+
+/** The ids your own analytics uses. */
+export interface AnalyticsIds {
+  /** The visit. Text or a number, at most 128 characters. */
+  sessionId?: string | number | null | undefined;
+  /** The person. The same, and never a name or an email address: one with an `@` is left out. */
+  personId?: string | number | null | undefined;
+}
 
 export interface InitOptions {
   /**
@@ -35,6 +50,25 @@ export interface InitOptions {
    * makes no network request anywhere else.
    */
   siteKey?: string | undefined;
+  /**
+   * What your page knows about its customer, for the journeys with a field that takes it: a function
+   * for each, such as `phone: async () => (await getCurrentUser())?.phone`. StepHook asks it each
+   * time it is about to fill a field, and keeps no copy, so there is nothing to clear when the
+   * customer signs out: the function then returns nothing.
+   *
+   * Read the live session or ask your server. Never return a value kept in `localStorage`, in
+   * `sessionStorage` or in a variable of your own: it can be the last customer's.
+   *
+   * A name has 1 to 64 letters and digits and starts with a lowercase letter. Write it out here:
+   * `stephook register` finds it by a text search. The value is text or a number, at most 1,024
+   * characters. A function that takes over 3 seconds counts as having nothing.
+   */
+  variables?: Record<string, Variable>;
+  /**
+   * Gives the ids your own analytics uses for this visit and person, so that results can be joined
+   * with it. It is asked for each event as it happens, so it can't be asynchronous.
+   */
+  identify?: () => AnalyticsIds | null | undefined;
   /** Journeys for tests and local work. A site's own journeys come from StepHook, by its key. */
   journeys?: readonly JourneyData[];
   /**
@@ -56,60 +90,40 @@ export interface PageTool {
   title?: string;
   /** What it does and when to use it, for the model. */
   description: string;
-  /** What `call` takes, as JSON Schema. */
+  /** The arguments `callTool` takes, as JSON Schema. */
   inputSchema: {
     type: 'object';
     properties: Record<string, JsonSchema>;
     required: string[];
     additionalProperties: false;
   };
-  /**
-   * Does the tool's steps on the page, as the user would, and says how it went. It never rejects,
-   * so hand the answer to the model as it is.
-   *
-   * Where the user has to answer on the page it doesn't wait: it answers
-   * `waiting_for_confirmation` straight away. Once the user has answered, call it again with the
-   * same arguments to get the result.
-   */
-  call(args?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<ToolResult>;
 }
 
 export interface Stephook {
-  /** Starts the SDK. Only the first call counts. */
+  /**
+   * Starts the SDK. Only the first call does. A later one can give new `variables` or a new
+   * `identify`, which take the place of the ones before, and everything else in it is ignored.
+   */
   init(options?: InitOptions): void;
-  /** Adds a journey, before or after `init`. Returns a function that removes it. */
-  register(journey: JourneyData): () => void;
   /**
    * The tools that can do something on the page the user is on, for your own chatbot. It needs no
-   * WebMCP: a tool is a name, a description, a JSON Schema and a function to call. Ask again before
-   * each message to the model, since the list follows the page and what your product team publishes.
+   * WebMCP: a tool is plain data, with a name, a description and a JSON Schema. Ask again before each
+   * message to the model, since the list follows the page and what your product team publishes.
    *
    * It waits until the site's tools have loaded, and gives an empty list if there are none.
    */
   tools(): Promise<PageTool[]>;
   /**
-   * Gives the ids your own analytics uses for this visit and person, so that results can be joined
-   * with it. Every event from then on carries them. Give an id you already send to your analytics,
-   * never a name or an email address.
-   */
-  identify(ids: { sessionId?: string; personId?: string }): void;
-  /**
-   * Gives a value the page knows, such as the signed-in customer's phone number, for the journeys
-   * with a field that takes it: `stephook.setVariable('phone', user.phone)`. Call it whenever the
-   * value is known or changes, before or after `init`. `null`, `undefined` or an empty text removes
-   * it.
+   * Does the steps of the tool with this name on the page, as the user would, and says how it went.
+   * It never rejects, so hand the answer to the model as it is.
    *
-   * Write the name out in full, one call for each: `stephook register` finds it by a text search.
-   * It has 1 to 64 letters and digits and starts with a lowercase letter. The value is text or a
-   * number, at most 1,024 characters. It stays in this page's memory: it is never stored, never
-   * sent, and can't be read back.
+   * Where the user has to answer on the page it doesn't wait: it answers
+   * `waiting_for_confirmation` straight away. From then on `tools()` has one more tool, with the same
+   * name and `_status` at its end, that says how it went. It takes nothing and changes nothing.
+   *
+   * Calls take turns: a model can ask for several at once, and the page can do one at a time.
    */
-  setVariable(name: string, value: string | number | null | undefined): void;
-  /**
-   * Removes every variable. Call it when the user signs out or changes account without a page load,
-   * or the next user's form could get the last one's details.
-   */
-  clearVariables(): void;
+  callTool(name: string, args?: unknown, options?: { signal?: AbortSignal }): Promise<ToolResult>;
   /**
    * Calls `handler` for each event of a type, or for every event with `event`. Returns a function
    * that unsubscribes. Subscribe before `init` to hear what goes wrong in it. A handler only
@@ -150,9 +164,14 @@ interface Registered {
   attachment?: Attachment | undefined;
 }
 
-/** An analytics id as an event carries it: a string of at most 128 characters, or nothing. */
-const idOf = (id: unknown) =>
-  typeof id === 'string' && id !== '' && id.length <= 128 ? id : undefined;
+/**
+ * An analytics id as an event carries it: text of at most 128 characters, or nothing. Some analytics
+ * use an email address as the person's id, and StepHook never gets one.
+ */
+const idOf = (id: unknown) => {
+  const text = Number.isFinite(id) ? String(id) : id;
+  return typeof text === 'string' && /^[^@]{1,128}$/.test(text) ? text : undefined;
+};
 
 /**
  * One per event, so that an event received twice is counted once. `randomUUID` is only there on a
@@ -162,7 +181,6 @@ const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${String(Math.random
 
 export function createStephook(parts: Parts): Stephook {
   const registry = new Map<string, Registered>();
-  let ids: { sessionId?: string | undefined; personId?: string | undefined } = {};
   // One per load of the page, kept nowhere: it ties the events of one visit to a page together.
   const pageVisitId = newId();
   let recognizer: Recognizer | undefined;
@@ -178,10 +196,33 @@ export function createStephook(parts: Parts): Stephook {
     sdkVersion,
     install: parts.install ?? 'npm',
     pageVisitId,
-    ...ids,
+    ...idsNow(),
     ...ofJourney(event.journeyId),
   }));
   const { guard, report } = bus;
+  /** The page's own functions, asked each time. What they answer is never kept. */
+  let variables: Record<string, Variable> = {};
+  let identify: InitOptions['identify'];
+  let hasIdsFailed = false;
+  /** Whose event it is, asked as it happens: an answer that came later could be the next user's. */
+  function idsNow() {
+    try {
+      const given: unknown = identify?.();
+      if (typeof (given as PromiseLike<unknown> | undefined)?.then === 'function') {
+        void Promise.resolve(given).catch(() => undefined);
+        throw new TypeError('identify returned a promise. It has to return the ids themselves.');
+      }
+      const { sessionId, personId } = (given ?? {}) as AnalyticsIds;
+      return { sessionId: idOf(sessionId), personId: idOf(personId) };
+    } catch (error) {
+      // Once: the report is an event too, and asks again.
+      if (!hasIdsFailed) {
+        hasIdsFailed = true;
+        report('identify', error);
+      }
+      return {};
+    }
+  }
   /** What an event about a journey says: its intent, the visitor's rule, and the variant they read. */
   function ofJourney(id: string | undefined) {
     const entry = id === undefined ? undefined : registry.get(id);
@@ -191,8 +232,6 @@ export function createStephook(parts: Parts): Stephook {
   }
   /** Settles once the visitor's class is known, or could not be. */
   let recognized: Promise<unknown> = Promise.resolve();
-  /** What the page gave with `setVariable`. In memory only, and read only to fill in a field. */
-  const variables = new Map<string, unknown>();
   const loading = new Map<Adapter, Promise<AgentAdapter | undefined>>();
   let options: InitOptions | undefined;
   /** Settles once the site's bundle has loaded, or could not. */
@@ -318,6 +357,10 @@ export function createStephook(parts: Parts): Stephook {
     status: 'not_run',
     error: { kind, message },
   });
+  const broken = {
+    status: 'failed',
+    error: { kind: 'unexpected', message: 'This task broke on the page.' },
+  } as const;
   const turnedOff = (id: string) => notRun('turned_off', `The journey "${id}" is turned off.`);
 
   /** Performs a journey for one call, on any channel. Never rejects. */
@@ -326,7 +369,7 @@ export function createStephook(parts: Parts): Stephook {
     attachment: Attachment,
     input: unknown,
     channel: PerformChannel,
-    request: Pick<PerformRequest, 'atConfirm' | 'name'> & {
+    request: Pick<PerformRequest, 'atConfirm' | 'name' | 'isCheck'> & {
       signal?: AbortSignal | undefined;
     },
   ): Promise<CallResult> => {
@@ -357,7 +400,17 @@ export function createStephook(parts: Parts): Stephook {
                 actor = before;
               }
             },
-            variable: (name) => variables.get(name),
+            async variable(name) {
+              try {
+                return {
+                  value: Object.hasOwn(variables, name) ? await variables[name]!() : undefined,
+                };
+              } catch (error) {
+                report('variables', error, journey.id);
+                return undefined;
+              }
+            },
+            abandon: () => attachment.run?.send({ type: 'abandon' }),
             startCall() {
               const call = { channel };
               attachment.calls.add(call);
@@ -378,10 +431,7 @@ export function createStephook(parts: Parts): Stephook {
         : result;
     } catch (error) {
       report(`${channel}.perform`, error, journey.id);
-      return {
-        status: 'failed',
-        error: { kind: 'unexpected', message: 'This task broke on the page.' },
-      };
+      return broken;
     }
   };
 
@@ -414,6 +464,8 @@ export function createStephook(parts: Parts): Stephook {
     toolDescription: () => entry.resolver.tool('description').value ?? '',
     perform: (input, signal) =>
       perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal }),
+    check: (signal) =>
+      perform(entry, attachment, {}, channel, { atConfirm: 'return', name, signal, isCheck: true }),
   });
 
   const attachDrivers = (entry: Registered, attachment: Attachment, name: string) => {
@@ -545,34 +597,71 @@ export function createStephook(parts: Parts): Stephook {
     }
   };
 
+  /** Every tool the page's own code may call, once the site's journeys have loaded. */
+  const botTools = async () => {
+    await loaded;
+    await recognized;
+    await Promise.all([...registry.values()].map(({ checked }) => checked));
+    const createTool = options && (await parts.createTool?.());
+    if (!createTool) return [];
+    return [...nameTools([...registry.values()].filter(isRunning), true)].flatMap(
+      ([entry, name]) => {
+        const { attachment, journey } = entry;
+        if (!attachment) return [];
+        const tools = createTool(journey, toolContext(entry, attachment, name, 'bot'), 'bot');
+        return Object.values(tools);
+      },
+    );
+  };
+
   /** The tools of this page for its own code. Never rejects. */
   const pageTools = async (): Promise<PageTool[]> => {
     try {
-      await loaded;
-      await recognized;
-      await Promise.all([...registry.values()].map(({ checked }) => checked));
-      const createTool = options && (await parts.createTool?.());
-      if (!createTool) return [];
-      return [...nameTools([...registry.values()].filter(isRunning), true)].flatMap(
-        ([entry, name]) => {
-          const { attachment, journey } = entry;
-          if (!attachment) return [];
-          const tool = createTool(journey, toolContext(entry, attachment, name, 'bot'), 'bot');
-          if (!tool.isUseful()) return [];
-          const { title, description, inputSchema } = tool.describe();
-          return {
-            name,
-            ...(title !== undefined && { title }),
-            description,
-            inputSchema: inputSchema as PageTool['inputSchema'],
-            call: (args = {}, { signal } = {}) =>
-              tool.call(args, signal ?? new AbortController().signal),
-          };
-        },
-      );
+      const names = new Set<string>();
+      return (await botTools()).flatMap((tool) => {
+        if (!tool.isUseful()) return [];
+        const { name, title, description, inputSchema } = tool.describe();
+        // A site's own tool can have the name of a status tool.
+        if (names.has(name)) return [];
+        names.add(name);
+        return {
+          name,
+          ...(title !== undefined && { title }),
+          description,
+          inputSchema: inputSchema as PageTool['inputSchema'],
+        };
+      });
     } catch (error) {
       report('tools', error);
       return [];
+    }
+  };
+
+  /** The call before, over or not. Two at once would act on one page together. */
+  let turn: Promise<unknown> = Promise.resolve();
+  const callTool: Stephook['callTool'] = (name, args, { signal } = {}) => {
+    const answer = turn.then(() =>
+      callNow(name, args ?? {}, signal ?? new AbortController().signal),
+    );
+    turn = answer;
+    return answer;
+  };
+
+  const callNow = async (name: string, args: unknown, signal: AbortSignal): Promise<ToolResult> => {
+    try {
+      if (signal.aborted) return notRun('cancelled', 'The call was stopped.');
+      // Looked up in its turn: the call before may have led to another page.
+      const found = (await botTools()).find((tool) => tool.describe().name === name);
+      if (found) return await found.call(args, signal);
+      // A chat may still hold a tool that the product team has turned off since.
+      const off = [...registry.values()].find(
+        ({ resolver }) => resolver.tool('name').value === name,
+      );
+      if (options && off) return turnedOff(off.journey.id);
+      return notRun('not_registered', `This page has no tool "${name}". Get the list again.`);
+    } catch (error) {
+      report('callTool', error);
+      return broken;
     }
   };
 
@@ -661,8 +750,28 @@ export function createStephook(parts: Parts): Stephook {
     init(input = {}) {
       guard('init', () => {
         if (parts.hasPage?.() === false) return;
+        for (const [name, given] of Object.entries({
+          ...input.variables,
+          identify: input.identify,
+        })) {
+          if (given === undefined || typeof given === 'function') continue;
+          // A value would be the one of whoever was signed in at this moment.
+          console.warn(`[stephook] "${name}" is not a function, so init does not use it.`);
+        }
+        if (input.variables) {
+          variables = Object.fromEntries(
+            Object.entries(input.variables).filter(([, given]) => typeof given === 'function'),
+          );
+        }
+        if (typeof input.identify === 'function') ({ identify } = input);
         if (options !== undefined) {
-          if (options.debug) console.warn('[stephook] init was already called.');
+          const isMore = Object.keys(input).some(
+            (key) => key !== 'variables' && key !== 'identify',
+          );
+          if (options.debug && isMore) {
+            console.warn('[stephook] init was already called: only its functions are used.');
+          }
+          changed();
           return;
         }
         options = { ...input };
@@ -724,25 +833,12 @@ export function createStephook(parts: Parts): Stephook {
         loaded = bundle?.refresh();
       });
     },
-    register: add,
     tools: pageTools,
-    identify(given) {
-      ids = { sessionId: idOf(given?.sessionId), personId: idOf(given?.personId) };
-    },
-    setVariable(name, value) {
-      // A server has many users and one memory: nothing of theirs is kept there.
-      if (parts.hasPage?.() === false) return;
-      if (value === null || value === undefined || value === '') variables.delete(name);
-      else variables.set(name, value);
-      changed();
-    },
-    clearVariables() {
-      variables.clear();
-      changed();
-    },
+    callTool,
     on: (type: string, handler: (event: never) => void) =>
       bus.on(type, handler as (event: unknown) => void),
     [PERFORM]: performById,
+    [REGISTER]: add satisfies Register,
     [DEV]: (): DevView => ({
       bundle: bundle?.get(),
       source: bundle?.source,
@@ -750,7 +846,7 @@ export function createStephook(parts: Parts): Stephook {
         watchers.add(watcher);
         return () => void watchers.delete(watcher);
       },
-      variables: [...variables.keys()],
+      variables: Object.keys(variables),
       journeys: [...registry.values()].map(({ journey, resolver, attachment }) => ({
         journey,
         resolver,

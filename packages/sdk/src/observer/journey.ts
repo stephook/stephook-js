@@ -752,6 +752,11 @@ export function observeJourney(
         if (!element.contains(target) && !isOptionOf(target, element)) continue;
         if (!answersField(event, target, element)) continue;
         answers.set(marker, act);
+        // What the user puts in after a call joined the run stands when the agent calls again.
+        if (act.actor === undefined && context.channel() !== 'page') {
+          const keep = context.keep();
+          keep.changed = [...(keep.changed ?? []), step];
+        }
         matters = true;
       } else if (state.kind === 'confirm' && act.actor === undefined) {
         // Only the person can answer. An adapter that clicks here has answered nothing.

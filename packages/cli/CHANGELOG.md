@@ -1,5 +1,31 @@
 # @stephook/cli
 
+## 0.11.2
+
+### Patch Changes
+
+- [#206](https://github.com/stephook/stephook-js/pull/206) [`9ea9034`](https://github.com/stephook/stephook-js/commit/9ea9034176de70231bcb200f6bd92039039e0d8f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The first version on npm with the changes listed under the versions below it that were not published.
+
+## 0.11.1
+
+Not published on npm. Its changes are in 0.11.2.
+
+### Patch Changes
+
+- [#201](https://github.com/stephook/stephook-js/pull/201) [`a1c6248`](https://github.com/stephook/stephook-js/commit/a1c624844e934052dcfaa5821ecf70af8d32458a) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook check` and `stephook try` find a marker where code picks between two, such as `dataset.stephook = isTyre ? 'tyre-size' : 'mileage'`. `stephook try` now also follows `draft-marker-missing: 'off'`, as its message says.
+
+## 0.11.0
+
+Not published on npm. Its changes are in 0.11.2.
+
+### Minor Changes
+
+- [#196](https://github.com/stephook/stephook-js/pull/196) [`d095be0`](https://github.com/stephook/stephook-js/commit/d095be045b7fac81f3287925a0f7021688225b7f) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook register` and `stephook check` find the variables your code gives `stephook.init`, as in `variables: { phone: … }`. They no longer look for `stephook.setVariable`, which SDK 0.13.0 removes. What coding agents are told says the same, and warns against returning a value kept in browser storage.
+
+### Patch Changes
+
+- [#192](https://github.com/stephook/stephook-js/pull/192) [`74c9122`](https://github.com/stephook/stephook-js/commit/74c912200f435773efaa6f7d14ab74397fa7b570) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.12.0, the first with `stephook.tools()` for the site's own chatbot.
+
 ## 0.10.0
 
 ### Minor Changes

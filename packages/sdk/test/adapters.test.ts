@@ -9,7 +9,7 @@ import { createPerformer } from '../src/perform';
 import type { Parts } from '../src/seams';
 import { createStephook } from '../src/shell';
 import { fakeConnection, pageObserver } from './adapters.fakes';
-import { fakeBundle, file, killed, settle } from './fakes';
+import { fakeBundle, file, killed, settle, register } from './fakes';
 
 const journey = defineJourney({
   id: 'get-quote',
@@ -102,7 +102,7 @@ async function setup(
   const events: SentEvent[] = [];
   stephook.on('event', (event) => events.push(event as never));
   stephook.init({ siteKey: 'sk_test' });
-  const remove = stephook.register(the);
+  const remove = register(stephook, the);
   stops.push(remove);
   await settle();
   return { tools, call, log, events, runs, publish, remove, meetGoal, stephook };
@@ -172,6 +172,7 @@ describe('the tool', () => {
       toolName: 'get_quote',
       toolDescription: () => 'Get a quote',
       perform: async () => ({ status: 'not_run' }),
+      check: async () => ({ status: 'not_run' }),
     });
     await settle();
     expect(events).toMatchObject([{ type: 'connection', ok: false, reason: 'insecure_context' }]);
@@ -423,7 +424,7 @@ describe('perform, by id', () => {
       adapters: {},
       createBundle: () => fakeBundle().client,
     });
-    idle.register(journey);
+    register(idle, journey);
     expect(await (idle as never as Performs)[PERFORM]!('get-quote', args)).toMatchObject({
       error: { kind: 'not_registered', message: expect.stringContaining('init') },
     });

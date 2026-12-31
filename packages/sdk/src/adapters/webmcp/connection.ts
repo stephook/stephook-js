@@ -66,7 +66,7 @@ export function createWebMcpConnection(polyfill: () => Promise<unknown> = loadPo
             inputSchema: tool.inputSchema,
             outputSchema: tool.outputSchema,
             annotations: {
-              readOnlyHint: false,
+              readOnlyHint: tool.readOnly,
               consequentialHint: tool.consequential,
               untrustedContentHint: tool.untrustedContent,
             },

@@ -17,6 +17,9 @@ browser needs no WebMCP.
 You write the few lines below once. After that your product team adds, rewords and turns off tools
 without a release of your site.
 
+Using an AI SDK? [Connect your agent](/get-started/connect-your-agent/) has the code for the Vercel AI SDK,
+TanStack AI, OpenAI, Claude, Google and LangChain. This page has the same steps for any other model.
+
 ## List the tools and run the calls
 
 <Code code={chatbot} lang="ts" title="chatbot.ts" />
@@ -29,12 +32,17 @@ Each tool has:
 | `title`       | A short name for people, where the journey has one.                                 |
 | `description` | What it does and when to use it, in your product team's words.                      |
 | `inputSchema` | The arguments, as JSON Schema. Model APIs call this `input_schema` or `parameters`. |
-| `call(args)`  | Does the steps on the page and resolves with how it went. It never rejects.         |
 
-The function stays in the page. Send your server the other fields only.
+That is plain data, so you can send the list to your server as it is.
+
+`stephook.callTool(name, args)` does the steps on the page and resolves with how it went. It never
+rejects: a name the page doesn't have answers `not_run`, so you can pass on whatever the model asks
+for. Calls take turns, since a model can ask for several at once and the page can do one at a time. To
+stop a call, give it a `signal`: `callTool(name, args, { signal })`.
 
 - **The list follows the page.** It holds the tools that start on the page the user is on, and one
-  whose run is still going on. Ask for it again before each message to the model.
+  whose run is still going on. Ask for it again before each message to the model: a run that waits for
+  the user adds [a status tool](/sdk/perform/#ask-how-it-is-going) and changes what its own tool asks for.
 - **It waits for StepHook.** The first call resolves once your site's tools have loaded. With none, or
   when they can't load, the list is empty.
 - **It holds every tool with a name and a description.** Whether agents from outside get the same tool
@@ -46,7 +54,10 @@ A tool never presses a control where the user confirms. Its call doesn't wait th
 answers straight away with `waiting_for_confirmation` and a `message` for the model, so your chat can tell
 the user what to do on the page.
 
-Once the user has answered, the model calls the tool again with the same arguments and gets the result.
+From then on the list has one more tool, such as `book_visit_status`. Once the user has answered, the model
+calls it and gets the result. It [changes nothing on the page](/sdk/perform/#ask-how-it-is-going), so
+the model can ask more than once. If the user corrected a field meanwhile,
+[their value stands](/sdk/perform/#when-the-user-corrects-a-field), and the answer names it.
 To carry on without the user typing anything, listen for the end of the run:
 
 <Code code={resume} lang="ts" title="chatbot-resume.ts" />

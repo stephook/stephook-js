@@ -18,9 +18,10 @@ One entry per journey, under `stephook.run.<journey id>`:
 - The run's id, the step it is at, and whether its goal was seen.
 - When something last happened.
 - The channel that drives the run, and the version of the settings it started on.
-- Which steps a call performed, by step id.
+- Which steps a call performed, by step id, and which of the fields the user changed since. Never what
+  they put there.
 - A click, or an answer at a `confirm`, that may be what led to the next page.
-- Whether an agent was told to call again for the result.
+- Whether an agent still has to hear how the run went, and the address of the page where it heard.
 
 It holds no value anyone typed on the page and none of your site's messages. It is never sent
 anywhere. It is removed when the run ends, however it ends. `sessionStorage` belongs to one tab, so a second tab has
@@ -69,6 +70,12 @@ A journey has no step that goes to a page. Your site does that, by its own links
 
 ## Calls and pages
 
-A page load ends the call that was performing the journey, and leaves the run. Calling again on the
-next page, with the same arguments, goes on from where the run is. The steps a call already did on
+A page load ends the call that was performing the journey, and leaves the run. The
+[status tool](/sdk/perform/#ask-how-it-is-going) is there on the next page too, and calling the
+journey's own tool goes on from where the run is. The steps a call already did on
 an earlier page are left as they are.
+
+If the same page loads again and its form comes back empty, a call with the same arguments fills the form in again: with
+the arguments, and with what your page gives for each [variable](/sdk/variables/) at that moment.
+A field the user had changed is left to them, also one with a variable, and the agent
+[is told which one](/sdk/perform/#when-the-user-corrects-a-field).

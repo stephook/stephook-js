@@ -19,13 +19,13 @@ const page = (tagIntegrity: string, attributes = '') => `<!doctype html>
   if (window.stephook) {
     stephook.on('event', ({ type, path, goal, error }) =>
       events.push({ type, ...(path && { path, goal }), ...(error && { error: String(error) }) }));
-    stephook.register({
+    stephook[Symbol.for('stephook.register')]({
       id: 'go',
       intent: 'check.quote',
       goal: { start: { marker: 'form' }, done: { marker: 'done' } },
       steps: [{ click: 'go' }],
     });
-    stephook.register({
+    stephook[Symbol.for('stephook.register')]({
       id: 'find',
       intent: 'search.product',
       tool: { name: 'find', description: 'Find a product.' },
@@ -99,13 +99,29 @@ describe('the script tag', () => {
     const name = await tab.evaluate(async () => {
       const { stephook } = window as unknown as { stephook: Stephook };
       const [tool] = await stephook.tools();
-      void tool?.call({ q: 'red shoes' });
+      void stephook.callTool('find', { q: 'red shoes' });
       return tool?.name;
     });
     expect(name).toBe('find');
     await expect.poll(() => tab.getByLabel('Find').inputValue()).toBe('red shoes');
     expect(requests.filter(({ type }) => type === 'script').map(({ url }) => url)).toEqual([CDN]);
     expect(requests.filter(({ url }) => url.includes('shoes'))).toEqual([]);
+  });
+
+  it('starts by itself, and takes the functions of a later init', async () => {
+    const { tab } = await open();
+    const ids = await tab.evaluate(async () => {
+      const { stephook } = window as unknown as { stephook: Stephook };
+      let personId = 'maya';
+      stephook.init({ identify: () => ({ personId }) });
+      const heard: unknown[] = [];
+      stephook.on('tool_call', (event) => heard.push(event.personId));
+      await stephook.callTool('find', {});
+      personId = 'sam';
+      await stephook.callTool('find', {});
+      return heard;
+    });
+    expect(ids).toEqual(['maya', 'sam']);
   });
 
   it('takes debug and a local bundle address from its tag, the address only on this machine', async () => {

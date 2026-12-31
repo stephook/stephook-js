@@ -24,14 +24,14 @@ with your site key in `data-site-key`:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.12.0/dist/browser.global.js"
-  integrity="sha384-LCMiRcTucssVq+9tauQAipVDoSz/+5dcW4ZQbpdicx8j+QIzvd590poCAN+Fc6XV"
+  src="https://cdn.jsdelivr.net/npm/@stephook/sdk@0.14.0/dist/browser.global.js"
+  integrity="sha384-irLSfix9aIRCHsCaF39a8RL4sQKboX+NiGHwJaLzA+ZOsTm/k6+LUSoB9+0gRUof"
   crossorigin="anonymous"
   data-site-key="YOUR_SITE_KEY"
 ></script>
 ```
 
-That hash is for version 0.12.0. For another version, compute it from the file:
+That hash is for version 0.14.0. For another version, compute it from the file:
 
 ```sh
 curl -sL https://cdn.jsdelivr.net/npm/@stephook/sdk@VERSION/dist/browser.global.js \
@@ -84,7 +84,7 @@ try yours, add a button to the journey's start page for now:
 <script>
   document.getElementById('try-it').addEventListener('click', async () => {
     const [tool] = await stephook.tools();
-    console.log(await tool.call({ 'book-date': '2027-03-01' }));
+    console.log(await stephook.callTool(tool.name, { 'book-date': '2027-03-01' }));
   });
 </script>
 ```

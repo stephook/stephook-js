@@ -28,7 +28,7 @@ For each key: the key, whether an element with it also carries `data-stephook-id
 per row of a list), and the paths of the files it is in, relative to your repository's root (at
 most 20 per key).
 
-For each [variable](/sdk/variables/) your code sets with `stephook.setVariable`: its name and the
+For each [variable](/sdk/variables/) your code gives `stephook.init`: its name and the
 files, the same way. Never what it is set to.
 
 Nothing else: no file contents, no marker values, no absolute paths and no repository address.
@@ -54,14 +54,16 @@ It finds a key only when it is written out in full, in markup or in a script tha
 ```
 
 In a script, `button.dataset.stephook = 'book-submit'` and
-`button.setAttribute('data-stephook', 'book-submit')` count too.
+`button.setAttribute('data-stephook', 'book-submit')` count too. So does a key your code picks,
+when each one is written out: `field.dataset.stephook = isTyre ? 'tyre-size' : 'mileage'`.
 
 A key built at run time, such as ``data-stephook={`row-${id}`}``, can't be found. Neither can
 an attribute a helper builds from another name, such as Rails' `data: { stephook: … }`: write
 the attribute name in full. Write a key the same way everywhere, and let a row's
 `data-stephook-id` vary instead.
 
-A variable is found the same way: `stephook.setVariable('phone', …)` counts, and a name that is built
+A variable is found the same way: `variables: { phone: … }` in a call of `stephook.init` counts, or in a
+constant of the same file. One that is imported from another file, and a name that is built
 at run time or passed through a helper of your own doesn't.
 
 ## In CI
