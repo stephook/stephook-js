@@ -1,5 +1,37 @@
 # @stephook/cli
 
+## 0.12.0
+
+### Minor Changes
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` stops before it changes anything when your repository has uncommitted changes, or when there is no git repository. `--allow-dirty` goes on anyway. The setup guide tells a coding agent to ask you to commit first.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook login` and the MCP server's `login` wait for a new account to accept StepHook's terms, on the page that follows the approval, and then add the first site. Someone who isn't an admin gets the address to send to one.
+
+### Patch Changes
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The setup guide has your agent ask before it writes a CI test that presses a confirmation, which would book or pay on every run without a test backend.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook doctor` warns when your source gives `stephook.init` an option it does not have.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The setup guide has your agent add the dev overlay where it starts the SDK, in development only.
+
+- [#208](https://github.com/stephook/stephook-js/pull/208) [`2abf906`](https://github.com/stephook/stephook-js/commit/2abf906d75e56f30f2466adb6463641038cf9a53) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.14.0.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook link` and `stephook doctor` warn when your page calls `stephook.init` without a site key, which would leave it with no journeys once they are published. The setup guide tells a coding agent to pass the key from the start.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook login` run by a coding agent, or in a script, prints the address with the code already in it, so nobody has to type the code. It still prints the code, to compare with the page.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - A page with a site key no longer runs the journeys of another project whose `stephook dev` is running. It loads its own site's published journeys, and the dev overlay and the console name the project. `stephook dev` says which project it serves.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The dev overlay says whether the draft or the release you pulled is still the newest in StepHook. `stephook dev` asks StepHook with your sign-in, at most once a minute and only while the overlay is open. It never pulls by itself, and signed out or offline it says nothing.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The dev overlay says where the page's journeys come from: a local draft, the draft or the release you pulled, with the site's name and the time, or what StepHook serves now. `stephook dev` tells it, so update both.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The setup guide ends with how to go on: when no site is linked, the agent says how to create a free account and upload the drafts. A command that needs a sign-in says that you can create an account with `npx stephook login`.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The example journey in `stephook context` has a step that takes its value from a variable of the page, and a draft with the variable in the wrong place is told where it goes.
+
 ## 0.11.2
 
 ### Patch Changes

@@ -1,5 +1,27 @@
 # @stephook/sdk
 
+## 0.14.1
+
+### Patch Changes
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - When a call finds that the customer changed, the SDK also empties the fields that still show what an agent typed for the one before. What a person typed stays.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - A page with a site key no longer runs the journeys of another project whose `stephook dev` is running. It loads its own site's published journeys, and the dev overlay and the console name the project. `stephook dev` says which project it serves.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The dev overlay shows the StepHook logo in place of plain text, in the current brand colours.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The dev overlay says whether the draft or the release you pulled is still the newest in StepHook. `stephook dev` asks StepHook with your sign-in, at most once a minute and only while the overlay is open. It never pulls by itself, and signed out or offline it says nothing.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The dev overlay says where the page's journeys come from: a local draft, the draft or the release you pulled, with the site's name and the time, or what StepHook serves now. `stephook dev` tells it, so update both.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - While a run waits for the user's yes, the answer to an agent says which fields the page has lost, such as after a page load. It asks the agent to fill them in again first, and not to ask the user to confirm an empty form.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - A second run on the same page ends `met` when the page sets the goal's marker again, also when the element from the first run was still there. Before, it ended `unknown`.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The script tag is about 0.4 KB smaller: code it had twice, or never used, is gone.
+
+- [#211](https://github.com/stephook/stephook-js/pull/211) [`ac02098`](https://github.com/stephook/stephook-js/commit/ac0209833c707c9c272bb1298dfabbecb7fc79c0) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `init` warns in the console of an option it does not have, such as a site key inside `config`, instead of ignoring it in silence.
+
 ## 0.14.0
 
 ### Minor Changes
