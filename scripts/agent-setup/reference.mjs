@@ -36,6 +36,7 @@ export const JOURNEY = {
         },
       ],
     },
+    { fill: 'visit-phone', variable: 'phone', schema: { type: 'string' } },
     { confirm: 'visit-submit', level: 'ask' },
     { waitFor: 'visit-booked' },
   ],
@@ -69,6 +70,7 @@ export async function runReference({ cwd, env, serve }) {
     ['id="booking"', 'id="booking" data-stephook="visit-form"'],
     ['id="day"', 'id="day" data-stephook="visit-day"'],
     ['id="service"', 'id="service" data-stephook="visit-service"'],
+    ['id="phone"', 'id="phone" data-stephook="visit-phone"'],
     ['id="book"', 'id="book" data-stephook="visit-submit"'],
   ]);
   await replaceIn(join(cwd, 'main.js'), [
@@ -83,7 +85,7 @@ export async function runReference({ cwd, env, serve }) {
   const main = join(cwd, 'main.js');
   await writeFile(
     main,
-    `import { stephook } from '@stephook/sdk/browser';\nimport config from './stephook.config';\n\nstephook.init({ siteKey: config.siteKey });\n\n${await readFile(main, 'utf8')}`,
+    `import { stephook } from '@stephook/sdk/browser';\nimport config from './stephook.config';\n\nstephook.init({\n  siteKey: config.siteKey,\n  variables: { phone: async () => (await getCustomer())?.phone },\n});\n\n${await readFile(main, 'utf8')}`,
   );
 
   await run('npx', ['stephook', 'drafts', 'save', '-'], JSON.stringify(JOURNEY));

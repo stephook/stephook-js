@@ -1,0 +1,266 @@
+---
+title: Connect your agent
+description: Give the tools your product team builds in StepHook to your chatbot, with the AI SDK you already use, and to your visitors' own agents.
+sidebar:
+  order: 5
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import Tiles from '../../../components/Tiles.astro';
+import vercelChat from '../../../samples/connect/vercel-chat.tsx?raw';
+import vercelRoute from '../../../samples/connect/vercel-route.ts?raw';
+import tanstackChat from '../../../samples/connect/tanstack-chat.tsx?raw';
+import tanstackRoute from '../../../samples/connect/tanstack-route.ts?raw';
+import chat from '../../../samples/connect/chat.ts?raw';
+import openaiRoute from '../../../samples/connect/openai-route.ts?raw';
+import claudeRoute from '../../../samples/connect/claude-route.ts?raw';
+import googleRoute from '../../../samples/connect/google-route.ts?raw';
+import langchainRoute from '../../../samples/connect/langchain-route.ts?raw';
+import ownLoop from '../../../samples/connect/own-loop.js?raw';
+
+Your product team builds the tools in StepHook, from the elements you marked. You connect them
+once. After that your team adds, rewords and turns off tools, and your code stays the same.
+
+Two kinds of agent can use them, and each has its own section:
+
+- [**Your own chatbot**](#your-own-chatbot): the chat you build into your site. You write a little code.
+- [**Your visitors' own agents**](#your-visitors-own-agents): the assistant they bring with them. You write none.
+
+You need [StepHook on your page](/get-started/install/) and one published journey.
+
+## Your own chatbot
+
+Skip the part of your AI SDK's guide where you define a tool. `stephook.tools()` returns each one with its
+name, its description and its arguments, and this code passes them on. Pick what your chatbot is built with:
+
+<Tiles>
+<Tabs syncKey="ai-sdk">
+<TabItem label="Vercel AI SDK">
+
+For your own chatbot, in React, with any model the Vercel AI SDK supports.
+
+```sh
+npm i ai @ai-sdk/react
+```
+
+**In the page**, give the tools to each request, and run the calls that come back:
+
+<Code code={vercelChat} lang="tsx" title="Chat.tsx" />
+
+**On your server**, hand the tools to the model without an `execute`, so that each call goes to the page:
+
+<Code code={vercelRoute} lang="ts" title="app/api/chat/route.ts" />
+
+A model given as text, as here, goes through Vercel's AI Gateway and needs its key. With a Claude model, also
+set the Anthropic option `sendReasoning: false`: Claude ties its reasoning to the list of tools, and yours
+changes from page to page.
+
+Written for `ai` 7.1 and `@ai-sdk/react` 4.0.
+
+</TabItem>
+<TabItem label="TanStack AI">
+
+For your own chatbot, in React, with any model TanStack AI supports.
+
+```sh
+npm i @tanstack/ai @tanstack/ai-react @tanstack/ai-openai
+```
+
+**In the page**, turn the tools into client tools, and read them again before each message and after each
+call:
+
+<Code code={tanstackChat} lang="tsx" title="Chat.tsx" />
+
+**On your server**, pass the page's tools on. They come with each request:
+
+<Code code={tanstackRoute} lang="ts" title="app/api/chat/route.ts" />
+
+For another provider, change the adapter and its package.
+
+Written for `@tanstack/ai` 1.16 and `@tanstack/ai-react` 1.5.
+
+</TabItem>
+<TabItem label="OpenAI SDK">
+
+For your own chatbot, with an OpenAI model and any framework.
+
+```sh
+npm i openai
+```
+
+**In the page**, send what the user says, and run the calls that come back. Your chat window calls
+`chat()` and shows its answer:
+
+<Code code={chat} lang="ts" title="app/api/chat/chat.ts" />
+
+**On your server**, pass it on to OpenAI. Your key stays there, in `OPENAI_API_KEY`:
+
+<Code code={openaiRoute} lang="ts" title="app/api/chat/route.ts" />
+
+The file is a Next.js route. In another framework, call `POST` from your own route: it takes a
+standard `Request` and returns a `Response`.
+
+This uses OpenAI's Responses API, which keeps the conversation on OpenAI's side.
+
+Written for `openai` 7.82.
+
+</TabItem>
+<TabItem label="Claude SDK">
+
+For your own chatbot, with a Claude model and any framework.
+
+```sh
+npm i @anthropic-ai/sdk
+```
+
+**In the page**, send what the user says, and run the calls that come back. Your chat window calls
+`chat()` and shows its answer:
+
+<Code code={chat} lang="ts" title="app/api/chat/chat.ts" />
+
+**On your server**, pass it on to Claude. Your key stays there, in `ANTHROPIC_API_KEY`:
+
+<Code code={claudeRoute} lang="ts" title="app/api/chat/route.ts" />
+
+The file is a Next.js route. In another framework, call `POST` from your own route: it takes a
+standard `Request` and returns a `Response`.
+
+The two options under `betas` are still in beta at Anthropic, so check them when you update.
+
+Written for `@anthropic-ai/sdk` 1.25.
+
+</TabItem>
+<TabItem label="Google Gen AI SDK">
+
+For your own chatbot, with a Gemini model and any framework.
+
+```sh
+npm i @google/genai
+```
+
+**In the page**, send what the user says, and run the calls that come back. Your chat window calls
+`chat()` and shows its answer:
+
+<Code code={chat} lang="ts" title="app/api/chat/chat.ts" />
+
+**On your server**, pass it on to Gemini. Your key stays there, in `GEMINI_API_KEY`:
+
+<Code code={googleRoute} lang="ts" title="app/api/chat/route.ts" />
+
+The file is a Next.js route. In another framework, call `POST` from your own route: it takes a
+standard `Request` and returns a `Response`.
+
+This uses Google's Interactions API, which keeps the conversation on Google's side.
+
+Written for `@google/genai` 3.12.
+
+</TabItem>
+<TabItem label="LangChain">
+
+For your own chatbot, in JavaScript, with any model LangChain supports.
+
+```sh
+npm i langchain @langchain/core @langchain/openai
+```
+
+**In the page**, send what the user says, and run the calls that come back. Your chat window calls
+`chat()` and shows its answer:
+
+<Code code={chat} lang="ts" title="app/api/chat/chat.ts" />
+
+**On your server**, give the tools to the model. The page runs the calls, so they need no code here:
+
+<Code code={langchainRoute} lang="ts" title="app/api/chat/route.ts" />
+
+The file is a Next.js route. In another framework, call `POST` from your own route: it takes a
+standard `Request` and returns a `Response`.
+
+For another provider, change the model's name and the last package.
+
+Written for `langchain` 1.6.
+
+</TabItem>
+<TabItem label="Custom loop">
+
+For any other SDK, any model, and a server in any language. This is the whole of the page's part, in plain
+JavaScript:
+
+<Code code={ownLoop} lang="js" title="chat.js" />
+
+Your server gets the messages and the tools, writes both in your model's format, and answers with the
+model's text and the calls it asks for. A tool's `inputSchema` is
+[JSON Schema](https://json-schema.org), which most models take as it is.
+
+[Give your own chatbot the page's tools](/sdk/chatbot/) explains each step.
+
+</TabItem>
+</Tabs>
+</Tiles>
+
+### When the user has to say yes
+
+A tool stops where your page asks the user to confirm. It answers `waiting_for_confirmation` with a
+message, and the model tells the user what to do. From then on the list has a
+[status tool](/sdk/perform/#ask-how-it-is-going) too, such as `book_visit_status`. When the user has
+pressed your button and writes again, the model calls it and gets the result.
+
+To go on without the user writing anything, listen for `run_ended`, as
+[this sample](/sdk/chatbot/#when-the-user-has-to-say-yes) does. Its `tellModel` is `sendMessage({ text })`
+with the Vercel AI SDK, what `send` does with TanStack AI, and `chat(text)` in the others.
+
+### Before your chatbot goes live
+
+- **Protect the route.** Each request to `/api/chat` costs you money. Limit it as you do any other public
+  address of your site.
+- **Keep the conversation over page loads.** These samples hold it in memory, so a full page load starts
+  a new one. A journey's own run does go on.
+- **Keep the chat off the page's controls.** A tool uses a control only when a person could, so a chat
+  window that covers the form stops it.
+
+## Your visitors' own agents
+
+Some visitors bring an assistant of their own, in a browser that has one. These assistants find a page's
+tools through WebMCP, a proposed standard for a page to offer tools to the browser.
+
+You write no code for it:
+
+1. **Your product team turns it on.** In StepHook, each journey has a
+   [WebMCP setting](/product-teams/journey-settings/). StepHook then registers its tool with the browser.
+2. **You check that the browser has WebMCP.** With npm there is nothing to do: the SDK loads the official
+   polyfill where it's missing. With the script tag, [add the polyfill's tag](/get-started/install/#with-a-script-tag).
+3. **You look at the result.** The [dev overlay](/cli/dev-overlay/) shows which journeys are offered over
+   WebMCP, with the name and the description that agents read.
+
+These products say they use a page's tools, as of December 2026:
+
+<Tiles>
+<Tabs syncKey="visitor-agent">
+<TabItem label="ChatGPT">
+
+In the built-in browser of ChatGPT's **desktop app**. ChatGPT on the web doesn't have it.
+
+To see your tools there, open your page in that browser and select **Site tools** in the address bar. OpenAI's
+[guide to site tools](https://learn.chatgpt.com/docs/webmcp) has the details.
+
+</TabItem>
+<TabItem label="Opera">
+
+In Opera One, GX, Air and Neon, through **Opera AI** and **Neon Chat**. Page tools are opt-in there, and
+Opera asks the user before a tool acts on the page. Opera's
+[announcement](https://press.opera.com/2026/12/10/opera-webmcp-browser-ai/) has the details.
+
+</TabItem>
+</Tabs>
+</Tiles>
+
+We haven't tested either one with StepHook ourselves. [Browsers and agents](/reference/browsers-and-agents/)
+lists what we have tested. WebMCP is still changing. Your code doesn't name it, so when it changes, you
+update the SDK.
+
+---
+
+<small>
+  Vercel, the Vercel design, Next.js and related marks, designs and logos are trademarks or
+  registered trademarks of Vercel, Inc. or its affiliates in the US and other countries. All other
+  product names and logos belong to their owners. None of these companies endorses StepHook.
+</small>

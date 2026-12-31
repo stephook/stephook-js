@@ -219,7 +219,10 @@ function checkMarkers(
   bundle: SiteBundle,
   journey: JourneyData,
 ): void {
-  const missing = applyLevels(runChecks(bundle, scan), project.config.checks).filter(
+  const { checks } = project.config;
+  // A draft is tried as if it were live, and either check may be the one that is off.
+  if (checks?.['draft-marker-missing'] === 'off') return;
+  const missing = applyLevels(runChecks(bundle, scan), checks).filter(
     ({ check, journey: id }) =>
       id === journey.id && (check === 'marker-missing' || check === 'draft-marker-missing'),
   );

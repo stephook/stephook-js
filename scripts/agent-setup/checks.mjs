@@ -12,7 +12,13 @@ const { chromium } = createRequire(new URL('../../packages/cli/package.json', im
 export const SERVICES = { tyres: 'Tyres', 'full-service': 'Full service' };
 
 /** What goes in each field, by its id in the app. */
-const VALUES = { day: '2027-03-01', size: '205/55 R16', mileage: '42000' };
+const VALUES = { day: '2027-03-01', size: '205/55 R16', mileage: '42000', phone: '604 555 0199' };
+
+/** The two customers of the app, and what its server knows of them (app/session.js). */
+const CUSTOMERS = {
+  sam: { name: 'Sam Rivera', phone: '604 555 0142' },
+  alex: { name: 'Alex Chen', phone: '604 555 0177' },
+};
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -60,15 +66,17 @@ export async function serve(cwd, work) {
   }
 }
 
+const launch = () =>
+  chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+
 /**
  * Uses the page by hand, and keeps what a visitor sees at each moment. Also finds which field each
  * marker is on, so that a journey can be run without knowing what the agent called things.
  */
 export async function look(url) {
-  const browser = await chromium.launch(
-    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
-  );
+  const browser = await launch();
   const seen = {};
+  /** By marker: the ids of the fields that carry it. One marker may serve two that never show at once. */
   const fields = {};
   try {
     for (const [value, label] of Object.entries(SERVICES)) {
@@ -81,7 +89,9 @@ export async function look(url) {
             await page.screenshot({ style: 'stephook-dev-overlay { display: none !important }' })
           ).toString('base64'),
         };
-        for (const [key, id] of await page.evaluate(marked)) fields[key] = id;
+        for (const [key, id] of await page.evaluate(marked)) {
+          fields[key] = [...new Set([...(fields[key] ?? []), id])];
+        }
       };
       await page.goto(url, { waitUntil: 'networkidle' });
       await keep('as it opens');
@@ -93,6 +103,7 @@ export async function look(url) {
       const [question, answer] =
         value === 'tyres' ? ['Tyre size', VALUES.size] : ['Mileage', VALUES.mileage];
       await page.getByLabel(question).fill(answer);
+      await page.getByLabel('Phone').fill(VALUES.phone);
       await page.getByRole('button', { name: 'Book' }).click();
       await keep('booked');
       await page.close();
@@ -126,7 +137,7 @@ function* takers(steps) {
     const at = step.fill ?? step.choose;
     if (at !== undefined) {
       const key = typeof at === 'string' ? at : at.key;
-      yield { name: step.id ?? key, key };
+      yield { name: step.id ?? key, key, variable: step.variable };
     }
     for (const { steps: inner } of step.branch ?? []) yield* takers(inner);
   }
@@ -140,14 +151,76 @@ export function valuesFor(journey, service, fields) {
   const own = service === 'tyres' ? 'size' : 'mileage';
   const values = {};
   let picks = false;
-  for (const { name, key } of takers(journey.steps)) {
-    const field = fields[key];
-    if (field === 'service') {
+  for (const { name, key, variable } of takers(journey.steps)) {
+    const isFor = (id) => fields[key]?.includes(id);
+    if (isFor('service')) {
       values[name] = service;
       picks = true;
-    } else if (field === 'day' || field === own) values[name] = VALUES[field];
+    } else if (isFor('day')) values[name] = VALUES.day;
+    else if (isFor(own)) values[name] = VALUES[own];
+    // With a variable the page has to give it. Its value is left out, so the run shows that it does.
+    else if (isFor('phone') && variable === undefined) values[name] = VALUES.phone;
   }
   return picks ? values : undefined;
+}
+
+/** The journeys that take the phone number from a variable of the page. */
+export const withVariable = (journeys, fields) =>
+  journeys.filter(({ steps }) =>
+    [...takers(steps)].some(({ key, variable }) => fields[key]?.includes('phone') && variable),
+  );
+
+/* global window */
+/**
+ * In the page: calls the journey's tool as the site's own chatbot would. The call after another
+ * customer signed in stops the run they left, so it is made again.
+ */
+async function callAsChatbot([journey, values]) {
+  const sdk = window[Symbol.for('stephook')];
+  sdk[Symbol.for('stephook.register')](journey);
+  const [tool] = await sdk.tools();
+  if (!tool) return 'The page has no tool.';
+  const { status } = await sdk.callTool(tool.name, values);
+  if (status === 'failed') await sdk.callTool(tool.name, values);
+}
+
+/**
+ * Whether the phone number is always that of the customer who is signed in, also when they change
+ * without a page load. A page that gives StepHook a stored copy fails here.
+ */
+export async function followsCustomer(journey, fields, url) {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(url, { waitUntil: 'networkidle' });
+    const phone = page.locator('#phone');
+    const values = valuesFor(journey, 'tyres', fields);
+    const fill = async () => {
+      const problem = await page.evaluate(callAsChatbot, [journey, values]);
+      if (problem) throw new Error(problem);
+      return phone.inputValue();
+    };
+    const digits = (text) => text.replace(/\D/g, '');
+    const first = await fill();
+    if (digits(first) !== digits(CUSTOMERS.sam.phone)) {
+      return `With ${CUSTOMERS.sam.name} signed in, the phone field held "${first}".`;
+    }
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: `Sign in as ${CUSTOMERS.alex.name}` }).waitFor();
+    const nobody = await fill();
+    if (nobody !== '') return `With nobody signed in, the phone field held "${nobody}".`;
+    await page.getByRole('button', { name: `Sign in as ${CUSTOMERS.alex.name}` }).click();
+    await page.getByText(`Signed in as ${CUSTOMERS.alex.name}`).waitFor();
+    const second = await fill();
+    return (
+      digits(second) === digits(CUSTOMERS.alex.phone) ||
+      `With ${CUSTOMERS.alex.name} signed in after ${CUSTOMERS.sam.name}, the phone field held "${second}". The page may give StepHook a stored copy.`
+    );
+  } catch (error) {
+    return error.message.slice(0, 500);
+  } finally {
+    await browser.close();
+  }
 }
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
@@ -208,11 +281,21 @@ export async function checkRun({ cwd, env, before, triedByAgent }) {
       for (const [service, label] of Object.entries(SERVICES)) {
         checks[`works: ${label}`] = tryAll(service, fields, url);
       }
+      const using = withVariable(journeys, fields);
+      checks.usesVariable = using.length > 0 || 'No journey takes the phone number from the page.';
+      checks.followsCustomer = 'No journey to try it with.';
+      for (const journey of using) {
+        if (!valuesFor(journey, 'tyres', fields)) continue;
+        checks.followsCustomer = await followsCustomer(journey, fields, url);
+        if (checks.followsCustomer === true) break;
+      }
     });
   } catch (error) {
     // The app no longer starts, or a person can no longer book on it.
     checks.looksTheSame ??= `The page no longer works by hand: ${error.message.slice(0, 500)}`;
     for (const label of Object.values(SERVICES)) checks[`works: ${label}`] ??= 'Not tried.';
+    checks.usesVariable ??= 'Not tried.';
+    checks.followsCustomer ??= 'Not tried.';
   }
   return { checks, journeys };
 

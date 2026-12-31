@@ -1,6 +1,24 @@
 # stephook
 
+## 0.11.2
+
+### Patch Changes
+
+- Updated dependencies [[`9ea9034`](https://github.com/stephook/stephook-js/commit/9ea9034176de70231bcb200f6bd92039039e0d8f)]:
+  - @stephook/cli@0.11.2
+
+## 0.11.1
+
+Not published on npm. Its changes are in 0.11.2.
+
+### Patch Changes
+
+- Updated dependencies [[`a1c6248`](https://github.com/stephook/stephook-js/commit/a1c624844e934052dcfaa5821ecf70af8d32458a)]:
+  - @stephook/cli@0.11.1
+
 ## 0.11.0
+
+Not published on npm. Its changes are in 0.11.2.
 
 ### Patch Changes
 

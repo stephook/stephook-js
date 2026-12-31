@@ -44,7 +44,7 @@ Nothing gets past a confirmation without the user:
 - **The SDK** waits at the step. It never presses the
   control, and no argument or option skips it. See [how a journey is performed](/sdk/perform/).
 - **A tool** answers `waiting_for_confirmation` and tells the agent to ask the user. The
-  agent calls again later to hear how it went.
+  agent hears how it went from [the tool's status tool](/sdk/perform/#ask-how-it-is-going).
 
 When the user approves, the run goes on with the steps after it. When they decline, the run ends
 `declined`.
