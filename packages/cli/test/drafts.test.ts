@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { chmod, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { EXAMPLE_JOURNEY } from '../src/agent-context';
+import { checkDraft } from '../src/drafts';
 import { FakeStepHook, harness, ORIGIN } from './fake';
 
 const JOURNEY = {
@@ -205,6 +207,13 @@ describe('stephook link, with drafts on this machine', () => {
     expect(await readdir(h.place().drafts)).toEqual([]);
     expect(JSON.parse(await readFile(h.place().bundle, 'utf8')).site).toBe('us1_abc');
     expect((await h.run('check')).code).toBe(0);
+  });
+
+  it('says where a variable goes when it is inside the marker', () => {
+    const steps = [{ fill: { key: 'visit-phone', variable: 'phone' }, schema: { type: 'string' } }];
+    const [found] = checkDraft({ ...EXAMPLE_JOURNEY, steps });
+    expect(found!.message).toContain('Unknown field: "variable"');
+    expect(found!.message).toContain('{ "fill": "visit-phone", "variable": "phone",');
   });
 
   it('says when the page would not use the key it wrote', async () => {
