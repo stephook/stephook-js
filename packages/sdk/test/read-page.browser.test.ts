@@ -96,6 +96,37 @@ describe('readPage', { timeout: 30_000 }, () => {
     await page.close();
   });
 
+  it('says what the page calls each element, without what is in a field', async () => {
+    const page = await open(
+      '/visit',
+      `<span id="who">Your name</span><input data-stephook="name" aria-labelledby="who" value="Ada">
+       <label>Service <select data-stephook="service"><option>Tyres</select></label>
+       <label>Note <textarea data-stephook="note">private</textarea></label>
+       <div contenteditable data-stephook="story">private</div>
+       <input data-stephook="zip" placeholder="ZIP code">
+       <button data-stephook="book"> Book <b>now</b></button>
+       <input type="submit" data-stephook="send" value="Send it">
+       <fieldset><legend>Time of day</legend>
+         <label><input type="radio" name="t" value="am" data-stephook="time">Morning</label>
+         <label><input type="radio" name="t" value="pm" data-stephook="time">Afternoon</label>
+       </fieldset>
+       <form data-stephook="form">All of it</form>`,
+    );
+    const { markers } = await readPage(page);
+    expect(Object.fromEntries(markers.map(({ key, label }) => [key, label]))).toEqual({
+      name: 'Your name',
+      service: 'Service',
+      note: 'Note',
+      story: undefined,
+      zip: 'ZIP code',
+      book: 'Book now',
+      send: 'Send it',
+      time: 'Time of day',
+      form: undefined,
+    });
+    await page.close();
+  });
+
   it('says whether a journey can start here, and which steps have no element to use yet', async () => {
     const page = await open('/visit');
     const [here, elsewhere, not] = (

@@ -146,6 +146,7 @@ export interface PageMarker {
     ids?: string[];
     // (undocumented)
     key: string;
+    label?: string;
     // (undocumented)
     moreOptions?: number;
     options?: string[];

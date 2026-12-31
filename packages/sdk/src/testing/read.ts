@@ -18,6 +18,8 @@ export interface PageMarker {
   key: string;
   /** The element, such as `<input type="date">`. The visible one, when there are several. */
   element: string;
+  /** What the page calls it: its label, or the words on a button. Text from the page. */
+  label?: string;
   state: ElementState;
   /** The kinds of step that can act on it. Any element can be waited for or read. */
   steps: StepKind[];

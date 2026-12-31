@@ -131,20 +131,21 @@ export const DEFINITIONS = {
   },
   drafts: {
     group: 'Journeys',
-    summary: 'List, read, save and remove draft journeys',
-    usage: 'stephook drafts [show|save|remove|clear|adopt] [id, file or name] [--yes] [--json]',
+    summary: 'Make, change, read, save and remove draft journeys',
+    usage:
+      'stephook drafts [new|edit|show|save|remove|clear|adopt] [id, file or name] [--yes] [--json]',
     description:
-      'Works with draft journeys. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.',
+      'Works with draft journeys. With no site linked they are kept on this machine, outside your repository, and need no account. With a site linked, `list`, `show` and `save` work with the drafts in StepHook. `new` and `edit` ask you questions in the terminal, and need a person there and no linked site. `save` checks the document first and says what is wrong with it. `show` reads a journey out in plain sentences, and with `--json` prints the document, ready to change and save again.',
     arguments: [
       {
         name: 'action',
         description:
-          '`list` (the default), `show`, `save`, `remove`, `clear` to remove them all, or `adopt` to take over the drafts of a folder you moved.',
+          '`list` (the default), `new` to make a journey by answering questions, `edit` to change one that way, `show`, `save`, `remove`, `clear` to remove them all, or `adopt` to take over the drafts of a folder you moved.',
       },
       {
         name: 'id, file or name',
         description:
-          'The id to show or remove, the JSON file to save (`-` reads standard input), or the name to adopt, from the list.',
+          'The id to edit, show or remove, the JSON file to save (`-` reads standard input), or the name to adopt, from the list.',
       },
     ],
     options: {

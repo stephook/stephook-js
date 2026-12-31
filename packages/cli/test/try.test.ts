@@ -2,8 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { JourneyData } from '@stephook/protocol';
 import { describe, expect, it } from 'vitest';
-import { exampleFor, valuesFor } from '../src/commands/try';
 import { app, JOURNEY, PAGE, project } from './app';
+import { exampleFor, valuesFor } from '../src/values';
 
 describe('stephook try', () => {
   it('runs a draft on the page with no account, and stops at the confirmation', async () => {

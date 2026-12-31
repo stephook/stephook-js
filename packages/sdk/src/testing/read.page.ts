@@ -64,14 +64,49 @@ function optionsOf(element: HTMLElement, group: HTMLElement[]): string[] {
     .map(({ value, label }) => short(value ?? label));
 }
 
+/** What the page calls an element. Never what a field holds, nor a whole section's text. */
+function labelOf(element: HTMLElement): string {
+  const words = (from: Element | null | undefined) => {
+    const copy = from?.cloneNode(true) as Element | undefined;
+    // A label can hold its field, and a field's own text is what somebody typed or could pick.
+    for (const field of copy?.querySelectorAll('select, textarea, script, style') ?? []) {
+      field.remove();
+    }
+    return (copy?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  };
+  const named = (element.getAttribute('aria-labelledby') ?? '')
+    .split(/\s+/)
+    .map((id) => (id === '' ? '' : words(document.getElementById(id))));
+  // Radio buttons share one key, and the label of the first is an answer, not the question.
+  const isOneOfMany = element.matches('input[type=radio], [role=radio]');
+  const isButton = element.matches('button, a, summary, [role=button], [role=link]');
+  return (
+    [
+      named.join(' ').trim(),
+      isOneOfMany ? '' : element.getAttribute('aria-label')?.trim(),
+      ...(isOneOfMany ? [] : labelsOf(element).map(words)),
+      isButton
+        ? words(element)
+        : words(
+            (isOneOfMany ? element.closest('fieldset') : element)?.querySelector(':scope > legend'),
+          ),
+      element.matches('input[type=submit], input[type=button]')
+        ? (element as HTMLInputElement).value.trim()
+        : element.getAttribute('placeholder')?.trim(),
+    ].find((text) => text) ?? ''
+  );
+}
+
 function describe(key: string): PageMarker {
   const all = allMarked({ marker: key });
   const element = all.find(isVisible) ?? all[0]!;
   const ids = [...new Set(all.map(idOf))].filter((id) => id !== null);
   const options = optionsOf(element, all);
+  const label = labelOf(element);
   return {
     key: short(key),
     element: describeElement(element),
+    ...(label !== '' && { label: short(label) }),
     state: stateOf(all),
     steps: ACTING.filter((kind) => fitsKind(kind, element)),
     ...(all.length > 1 && { count: all.length }),
