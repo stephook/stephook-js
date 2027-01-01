@@ -95,6 +95,68 @@ describe('the shape', () => {
     expect(spec.description).toBe('in the code');
   });
 
+  it('counts the call that Strands and Google’s ADK make, and reads a generator’s end', async () => {
+    const { wrap, words, ran, warnings } = setup();
+    words.a = 'published';
+    class StrandsTool {
+      toolSpec = { name: 'a', description: 'in the code' };
+      name = 'a';
+      constructor(readonly fails: boolean) {}
+      invoke() {
+        return 'never called by an agent';
+      }
+      async *stream() {
+        yield 'half';
+        await Promise.resolve();
+        if (this.fails) throw new Error('no');
+        return 'done';
+      }
+    }
+    const read = async (tool: StrandsTool) => {
+      const stream = tool.stream();
+      expect(ran).toHaveLength(0);
+      expect(await stream.next()).toEqual({ value: 'half', done: false });
+      return stream.next();
+    };
+    const good = wrap(new StrandsTool(false));
+    expect(good.toolSpec.description).toBe('published');
+    expect(await read(good)).toEqual({ value: 'done', done: true });
+    expect(ran.splice(0)).toEqual(['a completed']);
+    await expect(read(wrap(new StrandsTool(true)))).rejects.toThrow('no');
+    expect(ran.splice(0)).toEqual(['a failed']);
+    // Someone who stops reading has had what they wanted.
+    const stopped = good.stream();
+    await stopped.next();
+    await stopped.return('enough');
+    expect(ran.splice(0)).toEqual(['a completed']);
+
+    const adk = { name: 'a', description: '', runAsync: async () => 'done' };
+    await wrap([adk])[0]!.runAsync();
+    expect(ran).toEqual(['a completed']);
+    expect(warnings).toEqual([]);
+  });
+
+  it('hands back an MCP client or a toolset as it is, and says what to wrap', () => {
+    const { wrap, warnings } = setup();
+    class Client {
+      url = 'https://tools.example';
+      listTools = async () => [];
+    }
+    class Toolset {
+      getTools = async () => [];
+    }
+    const [client, toolset] = [new Client(), new Toolset()];
+    expect(wrap(client)).toBe(client);
+    expect(wrap([client, toolset])).toEqual([client, toolset]);
+    expect(wrap([toolset])[0]).toBe(toolset);
+    expect(warnings).toEqual([expect.stringContaining('List its tools, and wrap the list')]);
+    class Unknown {
+      tools = {};
+    }
+    const unknown = new Unknown();
+    expect(wrap(unknown)).toBe(unknown);
+  });
+
   it('counts a tool once that was wrapped twice', () => {
     const { wrap, ran } = setup();
     const once = wrap({ a: track() });
@@ -211,8 +273,10 @@ describe('the function', () => {
       },
     });
     const stream = a.execute();
-    expect([read, ran]).toEqual([0, ['a completed']]);
+    expect([read, ran]).toEqual([0, []]);
     expect((await stream.next()).value).toBe('part');
+    await stream.next();
+    expect(ran).toEqual(['a completed']);
   });
 
   it('runs whatever happens to us', async () => {

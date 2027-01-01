@@ -78,7 +78,8 @@ On a server:
 - A loop of your own over any model's API
 - An MCP server made with Vercel's `mcp-handler`
 
-The formats of Amazon Bedrock and Google work in your own loop too.
+The formats of Amazon Bedrock and Google work in your own loop too. For tools that come from an MCP server
+or a gateway, list them first and wrap the list, such as `wrap(await client.listTools())`.
 
 In the browser:
 
@@ -108,7 +109,8 @@ how long it took, and which published version was in use. See the
 **It never receives** what the tool was given, what it answered, an error's message, or the conversation.
 
 A call counts as failed when your function throws. When it returns an error as its answer, or the library
-catches the error first, as OpenAI Agents does, it counts as one that worked.
+catches the error first, as OpenAI Agents and Strands do, it counts as one that worked. So does a call that
+an MCP server refuses.
 
 From a page it also gets the names of wrapped tools that have no description in StepHook yet, in a
 [`tools_wrapped` event](/reference/events/#tools_wrapped).

@@ -51,6 +51,11 @@ npm i ai @ai-sdk/react
 
 <Code code={vercelRoute} lang="ts" title="app/api/chat/route.ts" />
 
+If your server has tools of its own, add them after the page's, `tools: { ...pageTools, ...myTools }`, and set
+`stopWhen: isStepCount(5)`, so that the model goes on once one of them has answered. Give each tool a name of
+its own. `onToolCall` runs for your server's calls too, which is why it checks the name.
+[Wrap your own tools](/sdk/wrap/) to change their descriptions in StepHook as well.
+
 A model given as text, as here, goes through Vercel's AI Gateway and needs its key. With a Claude model, also
 set the Anthropic option `sendReasoning: false`: Claude ties its reasoning to the list of tools, and yours
 changes from page to page.

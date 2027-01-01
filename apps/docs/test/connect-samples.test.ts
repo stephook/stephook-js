@@ -5,6 +5,18 @@
  */
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  dynamicTool,
+  isStepCount,
+  jsonSchema,
+  streamText,
+  tool,
+  toUIMessageStream,
+  type JSONSchema7,
+  type UIMessage,
+} from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { build } from 'rolldown';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
@@ -226,37 +238,38 @@ test('Google Gen AI SDK', async () => {
   ]);
 }, 30_000);
 
+/** What a model of the AI SDK streams. */
+const usage = {
+  inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 1, text: 1, reasoning: 0 },
+};
+const stream = (unified: 'stop' | 'tool-calls', parts: never[]) => ({
+  stream: new ReadableStream({
+    start(controller) {
+      controller.enqueue({ type: 'stream-start', warnings: [] } as never);
+      for (const part of parts) controller.enqueue(part);
+      controller.enqueue({
+        type: 'finish',
+        finishReason: { unified, raw: undefined },
+        usage,
+      } as never);
+      controller.close();
+    },
+  }),
+});
+const call = (toolCallId: CallId, { name: toolName, args } = calls[toolCallId]) => {
+  return stream('tool-calls', [
+    { type: 'tool-call', toolCallId, toolName, input: JSON.stringify(args) },
+  ] as never[]);
+};
+const say = (delta: string) =>
+  stream('stop', [
+    { type: 'text-start', id: 't' },
+    { type: 'text-delta', id: 't', delta },
+    { type: 'text-end', id: 't' },
+  ] as never[]);
+
 test('Vercel AI SDK', async () => {
-  const usage = {
-    inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-    outputTokens: { total: 1, text: 1, reasoning: 0 },
-  };
-  const stream = (unified: 'stop' | 'tool-calls', parts: never[]) => ({
-    stream: new ReadableStream({
-      start(controller) {
-        controller.enqueue({ type: 'stream-start', warnings: [] } as never);
-        for (const part of parts) controller.enqueue(part);
-        controller.enqueue({
-          type: 'finish',
-          finishReason: { unified, raw: undefined },
-          usage,
-        } as never);
-        controller.close();
-      },
-    }),
-  });
-  const call = (toolCallId: CallId) => {
-    const { name: toolName, args } = calls[toolCallId];
-    return stream('tool-calls', [
-      { type: 'tool-call', toolCallId, toolName, input: JSON.stringify(args) },
-    ] as never[]);
-  };
-  const say = (delta: string) =>
-    stream('stop', [
-      { type: 'text-start', id: 't' },
-      { type: 'text-delta', id: 't', delta },
-      { type: 'text-end', id: 't' },
-    ] as never[]);
   const model = new MockLanguageModelV4({
     doStream: [call('c1'), say('Please press Pay.'), call('c2'), say('Your policy is P-7.')],
   });
@@ -277,6 +290,55 @@ test('Vercel AI SDK', async () => {
   expect(results).toMatchObject([
     { toolCallId: 'c1', output: { type: 'json', value: { status: 'waiting_for_confirmation' } } },
     { toolCallId: 'c2', output: { type: 'json', value: { results: { policy: 'P-7' } } } },
+  ]);
+}, 30_000);
+
+test('Vercel AI SDK, with a tool that the server runs', async () => {
+  const model = new MockLanguageModelV4({
+    doStream: [
+      call('own' as CallId, { name: 'find_customer', args: {} as never }),
+      call('c1'),
+      say('Please press Pay.'),
+      call('c2'),
+      say('Your policy is P-7.'),
+    ],
+  });
+  let ran = 0;
+  const post: Post = async (request) => {
+    const { messages, tools } = (await request.json()) as {
+      messages: UIMessage[];
+      tools: { name: string; description: string; inputSchema: JSONSchema7 }[];
+    };
+    const result = streamText({
+      model,
+      messages: await convertToModelMessages(messages),
+      stopWhen: isStepCount(5),
+      tools: {
+        ...Object.fromEntries(
+          tools.map(({ name, description, inputSchema }) => [
+            name,
+            dynamicTool({ description, inputSchema: jsonSchema(inputSchema) }),
+          ]),
+        ),
+        find_customer: tool({
+          description: 'Finds the customer',
+          inputSchema: jsonSchema({ type: 'object', properties: {} }),
+          execute: () => ({ zip: '94103', times: (ran += 1) }),
+        }),
+      },
+    });
+    return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  };
+  await converseInReact(scripts.vercel, post);
+  expect(ran).toBe(1);
+  // One answer for each call, and the server's own is the server's.
+  const results = model.doStreamCalls
+    .at(-1)!
+    .prompt.flatMap(({ role, content }) => (role === 'tool' ? content : []));
+  expect(results).toMatchObject([
+    { toolCallId: 'own', output: { value: { zip: '94103', times: 1 } } },
+    { toolCallId: 'c1', output: { value: { status: 'waiting_for_confirmation' } } },
+    { toolCallId: 'c2', output: { value: { results: { policy: 'P-7' } } } },
   ]);
 }, 30_000);
 

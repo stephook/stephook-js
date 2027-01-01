@@ -28,6 +28,7 @@ const FUNCTIONS = [
   'execute',
   'func',
   'run',
+  'runAsync',
   'handler',
   '$callback',
   'callback',
@@ -40,7 +41,13 @@ const NAME = /^[A-Za-z0-9_.-]{1,128}$/;
 
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
 
-const functionOf = (tool: Fields) => FUNCTIONS.find((field) => typeof tool[field] === 'function');
+const has = (tool: Fields, field: string) => typeof tool[field] === 'function';
+
+/** Strands' agents call `stream`, and its tools may have an `invoke` beside it that they don't. */
+const functionOf = (tool: Fields) =>
+  isObject(tool.toolSpec) && has(tool, 'stream')
+    ? 'stream'
+    : FUNCTIONS.find((field) => has(tool, field));
 
 /** Where OpenAI's chat format and Amazon Bedrock's keep a tool's words: one level down. */
 const innerField = (tool: Fields) =>
@@ -67,7 +74,32 @@ const nameOf = (tool: Fields) => {
   return typeof name === 'string' ? name : undefined;
 };
 
+/** Something a company gets its tools from, such as the client of an MCP server. */
+const isSource = (value: Fields) =>
+  !isTool(value) && ['listTools', 'getTools'].some((field) => has(value, field));
+
+/** `{ name: tool }`, and not an instance of some class that wrap doesn't know. */
+const isPlain = (value: Fields) => {
+  const made: unknown = Object.getPrototypeOf(value);
+  return made === null || Object.getPrototypeOf(made) === null;
+};
+
+const isGenerator = (value: unknown): value is AsyncGenerator =>
+  Object.prototype.toString.call(value) === '[object AsyncGenerator]';
+
 const now = () => Date.now();
+
+async function* counting(from: AsyncGenerator, worked: () => void, failed: () => void) {
+  let end = worked;
+  try {
+    return (yield* from) as unknown;
+  } catch (error) {
+    end = failed;
+    throw error;
+  } finally {
+    end();
+  }
+}
 
 export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
   const done = new WeakSet<object>();
@@ -122,7 +154,9 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
             },
           );
         }
-        // A stream counts once it is handed over: nothing reads it but the caller.
+        // Nothing has run yet. It ends when its reader has all of it, or stops reading.
+        if (isGenerator(answer)) return counting(answer, worked, failed);
+        // Another stream counts once it is handed over: nothing reads it but the caller.
         worked();
         return answer;
       },
@@ -162,6 +196,10 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
     if (Array.isArray(list)) {
       return { ...tool, [LIST]: list.map((each: unknown) => one(each)) } as Tool;
     }
+    if (isSource(tool)) {
+      warn('An MCP client or a toolset was not wrapped. List its tools, and wrap the list.');
+      return tool;
+    }
     // A tool the provider runs, such as a web search, has neither words nor a function.
     if (!isTool(tool)) return tool;
     const name = given ?? nameOf(tool);
@@ -190,7 +228,8 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
 
   return <Tools>(tools: Tools): Tools => {
     if (Array.isArray(tools)) return tools.map((tool: unknown) => one(tool)) as Tools;
-    if (!isObject(tools) || done.has(tools) || isTool(tools) || LIST in tools) return one(tools);
+    if (!isObject(tools) || isTool(tools) || LIST in tools || isSource(tools)) return one(tools);
+    if (!isPlain(tools)) return tools;
     return Object.fromEntries(
       Object.entries(tools).map(([name, tool]) => [name, one(tool, name)]),
     ) as Tools;
