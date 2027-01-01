@@ -2,12 +2,19 @@
  * The seams between the shell and the modules that plug into it. Internal: none of this is public
  * API. The shell owns the order things happen in and catches what a module throws.
  */
-import type { Adapter, Install, JourneyData, PerformChannel, RunChannel } from '@stephook/protocol';
+import type {
+  Adapter,
+  Install,
+  JourneyData,
+  PerformChannel,
+  RunChannel,
+  SiteBundle,
+} from '@stephook/protocol';
 import type { AgentTool } from './adapters/connection';
 import type { Recognizer } from './agent';
 import type { Beacon } from './beacon';
 import type { JourneyEngine, Run, RunSnapshot, RunView } from './engine';
-import type { EventInput } from './events';
+import type { EventBus, EventInput } from './events';
 import type { CallResult, ToolResult } from './perform/result';
 import type { Resolved } from './resolver';
 import type { BundleClient, BundleOptions } from './bundle';
@@ -148,6 +155,21 @@ export interface AgentAdapter {
   detach(journeyId: string): void;
 }
 
+/** What `stephook.wrap` needs of the SDK on the page. */
+export interface Inside {
+  bus: Pick<EventBus, 'emit'>;
+  layers: {
+    /** The bundle in use. */
+    bundle(): SiteBundle | undefined;
+    /** Whether everything is stopped, on this site or on all of them. */
+    halted(): boolean | undefined;
+  };
+  /** Once `init` was called. Its `source` is `defaults` until a bundle is there and checked. */
+  client(): Pick<BundleClient, 'source'> | undefined;
+  /** Each is called when the bundle loads or changes. */
+  watchers: Set<() => void>;
+}
+
 /** The modules a shell runs with. */
 export interface Parts {
   engine: JourneyEngine;
@@ -178,4 +200,6 @@ export interface Parts {
    * whether the SDK is the one doing something on the page right now.
    */
   recognize?: (isActing: () => boolean) => Recognizer | Promise<Recognizer>;
+  /** Makes `stephook.wrap`. The script tag has no room for it. */
+  createWrap?: (inside: Inside) => <Tools>(tools: Tools) => Tools;
 }

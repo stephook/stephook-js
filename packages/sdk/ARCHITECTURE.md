@@ -234,6 +234,18 @@ the WebMCP adapter registers the same ones, so WebMCP is a switch (`expose`) on 
   the tool it knows.
 - The code is a chunk of its own, loaded by the first `tools()` or the WebMCP adapter.
 
+## A company's own tools
+
+`src/wrap.ts` is `stephook.wrap`, one piece of code for a page and a server, with no library and no
+platform in it. A `WrapHost` gives it the published descriptions and takes the counts:
+
+- **On a server,** `src/server/create.ts` asks StepHook for the descriptions with the server key.
+- **On a page,** `src/wrap-page.ts` reads them from the site's bundle, where anyone can. It says once for
+  each page load which names have none there (`tools_wrapped`), so a person can add them. Everything
+  stopped, or the site killed, means the descriptions in the code: the tools are not ours to stop.
+
+`tests/ai-libraries` runs both in every library the docs name.
+
 ## The WebMCP adapter
 
 `src/adapters/webmcp` offers each journey to agents as one [WebMCP](https://webmachinelearning.github.io/webmcp/)

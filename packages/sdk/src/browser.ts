@@ -2,6 +2,7 @@ import { engine } from './engine';
 import { lazyObserver } from './observer/lazy';
 import { createBundleClient } from './bundle';
 import { createStephook } from './shell';
+import { createPageWrap } from './wrap-page';
 
 const observer = lazyObserver(() => import('./observer').then((each) => each.createObserver()));
 
@@ -31,6 +32,7 @@ export const stephook = createStephook({
     return (await import('./adapters/tool')).createTool;
   },
   hasPage: () => typeof document !== 'undefined',
+  createWrap: createPageWrap,
   recognize: async (isActing) => (await import('./agent')).createRecognizer(isActing),
 });
 

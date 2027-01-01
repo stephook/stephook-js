@@ -30,7 +30,16 @@ overrides:
 
 # Dependencies allowed to run install scripts. pnpm blocks all others.
 allowBuilds:
+  '@scarf/scarf': false # only reports installs to its maker; through CopilotKit
   core-js: false # only prints a request for donations; through posthog-js
   esbuild: true
   protobufjs: false # only warns about version ranges; through @google/genai, for the docs samples
   sharp: true
+
+# `pnpm audit` fails CI on the rest.
+audit:
+  ignore:
+    # zod before 4.6.6. CopilotKit works only with zod 3, which has no fix, and only
+    # tests/ai-libraries has it. Every package of ours asks for 4.6.7 or later. Remove once
+    # CopilotKit takes zod 4.
+    - GHSA-mrhx-c7xc-m3w5

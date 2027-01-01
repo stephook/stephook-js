@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  PAGE_TOOLS_MAX,
   TOOL_WORDS_MAX,
   WRAPPED_TOOLS_MAX,
   wrappedToolNamePattern,
@@ -19,18 +20,11 @@ export const toolWordsSchema = z.strictObject({
     .refine((text) => text.trim() !== '', 'Use a string of text'),
 });
 
-/** The schema of what StepHook signs for a site's servers. */
-export const serverBundleSchema = z.strictObject({
-  for: z.literal('server'),
-  site: z.string().min(1),
-  environment: z.string().min(1),
-  version: z.int().positive(),
-  configHash: z.string().regex(/^[0-9a-f]{64}$/),
-  publishedAt: z.iso.datetime(),
-  expiresAt: z.iso.datetime(),
-  tools: z
+/** A list with each tool once. */
+const toolsOnce = (max: number) =>
+  z
     .array(toolWordsSchema)
-    .max(WRAPPED_TOOLS_MAX)
+    .max(max)
     .superRefine((tools, context) => {
       const seen = new Set<string>();
       tools.forEach(({ name }, index) => {
@@ -44,7 +38,21 @@ export const serverBundleSchema = z.strictObject({
         }
         seen.add(name);
       });
-    }),
+    });
+
+/** The words of a page's tools, in the site bundle. */
+export const pageToolsSchema = toolsOnce(PAGE_TOOLS_MAX);
+
+/** The schema of what StepHook signs for a site's servers. */
+export const serverBundleSchema = z.strictObject({
+  for: z.literal('server'),
+  site: z.string().min(1),
+  environment: z.string().min(1),
+  version: z.int().positive(),
+  configHash: z.string().regex(/^[0-9a-f]{64}$/),
+  publishedAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
+  tools: toolsOnce(WRAPPED_TOOLS_MAX),
 });
 
 /** Loose about fields it doesn't know: a newer SDK may say more. */

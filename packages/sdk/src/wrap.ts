@@ -42,9 +42,20 @@ const isObject = (value: unknown): value is Fields => typeof value === 'object' 
 
 const functionOf = (tool: Fields) => FUNCTIONS.find((field) => typeof tool[field] === 'function');
 
-/** OpenAI's chat format keeps a tool's words one level down, in `function`. */
-const innerOf = (tool: Fields) =>
-  tool.type === 'function' && isObject(tool.function) ? tool.function : undefined;
+/** Where OpenAI's chat format and Amazon Bedrock's keep a tool's words: one level down. */
+const innerField = (tool: Fields) =>
+  tool.type === 'function' && isObject(tool.function)
+    ? 'function'
+    : isObject(tool.toolSpec)
+      ? 'toolSpec'
+      : undefined;
+const innerOf = (tool: Fields) => {
+  const field = innerField(tool);
+  return field && (tool[field] as Fields);
+};
+
+/** Google's format puts several tools in one, in a list. */
+const LIST = 'functionDeclarations';
 
 const isTool = (value: Fields) =>
   typeof value.description === 'string' ||
@@ -129,8 +140,9 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
         configurable: true,
       };
     }
-    if (inner) {
-      fields.function = { ...fields.function, value: copy(name, inner) };
+    const at = innerField(tool);
+    if (inner && at) {
+      fields[at] = { ...fields[at], value: copy(name, inner) };
     } else {
       let own = tool.description;
       fields.description = {
@@ -146,6 +158,10 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
 
   const one = <Tool>(tool: Tool, given?: string): Tool => {
     if (!isObject(tool) || done.has(tool)) return tool;
+    const list = tool[LIST];
+    if (Array.isArray(list)) {
+      return { ...tool, [LIST]: list.map((each: unknown) => one(each)) } as Tool;
+    }
     // A tool the provider runs, such as a web search, has neither words nor a function.
     if (!isTool(tool)) return tool;
     const name = given ?? nameOf(tool);
@@ -174,7 +190,7 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
 
   return <Tools>(tools: Tools): Tools => {
     if (Array.isArray(tools)) return tools.map((tool: unknown) => one(tool)) as Tools;
-    if (!isObject(tools) || done.has(tools) || isTool(tools)) return one(tools);
+    if (!isObject(tools) || done.has(tools) || isTool(tools) || LIST in tools) return one(tools);
     return Object.fromEntries(
       Object.entries(tools).map(([name, tool]) => [name, one(tool, name)]),
     ) as Tools;

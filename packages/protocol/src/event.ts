@@ -392,6 +392,18 @@ export interface ToolRanEvent extends EventEnvelope {
   server?: true;
 }
 
+/** The most names in one `tools_wrapped`. */
+export const TOOLS_WRAPPED_MAX = 50;
+
+/**
+ * A page wraps tools of the company's own that have no words in StepHook yet, so a person can add
+ * them there. Names only. At most once for each page load and name.
+ */
+export interface ToolsWrappedEvent extends EventEnvelope {
+  type: 'tools_wrapped';
+  tools: string[];
+}
+
 /** What answers an agent interface: the browser itself, a polyfill, or something else. */
 export const bindings = ['native', 'polyfill', 'other'] as const;
 
@@ -460,6 +472,7 @@ export interface EventMap {
   link_performed: LinkPerformedEvent;
   tool_call: ToolCallEvent;
   tool_ran: ToolRanEvent;
+  tools_wrapped: ToolsWrappedEvent;
   connection: ConnectionEvent;
   settings_rejected: SettingsRejectedEvent;
   sdk_error: SdkErrorEvent;
@@ -481,6 +494,7 @@ export const eventTypes = [
   'link_performed',
   'tool_call',
   'tool_ran',
+  'tools_wrapped',
   'connection',
   'settings_rejected',
   'sdk_error',

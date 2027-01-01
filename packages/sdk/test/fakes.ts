@@ -116,7 +116,9 @@ export function fakeBundle(saved?: SiteBundle) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    source: 'saved',
+    get source() {
+      return current ? 'saved' : 'defaults';
+    },
     get version() {
       return current?.version;
     },

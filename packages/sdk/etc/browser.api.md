@@ -86,11 +86,12 @@ export interface Stephook {
     callTool(name: string, args?: unknown, options?: {
         signal?: AbortSignal;
     }): Promise<ToolResult>;
-    init(options?: InitOptions): void;
+    init(options?: InitOptions): Promise<void>;
     on<Type extends EventType>(type: Type, handler: EventHandler<Type>): () => void;
     // (undocumented)
     on(type: 'event', handler: (event: StephookEvent) => void): () => void;
     tools(): Promise<PageTool[]>;
+    wrap<Tools>(tools: Tools): Tools;
 }
 
 // @public

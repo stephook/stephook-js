@@ -30,6 +30,9 @@ An event describes where a journey is, not what the person typed.
 - The ids your own analytics uses for the visit and the person, only if your code gives them
   with [`identify`](/sdk/events/#join-runs-with-your-own-analytics). An id with an `@` in it is left out.
 - For a step: which step, where the run went, and for a failure only the kind of failure.
+- If you [wrap tools of your own](/sdk/wrap/) on the page: that one ran, whether it worked or threw, and how
+  long it took. Also the names of those StepHook has no description for. Never what a tool was given or
+  what it answered.
 - For the end of a run: how the journey went, whether its goal was met, the step it ended on, how
   long it took, and what drove it (the page, a tool call, your own code, or a test).
 
@@ -38,7 +41,7 @@ event with a field that is not on that list.
 
 ## What your server sends
 
-Only if you [wrap your own tools](/sdk/wrap/) and give the SDK a server key. Your server then sends
+Only if you [wrap your server's tools](/sdk/wrap/) and give the SDK a server key. Your server then sends
 StepHook the names of those tools, and a `tool_ran` event for each call: the tool's name, whether its
 function worked or threw, and how long it took. What the tool was given and what it answered never leave
 your server.

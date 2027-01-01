@@ -105,8 +105,12 @@ export interface Stephook {
   /**
    * Starts the SDK. Only the first call does. A later one can give new `variables` or a new
    * `identify`, which take the place of the ones before, and everything else in it is ignored.
+   *
+   * Nothing has to wait for it. It settles once what your product team published has loaded, or after
+   * a few seconds when that can't be reached, and never rejects. Await it before you start a chat whose
+   * library copies the descriptions of your own tools once (see `wrap`).
    */
-  init(options?: InitOptions): void;
+  init(options?: InitOptions): Promise<void>;
   /**
    * The tools that can do something on the page the user is on, for your own chatbot. It needs no
    * WebMCP: a tool is plain data, with a name, a description and a JSON Schema. Ask again before each
@@ -126,6 +130,19 @@ export interface Stephook {
    * Calls take turns: a model can ask for several at once, and the page can do one at a time.
    */
   callTool(name: string, args?: unknown, options?: { signal?: AbortSignal }): Promise<ToolResult>;
+  /**
+   * Gives back tools of your own, each as its library made it, with the description your product
+   * team published. It takes one tool, a list, or an object of tools by name. The functions run as
+   * before, and StepHook counts that they ran and whether they threw: never what went in or came
+   * out. Never pass it what `tools()` gives: those have their words already.
+   *
+   * Wrap at any time, also before `init`: a tool reads its description each time it is asked for, and
+   * keeps the one in your code until the site's words have loaded. Anyone who opens the page can
+   * read a published description, as they can the one in your code.
+   *
+   * Only in the npm package: the script tag has no `wrap`.
+   */
+  wrap<Tools>(tools: Tools): Tools;
   /**
    * Calls `handler` for each event of a type, or for every event with `event`. Returns a function
    * that unsubscribes. Subscribe before `init` to hear what goes wrong in it. A handler only
@@ -233,7 +250,7 @@ export function createStephook(parts: Parts): Stephook {
   const loading = new Map<Adapter, Promise<AgentAdapter | undefined>>();
   let options: InitOptions | undefined;
   /** Settles once the site's bundle has loaded, or could not. */
-  let loaded: Promise<unknown> | undefined;
+  let loaded: Promise<void> | undefined;
   let bundle: BundleClient | undefined;
   /** The journeys of the bundle in use: each one's text, and what removes it. */
   const published = new Map<string, { text: string; remove: () => void }>();
@@ -375,7 +392,7 @@ export function createStephook(parts: Parts): Stephook {
     const { ended } = attachment;
     try {
       const loading = (performer ??= Promise.resolve().then(() => {
-        if (!parts.performer) throw new Error('This build can not perform a journey.');
+        if (!parts.performer) throw new Error('No performer.');
         return parts.performer();
       }));
       // A chunk that did not load is asked for again by the next call.
@@ -759,7 +776,7 @@ export function createStephook(parts: Parts): Stephook {
         })) {
           if (given === undefined || typeof given === 'function') continue;
           // A value would be the one of whoever was signed in at this moment.
-          console.warn(`[stephook] "${name}" is not a function, so init does not use it.`);
+          console.warn(`[stephook] "${name}" is not a function, so it is ignored.`);
         }
         if (input.variables) {
           variables = Object.fromEntries(
@@ -835,9 +852,11 @@ export function createStephook(parts: Parts): Stephook {
         // Last, so the page starts on the saved copy and a fetched bundle changes it.
         loaded = bundle?.refresh();
       });
+      return Promise.resolve(loaded);
     },
     tools: pageTools,
     callTool,
+    wrap: parts.createWrap?.({ bus, layers, client: () => bundle, watchers }),
     on: (type: string, handler: (event: never) => void) =>
       bus.on(type, handler as (event: unknown) => void),
     [PERFORM]: performById,

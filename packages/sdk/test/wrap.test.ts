@@ -75,6 +75,26 @@ describe('the shape', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('reaches the words of tools in Amazon Bedrock’s format and in Google’s', () => {
+    const { wrap, words, wrapped } = setup();
+    words.a = 'published';
+    const spec = { name: 'a', description: 'in the code', inputSchema: { json: {} } };
+    expect(JSON.parse(JSON.stringify(wrap([{ toolSpec: spec }])))).toEqual([
+      { toolSpec: { ...spec, description: 'published' } },
+    ]);
+    const google = { functionDeclarations: [spec, { ...spec, name: 'b' }] };
+    const expected = {
+      functionDeclarations: [
+        { ...spec, description: 'published' },
+        { ...spec, name: 'b' },
+      ],
+    };
+    expect(JSON.parse(JSON.stringify(wrap([google])))).toEqual([expected]);
+    expect(JSON.parse(JSON.stringify(wrap(google)))).toEqual(expected);
+    expect(wrapped).toEqual(['a', 'a', 'b', 'a', 'b']);
+    expect(spec.description).toBe('in the code');
+  });
+
   it('counts a tool once that was wrapped twice', () => {
     const { wrap, ran } = setup();
     const once = wrap({ a: track() });

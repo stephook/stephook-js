@@ -6,13 +6,15 @@ sidebar:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import wrapPageTools from '../../../samples/wrap-page-tools.ts?raw';
 import wrapTools from '../../../samples/wrap-tools.ts?raw';
 
 Your chatbot may already have tools that you wrote, such as one that looks up an order. A model picks a
 tool by its description, so the words matter, and changing them takes a release. Put `stephook.wrap`
 around your tools, and your product team writes the descriptions in StepHook.
 
-Your functions stay in your code and run as before.
+Your functions stay in your code and run as before. `wrap` is the same on your server and in the browser:
+use it where the tools are defined, or in both places.
 
 ## On your server
 
@@ -23,8 +25,28 @@ Your functions stay in your code and run as before.
    never use it in code that a browser loads.
 3. Wrap your tools and call `init`, as above. The tools show up in StepHook by themselves.
 
-`wrap` takes one tool, a list, or an object of tools by name, and gives back the same. It works for a
-site whose chatbot runs on a server. Wrapping tools in the browser isn't there yet.
+`wrap` takes one tool, a list, or an object of tools by name, and gives back the same.
+
+## On your page
+
+For tools whose functions run in the browser, such as one that opens the cart:
+
+<Code code={wrapPageTools} lang="ts" title="tools.ts" />
+
+1. Wrap your tools with the `stephook` you already have on the page. It uses your site key, and no
+   server key.
+2. Open the page once. StepHook then shows the names of the new tools, and your product team chooses
+   **Add** to write a description. A name from a page needs that step, because anyone can send one.
+
+- **A description you publish for a page's tool is public,** as the one in your page's code is. Anyone who
+  opens the page can read it. Descriptions of a server's tools never reach a page.
+- **Await `init` before you start the chat** if its library copies the descriptions once, as assistant-ui and
+  OpenAI's voice agents do. With the others the words follow by themselves.
+- **In React, wrap outside the component** or in a `useMemo`, so a render doesn't make new tools.
+- **An open page keeps its words** until the next page load.
+- **The script tag has no `wrap`.** Use the npm package.
+- **With `useChat` from the Vercel AI SDK,** your server describes the tools, also those that run on the page.
+  Wrap them on the server.
 
 ## What changes, and what doesn't
 
@@ -36,14 +58,17 @@ site whose chatbot runs on a server. Wrapping tools in the browser isn't there y
 | The function         | Your code. StepHook never replaces it or decides whether it runs.      |
 
 - **Your code is the fallback.** With no key, or when StepHook can't be reached, each tool keeps the
-  description it has. `init` waits a second at most and never throws.
-- **New words arrive within about a minute** of a publish, without a restart.
+  description it has. On a server `init` waits a second at most. It never throws.
+- **New words reach your server within about a minute** of a publish, without a restart. A page has them
+  when it loads.
 - **A tool without a published description** keeps the one in your code.
 
 ## Which libraries it works with
 
 `wrap` knows no library: it reads the tool's description and finds its function. Each release is tested,
-with a stand-in for the model, on:
+with a stand-in for the model, on these.
+
+On a server:
 
 - Vercel AI SDK
 - OpenAI SDK and OpenAI Agents
@@ -52,6 +77,16 @@ with a stand-in for the model, on:
 - Mastra
 - A loop of your own over any model's API
 - An MCP server made with Vercel's `mcp-handler`
+
+The formats of Amazon Bedrock and Google work in your own loop too.
+
+In the browser:
+
+- CopilotKit, with `useFrontendTool` from `@copilotkit/react-core/v2`
+- assistant-ui, with a toolkit
+- TanStack AI
+- OpenAI's voice agents (`@openai/agents-realtime`)
+- A loop of your own
 
 Wrap the tool after its library has made it: `wrap(tool({ … }))`, not `tool(wrap({ … }))`. When `wrap`
 can't handle a tool, it says so once in the console and gives the tool back unchanged.
@@ -74,6 +109,9 @@ how long it took, and which published version was in use. See the
 
 A call counts as failed when your function throws. When it returns an error as its answer, or the library
 catches the error first, as OpenAI Agents does, it counts as one that worked.
+
+From a page it also gets the names of wrapped tools that have no description in StepHook yet, in a
+[`tools_wrapped` event](/reference/events/#tools_wrapped).
 
 ## Serverless functions
 
