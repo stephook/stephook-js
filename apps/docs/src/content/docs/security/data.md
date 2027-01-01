@@ -34,7 +34,7 @@ An event describes where a journey is, not what the person typed.
   long it took. Also the names of those StepHook has no description for. Never what a tool was given or
   what it answered.
 - If you let tools [call your own API](/sdk/api-tools/): which tool ran, how it ended and how long your
-  service took. Also the calls you allow that no tool uses yet, such as `GET /orders/:id`. Never a value,
+  service took. Also the calls you allow, such as `GET /orders/:id`. Never a value,
   a header or an answer.
 - For the end of a run: how the journey went, whether its goal was met, the step it ended on, how
   long it took, and what drove it (the page, a tool call, your own code, or a test).
@@ -66,7 +66,8 @@ the same for everyone who reads it, and says nothing about the visitor.
 When the user leaves the page while a tool is [asking for a yes](/sdk/api-tools/#changes-wait-for-a-yes) or its
 call is on the way, the tab's `sessionStorage` keeps the tool's name and how far it got until the next page reads
 it. With it is a number made from who was signed in, to tell whether the same user is there.
-It holds no value and no answer.
+It holds no value and no answer. The list of calls that your code allows is kept too, so a tab tells StepHook of
+it once.
 
 ## What never leaves the page
 

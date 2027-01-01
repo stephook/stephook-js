@@ -22,7 +22,7 @@ import type { Inside, JourneyTool, JourneyTools } from '../seams';
 import { allowed, labelOf, send, within, type Ending, type Sent } from './call';
 import { ask, type Asked } from './ask';
 import type { ApiOptions } from './options';
-import { dropLeft, saveLeft, takeLeft } from './left';
+import { dropLeft, isNews, saveLeft, takeLeft } from './left';
 import { describeApiTool, describeStatus, refusal, resultOf, waiting } from './words';
 
 /** How long the page's own functions may take. */
@@ -361,12 +361,11 @@ export function createApiTools(
     }
   };
 
-  /** Tells StepHook the calls no tool uses yet, once, so that a person can build one there. */
+  /** Tells StepHook which calls there are, so that a person can build tools from them there. */
   const tellCalls = () => {
     const bundle = layers.bundle();
     if (hasTold || !bundle || (client()?.source ?? 'defaults') === 'defaults') return;
     hasTold = true;
-    const used = new Set(bundle.apiTools?.map(({ api, call }) => `${api} ${call}`));
     const calls: AllowedCall[] = [];
     for (const [api, { calls: own }] of Object.entries(given.apis ?? {})) {
       for (const [call, access] of Object.entries(own)) {
@@ -378,11 +377,10 @@ export function createApiTools(
         }
         const { who, reads = onlyReads(call) } =
           typeof access === 'string' ? { who: access } : access;
-        if (!used.has(`${api} ${call}`)) {
-          calls.push({ api, call, who: who === 'anyone' ? who : 'signed-in', reads });
-        }
+        calls.push({ api, call, who: who === 'anyone' ? who : 'signed-in', reads });
       }
     }
+    if (!isNews(JSON.stringify([bundle.site, calls]))) return;
     while (calls.length > 0) {
       bus.emit({ type: 'calls_allowed', calls: calls.splice(0, CALLS_ALLOWED_MAX) });
     }

@@ -248,16 +248,24 @@ describe('which tools there are', () => {
     expect(all.sent).toEqual([]);
   });
 
-  it('tells StepHook of the calls no tool uses yet, once', async () => {
-    const { list, page, events } = await open();
+  it('tells StepHook of the calls there are, once for each tab', async () => {
+    const { list, page, events, load } = await open();
     await list();
     await list();
     expect(await events('calls_allowed')).toHaveLength(1);
     const [told] = (await page.evaluate('window.events')) as { type: string; calls: unknown }[];
     expect(told).toMatchObject({
       type: 'calls_allowed',
-      calls: [{ api: 'shop', call: 'POST /search', who: 'anyone', reads: true }],
+      calls: [
+        { api: 'shop', call: 'GET /stores', who: 'anyone', reads: true },
+        { api: 'shop', call: 'GET /orders', who: 'signed-in', reads: true },
+        { api: 'shop', call: 'POST /orders/:id/cancel', who: 'signed-in', reads: false },
+        { api: 'shop', call: 'POST /search', who: 'anyone', reads: true },
+      ],
     });
+    await load('/account');
+    await list();
+    expect(await events('calls_allowed')).toEqual([]);
   });
 });
 

@@ -192,7 +192,7 @@ A call of an API tool ended. Never what was sent or what came back.
 
 ## `calls_allowed`
 
-The calls a page allows that no tool uses yet. Never a value.
+The calls to the company’s own service that a page lets tools make. Never a value.
 
 | Field   | Present | Holds           | What it says |
 | ------- | ------- | --------------- | ------------ |

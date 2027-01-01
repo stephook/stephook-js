@@ -32,6 +32,14 @@ function quietly<T>(body: () => T): T | undefined {
 export const saveLeft = (left: Left): void =>
   quietly(() => sessionStorage.setItem(KEY, JSON.stringify({ salt: SALT, left } satisfies Saved)));
 
+/** Whether this tab has not told StepHook of these calls yet. */
+export function isNews(calls: string): boolean {
+  const KNOWN = `${KEY}.calls`;
+  if (quietly(() => sessionStorage.getItem(KNOWN)) === calls) return false;
+  quietly(() => sessionStorage.setItem(KNOWN, calls));
+  return true;
+}
+
 export const dropLeft = (): void => quietly(() => sessionStorage.removeItem(KEY));
 
 export function takeLeft(): Saved | undefined {

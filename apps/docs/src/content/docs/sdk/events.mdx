@@ -41,7 +41,7 @@ handler never breaks the page or the journey.
 | `tool_call`         | An agent called a journey's tool, and the call answered.                    |
 | `tool_ran`          | A tool of your own that you [wrapped](/sdk/wrap/) ran.                      |
 | `api_tool_ran`      | A call of a tool built from [your own API](/sdk/api-tools/) ended.          |
-| `calls_allowed`     | The page allows calls to your API that no tool uses yet.                    |
+| `calls_allowed`     | The calls to your API that the page lets tools make.                        |
 | `tools_wrapped`     | The page wraps tools of yours that have no description in StepHook yet.     |
 | `connection`        | A journey was offered as a tool through an agent interface, or couldn't be. |
 | `settings_rejected` | A site bundle failed a check. The bundle in use stays.                      |

@@ -472,8 +472,8 @@ export interface AllowedCall {
 export const callUsers = ['anyone', 'signed-in'] as const;
 
 /**
- * The calls a page allows that no tool uses yet, so a person can build one. They are in the page's
- * own code, where anyone can read them. At most once for each page load.
+ * The calls a page allows, so a person can build tools from them. They are in the page's own code,
+ * where anyone can read them. Once for each tab, and again when they change.
  */
 export interface CallsAllowedEvent extends EventEnvelope {
   type: 'calls_allowed';

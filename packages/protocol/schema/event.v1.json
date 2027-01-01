@@ -2734,7 +2734,7 @@
         "calls"
       ],
       "additionalProperties": false,
-      "description": "The calls a page allows that no tool uses yet. Never a value."
+      "description": "The calls to the company’s own service that a page lets tools make. Never a value."
     },
     {
       "type": "object",

@@ -309,19 +309,23 @@ const kinds = [
     ),
     channel: run.channel,
   }),
-  kind('calls_allowed', 'The calls a page allows that no tool uses yet. Never a value.', {
-    calls: z
-      .array(
-        z.strictObject({
-          api: described(apiName, "The service's name in the page's code."),
-          call: described(apiCall, 'The method and the path, with a name for what varies.'),
-          who: described(z.enum(callUsers), 'Who may make it.'),
-          reads: described(z.boolean(), 'It changes nothing.'),
-        }),
-      )
-      .min(1)
-      .max(CALLS_ALLOWED_MAX),
-  }),
+  kind(
+    'calls_allowed',
+    'The calls to the company’s own service that a page lets tools make. Never a value.',
+    {
+      calls: z
+        .array(
+          z.strictObject({
+            api: described(apiName, "The service's name in the page's code."),
+            call: described(apiCall, 'The method and the path, with a name for what varies.'),
+            who: described(z.enum(callUsers), 'Who may make it.'),
+            reads: described(z.boolean(), 'It changes nothing.'),
+          }),
+        )
+        .min(1)
+        .max(CALLS_ALLOWED_MAX),
+    },
+  ),
   kind('connection', "A journey's tool was offered through an agent interface, or could not be.", {
     journeyId,
     toolName,
