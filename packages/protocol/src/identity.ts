@@ -18,6 +18,9 @@ export function toolId(journeyId: string): string {
 /** A tool's name: letters, digits and underscores, starting with a letter, at most 64. */
 export const toolNamePattern = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
 
+/** The name of the tool that says how a call of another is going. A name has at most 64 characters. */
+export const statusToolName = (name: string): string => `${name.slice(0, 57)}_status`;
+
 /** A variable's name: letters and digits, starting with a lowercase letter, at most 64. */
 export const variableNamePattern = /^[a-z][a-zA-Z0-9]{0,63}$/;
 

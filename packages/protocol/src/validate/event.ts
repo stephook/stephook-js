@@ -15,6 +15,10 @@ import {
   linkIgnoredReasons,
   markerProblems,
   runEndReasons,
+  apiErrorKinds,
+  apiToolStatuses,
+  CALLS_ALLOWED_MAX,
+  callUsers,
   toolKinds,
   TOOLS_WRAPPED_MAX,
   toolRunStatuses,
@@ -27,6 +31,7 @@ import { confirmLevels, stepKinds } from '../journey';
 import { runChannels, runGoals, runPaths, stepErrorKinds } from '../machine';
 import { codeOf, pathOf, problem, type ValidationError } from './error';
 import { journeyIdPattern } from '../identity';
+import { apiCall, apiName } from './api-tool';
 import { wrappedToolName } from './server';
 import { intentSchema, KEY, markerValue, NAME, registry, toolName } from './schema';
 
@@ -289,6 +294,36 @@ const kinds = [
         z.array(wrappedToolName).min(1).max(TOOLS_WRAPPED_MAX),
         "Their names in the company's code.",
       ),
+    },
+  ),
+  kind('api_tool_ran', 'A call of an API tool ended. Never what was sent or what came back.', {
+    toolName,
+    status: described(
+      z.enum(apiToolStatuses),
+      'How it ended. may_have_happened: it was sent, and no answer came.',
+    ),
+    errorKind: described(z.enum(apiErrorKinds), 'What stopped it.').optional(),
+    ms: described(
+      z.int().nonnegative(),
+      'How long the service took, in milliseconds. 0 when nothing was sent.',
+    ),
+    channel: run.channel,
+  }),
+  kind(
+    'calls_allowed',
+    'The calls to the company’s own service that a page lets tools make. Never a value.',
+    {
+      calls: z
+        .array(
+          z.strictObject({
+            api: described(apiName, "The service's name in the page's code."),
+            call: described(apiCall, 'The method and the path, with a name for what varies.'),
+            who: described(z.enum(callUsers), 'Who may make it.'),
+            reads: described(z.boolean(), 'It changes nothing.'),
+          }),
+        )
+        .min(1)
+        .max(CALLS_ALLOWED_MAX),
     },
   ),
   kind('connection', "A journey's tool was offered through an agent interface, or could not be.", {
