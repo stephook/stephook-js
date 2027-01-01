@@ -23,6 +23,11 @@ const INIT_WAIT = 1_000;
 const TIMEOUT = 5_000;
 /** How old the words may get before StepHook is asked again. */
 const FRESH = 60_000;
+/**
+ * When a request to StepHook counts as lost. Cloudflare Workers drops what is still running when the
+ * visitor's request ends, timers included, and then its promise never settles.
+ */
+const LOST = TIMEOUT + 1_000;
 /** The longest a count waits for others to leave with. */
 const DELAY = 5_000;
 /** The most counts in one request: with the longest names they still fit in what StepHook takes. */
@@ -88,6 +93,28 @@ const isWords = (value: unknown): value is ServerBundle => {
   );
 };
 
+/**
+ * Runs `work` once, however many want it, and gives each the same promise. One that is lost is
+ * left behind, so nobody waits for it for good.
+ */
+function once(work: () => Promise<void>) {
+  let running: { done: Promise<void>; since: number } | undefined;
+  const now = () => (running && Date.now() - running.since < LOST ? running.done : undefined);
+  return {
+    now,
+    start(): Promise<void> {
+      const under = now();
+      if (under) return under;
+      const mine = { done: Promise.resolve(), since: Date.now() };
+      running = mine;
+      mine.done = work().finally(() => {
+        if (running === mine) running = undefined;
+      });
+      return mine.done;
+    },
+  };
+}
+
 export function createServer({ answer, verify = verifyBundle }: ServerParts = {}): StephookServer {
   let key: string | undefined;
   let site: string | undefined;
@@ -101,8 +128,7 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
   const said = new Set<string>();
   let waiting: ToolRanEvent[] = [];
   let asked = -Infinity;
-  let asking: Promise<void> | undefined;
-  let sending: Promise<void> | undefined;
+  let answered = true;
   let sendTimer: ReturnType<typeof setTimeout> | undefined;
   let askTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -147,6 +173,7 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
 
   async function ask(): Promise<void> {
     asked = Date.now();
+    answered = false;
     const from = key;
     const tools = [...names].slice(0, WRAPPED_TOOLS_MAX);
     const body: ServerSync = { ...(bundle && { version: bundle.version }), tools };
@@ -165,12 +192,15 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
       words = new Map(next.tools.map(({ name, description }) => [name, description]));
     } catch {
       // Offline, blocked or too slow. The words in use stay, and it asks again later.
+    } finally {
+      answered = true;
     }
   }
 
   /** Asks StepHook now, once however many want it. */
-  const refresh = () => (asking ??= ask().finally(() => (asking = undefined)));
-  const isStale = () => Date.now() - asked >= FRESH;
+  const asking = once(ask);
+  const refresh = asking.start;
+  const isStale = () => Date.now() - asked >= (answered ? FRESH : LOST);
 
   /** Keeps asking while the process lives. A host that stops it between requests loses only this. */
   function keepFresh(after = FRESH) {
@@ -212,7 +242,8 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
       unref(sendTimer);
     }
   };
-  const sendNow = () => (sending ??= send().finally(() => (sending = undefined)));
+  const sending = once(send);
+  const sendNow = sending.start;
 
   const wrap = createWrap({
     answer,
@@ -284,7 +315,8 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
         told.clear();
         keepFresh();
       }
-      if (!isStale()) return;
+      // Another request may be asking already. With no words yet, this one waits for them too.
+      if (!isStale() && (bundle || !asking.now())) return;
       let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([
         refresh(),
@@ -296,7 +328,7 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
     async flush() {
       if (!key) return;
       const untold = [...names].some((name) => !told.has(name));
-      await Promise.all([sendNow(), untold ? refresh() : asking]);
+      await Promise.all([sendNow(), untold ? refresh() : asking.now()]);
       // What came in while the last batch was on its way.
       if (waiting.length > 0) await sendNow();
     },

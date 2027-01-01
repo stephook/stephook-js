@@ -80,3 +80,6 @@ catches the error first, as OpenAI Agents does, it counts as one that worked.
 Counts leave in batches, a few seconds after a call. A function that stops as soon as it has answered
 would lose them, so await `stephook.flush()` at its end. `init` costs nothing when it is called again, so
 await it at the start of each request.
+
+On Cloudflare Workers, call `init` inside your handler: a Worker may make no request before one arrives. To
+send the counts after the answer, use `ctx.waitUntil(stephook.flush())`.

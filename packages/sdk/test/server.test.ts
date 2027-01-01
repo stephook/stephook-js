@@ -98,6 +98,17 @@ describe('init', () => {
     expect(on.syncs()).toHaveLength(1);
   });
 
+  it('waits for the words in a second request too, while the first is still asking', async () => {
+    const on = await stephook();
+    await on.serve(words(1, 'published'));
+    const server = on.server();
+    const { track_order } = server.wrap(tools());
+    void server.init({ serverKey });
+    await server.init({ serverKey });
+    expect(track_order.description).toBe('published');
+    expect(on.syncs()).toHaveLength(1);
+  });
+
   it('waits a second at most, and takes the words when they come', async () => {
     const on = await stephook();
     let answer!: (response: Response) => void;
@@ -172,6 +183,23 @@ describe('the words', () => {
     await on.serve(words(3, '', { tools: [] }));
     await vi.advanceTimersByTimeAsync(60_000);
     await vi.waitFor(() => expect(track_order.description).toBe('in the code'));
+  });
+
+  // Cloudflare Workers drops what runs when the visitor's request ends: its promise never settles.
+  it('come again after a request to StepHook that was lost', async () => {
+    const on = await stephook();
+    await on.serve(words(1, 'first'));
+    const server = on.server();
+    const { track_order } = server.wrap(tools());
+    await server.init({ serverKey });
+    on.answerSync(() => new Promise(() => undefined));
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(track_order.description).toBe('first');
+    expect(on.syncs()).toHaveLength(2);
+    await on.serve(words(2, 'second'));
+    vi.setSystemTime(Date.now() + 6_000);
+    await server.init({ serverKey });
+    expect(track_order.description).toBe('second');
   });
 
   it('stay while StepHook is down', async () => {
@@ -270,6 +298,22 @@ describe('what StepHook is told', () => {
     for (const { body } of on.requests) {
       expect(JSON.stringify(body).length).toBeLessThan(32 * 1024);
     }
+  });
+
+  it('of later calls, after a request to StepHook that was lost', async () => {
+    const on = await stephook();
+    const server = on.server();
+    const { track_order } = server.wrap(tools());
+    await server.init({ serverKey });
+    const { fetch } = globalThis;
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+    await track_order.execute();
+    void server.flush();
+    vi.stubGlobal('fetch', fetch);
+    vi.setSystemTime(Date.now() + 6_000);
+    await track_order.execute();
+    await server.flush();
+    expect(on.sent()).toHaveLength(1);
   });
 
   it('again when StepHook was down, with the same id', async () => {
