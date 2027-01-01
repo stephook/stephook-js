@@ -3,6 +3,15 @@
  * `@stephook/sdk/browser`.
  */
 export type * from '@stephook/protocol';
+export type {
+  Api,
+  ApiAnswer,
+  ApiCallAccess,
+  ApiHeaders,
+  ApiOptions,
+  ApiRequest,
+  Confirmation,
+} from './api/options';
 export type { EventHandler, EventOf, StephookEvent } from './events';
 export type { RejectReason } from './bundle';
 export type {

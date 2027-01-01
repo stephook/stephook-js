@@ -4,6 +4,7 @@
 
 ```ts
 
+import { ApiErrorKind } from '@stephook/protocol';
 import { EventMap } from '@stephook/protocol';
 import { EventType } from '@stephook/protocol';
 import { JourneyData } from '@stephook/protocol';

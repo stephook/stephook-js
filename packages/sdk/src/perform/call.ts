@@ -18,6 +18,7 @@ import {
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
 import { allMarked, describeMark, find, hasValue, type Mark } from '../markers';
+import { print } from '../print';
 import type { PerformContext } from '../seams';
 import { checkArgs, PATTERN_INPUT_MAX, problem, type Args } from './args';
 import { Cancelled, Pacer } from './pacer';
@@ -110,16 +111,6 @@ const errorMessages: Record<StepErrorKind, string> = {
 
 const userChanged =
   'The user of this page changed during the task, so it was stopped. Ask who is there now before you call again.';
-
-/** Differs from page load to page load, so a print means nothing outside this page. */
-const SALT = Math.random() * 2 ** 32;
-
-/** A number to compare a value by, instead of keeping it. */
-const print = (value: unknown): number => {
-  let hash = SALT | 0;
-  for (const each of String(value ?? '')) hash = Math.imul(hash ^ each.codePointAt(0)!, 16777619);
-  return hash;
-};
 
 export const notRun = (kind: CallErrorKind, message: string): CallResult => ({
   status: 'not_run',

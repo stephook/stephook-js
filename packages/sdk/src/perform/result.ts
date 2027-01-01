@@ -1,5 +1,5 @@
 /** What performing a journey answers with. Types and names only: the core holds no more of it. */
-import type { RunGoal, RunPath, StepErrorKind } from '@stephook/protocol';
+import type { ApiErrorKind, RunGoal, RunPath, StepErrorKind } from '@stephook/protocol';
 
 /**
  * How a call ended.
@@ -28,7 +28,8 @@ export const performErrorKinds = [
 export type PerformErrorKind = StepErrorKind | (typeof performErrorKinds)[number];
 
 export interface PerformError {
-  kind: PerformErrorKind;
+  /** An API tool has kinds of its own, such as `signed_out`. */
+  kind: PerformErrorKind | ApiErrorKind;
   /** The step the run is at. */
   step?: string;
   /** The argument to correct. */
@@ -41,9 +42,12 @@ export interface PerformError {
  * How a call ended where it returns at a confirmation instead of waiting there:
  * `waiting_for_confirmation` says the run is at the site's own control, and the tool's status tool
  * says when the user has answered. Only a status tool says `ready_to_continue`: the user is done,
- * and a call of the tool goes on with the steps that are left.
+ * and a call of the tool goes on with the steps that are left. Only an API tool says
+ * `may_have_happened`: a change was sent and no answer came, so nobody should send it again before
+ * looking.
  */
-export type CallStatus = PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue';
+export type CallStatus =
+  PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue' | 'may_have_happened';
 
 /** What a call of a page tool answers with: plain data, to hand to the model as it is. */
 export interface ToolResult {
@@ -52,7 +56,7 @@ export interface ToolResult {
   goal?: RunGoal;
   /** What to do next, or what the user has to do. */
   message?: string;
-  /** The `read` values so far, by step id. */
+  /** The `read` values so far, by step id. For an API tool, the fields chosen from the answer. */
   results?: Record<string, unknown>;
   /** The `report` fields of the goal's response. */
   report?: Record<string, unknown>;
@@ -68,6 +72,8 @@ export interface ToolResult {
 
 /** What an adapter gets back. */
 export interface CallResult extends ToolResult {
+  status: Exclude<CallStatus, 'may_have_happened'>;
+  error?: CallError;
   /** The run this call was part of, as in the run's events. None when no run had started. */
   runId?: string;
 }
@@ -78,4 +84,4 @@ export interface PerformResult extends CallResult {
 }
 
 export type CallErrorKind = PerformErrorKind;
-export type CallError = PerformError;
+export type CallError = PerformError & { kind: PerformErrorKind };

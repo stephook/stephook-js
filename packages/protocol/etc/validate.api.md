@@ -16450,12 +16450,12 @@ export type ValidationResult = {
 
 // Warnings were encountered during analysis:
 //
-// dist/validate.d.ts:883:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:1278:3 - (ae-forgotten-export) The symbol "ApiTool" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:16338:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:16345:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:16375:3 - (ae-forgotten-export) The symbol "ServerBundle" needs to be exported by the entry point validate.d.ts
-// dist/validate.d.ts:16386:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:884:3 - (ae-forgotten-export) The symbol "SiteBundle" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:1279:3 - (ae-forgotten-export) The symbol "ApiTool" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:16339:3 - (ae-forgotten-export) The symbol "AnyEvent" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:16346:3 - (ae-forgotten-export) The symbol "EventBatch" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:16376:3 - (ae-forgotten-export) The symbol "ServerBundle" needs to be exported by the entry point validate.d.ts
+// dist/validate.d.ts:16387:3 - (ae-forgotten-export) The symbol "JourneyData" needs to be exported by the entry point validate.d.ts
 
 // (No @packageDocumentation comment for this package)
 

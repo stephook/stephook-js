@@ -36,6 +36,10 @@ press the buttons and read the values a person could. It can't do more through S
 Where a step needs the person to approve something, it waits for the person to press the site's
 own button. The SDK doesn't press it.
 
+A [tool that calls your API](/sdk/api-tools/) doesn't go through the page. It can make only the calls your
+developers listed in the page's code, with what that page could send as the signed-in user. A change
+waits for the yes your code asks for.
+
 ## Trust boundaries
 
 | Who or what              | Trusted to                                                                      |

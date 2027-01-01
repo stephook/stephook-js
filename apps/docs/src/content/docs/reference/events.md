@@ -20,7 +20,7 @@ No event holds what a person typed or what the page showed. The one exception is
 
 ## Every event
 
-Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `tools_wrapped`, `connection`, `settings_rejected`, `sdk_error`.
+Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `tools_wrapped`, `api_tool_ran`, `calls_allowed`, `connection`, `settings_rejected`, `sdk_error`.
 It also has these fields.
 
 | Field           | Present         | Holds                                         | What it says                                                                                                                       |
@@ -177,6 +177,26 @@ A page wraps the company's own tools that have no words in StepHook yet. Names o
 | Field   | Present | Holds           | What it says                       |
 | ------- | ------- | --------------- | ---------------------------------- |
 | `tools` | Always  | A list of names | Their names in the company's code. |
+
+## `api_tool_ran`
+
+A call of an API tool ended. Never what was sent or what came back.
+
+| Field       | Present         | Holds                                                                                                                      | What it says                                                                                                          |
+| ----------- | --------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `toolName`  | Always          | A tool name                                                                                                                | Letters, digits and underscores, starting with a letter, at most 64.                                                  |
+| `status`    | Always          | `completed`, `failed`, `declined`, `abandoned`, `not_run`, `may_have_happened`                                             | How it ended. may_have_happened: it was sent, and no answer came.                                                     |
+| `errorKind` | When it applies | `invalid_arguments`, `no_value`, `signed_out`, `user_changed`, `busy`, `cancelled`, `refused`, `unreachable`, `unexpected` | What stopped it.                                                                                                      |
+| `ms`        | Always          | A whole number                                                                                                             | How long the service took, in milliseconds. 0 when nothing was sent.                                                  |
+| `channel`   | Always          | `page`, `webmcp`, `bot`, `test`                                                                                            | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test. |
+
+## `calls_allowed`
+
+The calls a page allows that no tool uses yet. Never a value.
+
+| Field   | Present | Holds           | What it says |
+| ------- | ------- | --------------- | ------------ |
+| `calls` | Always  | A list of names |              |
 
 ## `connection`
 

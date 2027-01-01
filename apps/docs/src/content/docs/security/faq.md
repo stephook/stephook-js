@@ -31,10 +31,12 @@ elements, and it always stops for the user at a confirmation. See
 ## What agents can do
 
 **Can an agent do more through StepHook than a person can?** No. A journey uses only your visible
-page. There is no step that runs code or calls your APIs.
+page, and has no step that runs code. A [tool that calls your API](/sdk/api-tools/) makes only calls your
+developers listed, as the signed-in user, and your service checks them.
 
 **Can an agent complete a payment or other change without the user?** No. A journey stops at every
-`confirm` step until the user presses your own control. The user types
+`confirm` step until the user presses your own control, and a tool that calls your API to change something
+waits for the yes that your own code asks for. The user types
 passwords, payment details and one-time codes: `stephook check` fails a journey that takes one.
 
 **Does StepHook block or trap bots?** No. It estimates whether a visitor is an agent, for results

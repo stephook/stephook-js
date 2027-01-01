@@ -13,13 +13,16 @@ A journey is a list of steps on your visible page. The product team builds it in
 team adds the `data-stephook` markers its steps point at. It has no step that runs a function,
 and there won't be one.
 
+A tool that should call your service directly is another kind: [build it from your own API](/sdk/api-tools/), or
+[wrap a function](/sdk/wrap/) you have. This page is about journeys.
+
 If you've written WebMCP tools by hand, you may look for a way to call a function or an API from a
-tool. This page says why you can't, what that costs, and what to do instead.
+journey. This page says why you can't, what that costs, and what to do instead.
 
 ## The guarantee
 
-Every tool StepHook makes is the visible page, step by step. An agent can do nothing
-through one of these tools that a person couldn't do on the page.
+Every journey is the visible page, step by step. An agent can do nothing
+through one that a person couldn't do on the page.
 
 That gives you:
 
@@ -33,8 +36,7 @@ That gives you:
 
 ## What it costs
 
-A tool can't run arbitrary functions or cause side effects the page doesn't show. If that is a
-dealbreaker, use WebMCP directly. StepHook isn't for that use.
+A journey can't run functions or cause side effects the page doesn't show.
 
 ## The step kinds
 
@@ -69,8 +71,8 @@ that way, fix its markup. Until then, leave that part out of the journey.
 
 ## Actions with no page behind them
 
-Some actions have no interface at all. Those belong in a backend MCP server, which is a different
-product. StepHook doesn't build one or bridge to one.
+Some actions have no interface at all. If your service has a call for one, [build a tool from
+it](/sdk/api-tools/).
 
 ## A note on words
 

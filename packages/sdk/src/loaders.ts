@@ -6,3 +6,5 @@ export const loadVerify = () => import('./bundle/verify');
 export const loadValidate = () => import('@stephook/protocol/validate');
 /** The official polyfill, unmodified. */
 export const loadPolyfill = (): Promise<unknown> => import('@w3c/webmcp-polyfill/auto');
+/** Whether this is the script tag, which has no `wrap` and no API tools. */
+export const isScript = false;

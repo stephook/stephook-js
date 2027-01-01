@@ -246,6 +246,22 @@ platform in it. A `WrapHost` gives it the published descriptions and takes the c
 
 `tests/ai-libraries` runs both in every library the docs name.
 
+## Tools that call the company's own API
+
+`src/api/` is loaded only on a page that gives `init` its `apis`, and `src/api/lazy.ts` is all of it that is
+in the core. The script tag has none of it: `isScript` in `src/script/loaders.ts` lets the build leave the
+shell's part out.
+
+- **`tools.ts`** keeps the tools of the site's bundle (`apiTools`) in line with what the page allows and who is
+  signed in. It looks again on a new bundle, at each route, when the tab comes back, and for each `tools()` and call.
+- **`call.ts`** is the only place where something is sent. It builds the request from the published places,
+  asks the page for the headers, and picks the chosen fields of the answer. It never sends twice.
+- **A change** is a `Change` in `tools.ts`: asking, on its way, or over. One at a time, and no journey starts
+  while the user is being asked. What is sent and who it was for are kept as prints. `left.ts` tells the
+  next page of one the user left in the middle of.
+- **What a model hears** is in `words.ts`. It never holds the service's own words or a status code.
+- **Over WebMCP** a tool is registered by `adapters/offer.ts`, as a journey's is.
+
 ## The WebMCP adapter
 
 `src/adapters/webmcp` offers each journey to agents as one [WebMCP](https://webmachinelearning.github.io/webmcp/)

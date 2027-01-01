@@ -4,6 +4,7 @@
 
 ```ts
 
+import { ApiErrorKind } from '@stephook/protocol';
 import { EventMap } from '@stephook/protocol';
 import { EventType } from '@stephook/protocol';
 import { JourneyData } from '@stephook/protocol';
@@ -13,7 +14,62 @@ import { RunPath } from '@stephook/protocol';
 import { StepErrorKind } from '@stephook/protocol';
 
 // @public
-export type CallStatus = PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue';
+export interface Api {
+    calls: Record<string, ApiCallAccess>;
+    credentials?: 'same-origin' | 'include' | 'omit';
+    fetch?: (url: string, request: Omit<ApiRequest, 'url'> & {
+        signal: AbortSignal;
+    }) => Promise<ApiAnswer>;
+    headers?: (request: ApiRequest) => ApiHeaders | null | undefined | Promise<ApiHeaders | null | undefined>;
+    url: string;
+}
+
+// @public
+export type ApiAnswer = Response | {
+    data?: unknown;
+    status: number;
+};
+
+// @public
+export type ApiCallAccess = 'anyone' | 'signed-in' | {
+    reads?: boolean;
+    who: 'anyone' | 'signed-in';
+};
+
+// @public (undocumented)
+export type ApiHeaders = Record<string, string> | Headers;
+
+// @public (undocumented)
+export interface ApiOptions {
+    apis?: Record<string, Api>;
+    confirm?: (question: Confirmation) => boolean | Promise<boolean>;
+    user?: () => string | number | null | undefined | Promise<string | number | null | undefined>;
+}
+
+// @public
+export interface ApiRequest {
+    body?: string | URLSearchParams | FormData;
+    // (undocumented)
+    headers: Record<string, string>;
+    // (undocumented)
+    method: string;
+    // (undocumented)
+    url: string;
+}
+
+// @public
+export type CallStatus = PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue' | 'may_have_happened';
+
+// @public
+export interface Confirmation {
+    signal: AbortSignal;
+    text: string;
+    title: string;
+    values: {
+        label: string;
+        value: string;
+    }[];
+}
 
 // @public (undocumented)
 export type EventHandler<Type extends EventType = EventType> = (event: EventOf<Type>) => void;
@@ -26,7 +82,7 @@ export type EventOf<Type extends EventType> = Type extends Thrower ? EventMap[Ty
 } : EventMap[Type];
 
 // @public (undocumented)
-export interface InitOptions {
+export interface InitOptions extends ApiOptions {
     bundleUrl?: string;
     debug?: boolean;
     // Warning: (ae-forgotten-export) The symbol "AnalyticsIds" needs to be exported by the entry point index.d.ts
@@ -53,8 +109,7 @@ export interface PageTool {
 // @public (undocumented)
 export interface PerformError {
     argument?: string;
-    // (undocumented)
-    kind: PerformErrorKind;
+    kind: PerformErrorKind | ApiErrorKind;
     message: string;
     step?: string;
 }

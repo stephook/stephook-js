@@ -12,6 +12,8 @@ export default defineConfig([
       // would load them too.
       path: 'src/path.ts',
       intent: 'src/intent.ts',
+      // And for what only a page with `apis` loads, in a file of its own.
+      'api-tool': 'src/api-tool.ts',
       // What a journey does, in words: for the CLI and the development overlay, never a page.
       sentences: 'src/sentences.ts',
     },

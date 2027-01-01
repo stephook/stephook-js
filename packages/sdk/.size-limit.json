@@ -14,14 +14,25 @@
   },
   {
     "name": "Loaded only when a journey is performed",
-    "path": "dist/perform-*.js",
+    "path": ["dist/perform-*.js", "dist/print-*.js"],
     "limit": "12 kB",
     "gzip": true
   },
   {
     "name": "Loaded only where a journey is offered over WebMCP or the page asks for its tools",
-    "path": ["dist/webmcp-*.js", "dist/tool-*.js"],
+    "path": [
+      "dist/webmcp-*.js",
+      "dist/tool-*.js",
+      "dist/route-*.js",
+      "dist/connection-*.js"
+    ],
     "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Loaded only where a page gives its own services (`apis`)",
+    "path": ["dist/tools-*.js", "dist/print-*.js"],
+    "limit": "8 kB",
     "gzip": true
   },
   {

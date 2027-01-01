@@ -33,6 +33,9 @@ An event describes where a journey is, not what the person typed.
 - If you [wrap tools of your own](/sdk/wrap/) on the page: that one ran, whether it worked or threw, and how
   long it took. Also the names of those StepHook has no description for. Never what a tool was given or
   what it answered.
+- If you let tools [call your own API](/sdk/api-tools/): which tool ran, how it ended and how long your
+  service took. Also the calls you allow that no tool uses yet, such as `GET /orders/:id`. Never a value,
+  a header or an answer.
 - For the end of a run: how the journey went, whether its goal was met, the step it ended on, how
   long it took, and what drove it (the page, a tool call, your own code, or a test).
 
@@ -60,12 +63,19 @@ While a journey has an experiment, the tab's `sessionStorage` also keeps the id 
 the visit was given, so an agent reads the same words on every page. It is the description's id,
 the same for everyone who reads it, and says nothing about the visitor.
 
+When the user leaves the page while a tool is [asking for a yes](/sdk/api-tools/#changes-wait-for-a-yes) or its
+call is on the way, the tab's `sessionStorage` keeps the tool's name and how far it got until the next page reads
+it. With it is a number made from who was signed in, to tell whether the same user is there.
+It holds no value and no answer.
+
 ## What never leaves the page
 
 - **What a person types.** The SDK doesn't record it. A site's own error message can quote it, so
   an event carries the kind of error and never the message.
 - **[Variables](/sdk/variables/).** What your functions return goes into a field on the page. StepHook
   keeps no copy, also not in the page's memory. An event says whether a step used one, never the value.
+- **What a tool sends to [your own API](/sdk/api-tools/), and what comes back.** The headers your code gives
+  are used once and not kept.
 - **Response bodies.** A journey can name fields of a response to report. Only those fields are
   read, and they are in the event that ends the run. Nothing else of the response is.
 - **What was thrown.** When something goes wrong inside the SDK, your handlers get the error. An

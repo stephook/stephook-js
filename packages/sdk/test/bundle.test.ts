@@ -7,9 +7,10 @@ import { quote, settle } from './fakes';
  * The core ships on every page. Its whole budget is 12 KB gzipped: it went up from 10 KB
  * with the host allow-list and StepHook's global flag, then with targeting by agent, then by 128
  * bytes with the time a bundle is signed for and the signature on the global flag, then by 192 with
- * experiments, then to 12 KB with `wrap`, which has to be there when the page defines its tools.
+ * experiments, then to 12 KB with `wrap`, which has to be there when the page defines its tools, then by 448
+ * with what `init` takes for the API tools, whose own code loads later.
  */
-const BUDGET = 12 * 1024;
+const BUDGET = 12 * 1024 + 448;
 /**
  * The observer loads with the first journey. It went up from 6 KB by 192 bytes with runs that go on
  * when the browser brings a page back, and with an answer whose button loads the next page.

@@ -12,6 +12,7 @@ import type {
 } from '@stephook/protocol';
 import type { AgentTool } from './adapters/connection';
 import type { Recognizer } from './agent';
+import type { ApiOptions } from './api/options';
 import type { Beacon } from './beacon';
 import type { JourneyEngine, Run, RunSnapshot, RunView } from './engine';
 import type { EventBus, EventInput } from './events';
@@ -155,9 +156,9 @@ export interface AgentAdapter {
   detach(journeyId: string): void;
 }
 
-/** What `stephook.wrap` needs of the SDK on the page. */
+/** What `stephook.wrap` and the API tools need of the SDK on the page. */
 export interface Inside {
-  bus: Pick<EventBus, 'emit'>;
+  bus: Pick<EventBus, 'emit' | 'report'>;
   layers: {
     /** The bundle in use. */
     bundle(): SiteBundle | undefined;
@@ -168,6 +169,18 @@ export interface Inside {
   client(): Pick<BundleClient, 'source'> | undefined;
   /** Each is called when the bundle loads or changes. */
   watchers: Set<() => void>;
+}
+
+/** The tools that make one call to the company's own service, as the shell sees them. */
+export interface ApiTools {
+  /** The options of `init` that are for these. */
+  options: readonly string[];
+  /** Called with what each `init` was given. */
+  init(given: ApiOptions): void;
+  /** Every such tool of the site, also one that isn't useful now: a call of it says why. */
+  tools(): Promise<JourneyTool[]>;
+  /** Whether the user is being asked for a yes: no journey starts meanwhile. */
+  isAsking(): boolean;
 }
 
 /** The modules a shell runs with. */
@@ -202,4 +215,6 @@ export interface Parts {
   recognize?: (isActing: () => boolean) => Recognizer | Promise<Recognizer>;
   /** Makes `stephook.wrap`. The script tag has no room for it. */
   createWrap?: (inside: Inside) => <Tools>(tools: Tools) => Tools;
+  /** Makes the API tools. The same goes for those. */
+  createApi?: (inside: Inside & Pick<PerformContext, 'variable'>) => ApiTools;
 }

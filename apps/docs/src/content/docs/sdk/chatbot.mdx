@@ -50,7 +50,8 @@ stop a call, give it a `signal`: `callTool(name, args, { signal })`.
 
 ## When the user has to say yes
 
-A tool never presses a control where the user confirms. Its call doesn't wait there either: it
+A tool never presses a control where the user confirms. One built from [your own API](/sdk/api-tools/) has no
+control on the page, so your code asks. Its call doesn't wait there either: it
 answers straight away with `waiting_for_confirmation` and a `message` for the model, so your chat can tell
 the user what to do on the page.
 

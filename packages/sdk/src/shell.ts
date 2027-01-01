@@ -9,6 +9,7 @@ import {
   type PerformChannel,
 } from '@stephook/protocol';
 import type { Recognizer } from './agent';
+import type { ApiOptions } from './api/options';
 import type { Run } from './engine';
 import { createEventBus, type EventHandler, type StephookEvent } from './events';
 import type { CallResult, PerformErrorKind, PerformResult, ToolResult } from './perform/result';
@@ -27,7 +28,7 @@ import type {
 import type { BundleClient } from './bundle';
 import { sdkVersion } from './version';
 import { newId } from './id';
-import { loadValidate } from './loaders';
+import { isScript, loadValidate } from './loaders';
 import { DEV, PERFORM, REGISTER, type DevView, type PerformById, type Register } from './dev-hook';
 
 /**
@@ -45,7 +46,7 @@ export interface AnalyticsIds {
   personId?: string | number | null | undefined;
 }
 
-export interface InitOptions {
+export interface InitOptions extends ApiOptions {
   /**
    * The site's key. The SDK loads the site's bundle from StepHook with it: the journeys, and their
    * settings. Without one the SDK asks only `stephook dev`, on a page that is on localhost, and
@@ -103,8 +104,9 @@ export interface PageTool {
 
 export interface Stephook {
   /**
-   * Starts the SDK. Only the first call does. A later one can give new `variables` or a new
-   * `identify`, which take the place of the ones before, and everything else in it is ignored.
+   * Starts the SDK. Only the first call does. A later one can give `variables`, `identify`, `apis`,
+   * `user` or `confirm` again, which take the place of the ones before, and everything else in it is
+   * ignored.
    *
    * Nothing has to wait for it. It settles once what your product team published has loaded, or after
    * a few seconds when that can't be reached, and never rejects. Await it before you start a chat whose
@@ -192,7 +194,9 @@ const idOf = (id: unknown) => {
   return typeof text === 'string' && /^[^@]{1,128}$/.test(text) ? text : undefined;
 };
 
-const OPTIONS = ['siteKey', 'variables', 'identify', 'journeys', 'bundleUrl', 'debug'];
+/** The options a later `init` can give again. */
+const AGAIN = ['variables', 'identify'];
+const OPTIONS = [...AGAIN, 'siteKey', 'journeys', 'bundleUrl', 'debug'];
 
 export function createStephook(parts: Parts): Stephook {
   const registry = new Map<string, Registered>();
@@ -378,6 +382,18 @@ export function createStephook(parts: Parts): Stephook {
   } as const;
   const turnedOff = (id: string) => notRun('turned_off', `The journey "${id}" is turned off.`);
 
+  const variable = async (name: string, id?: string) => {
+    try {
+      return { value: Object.hasOwn(variables, name) ? await variables[name]!() : undefined };
+    } catch (error) {
+      report('variables', error, id);
+      return undefined;
+    }
+  };
+
+  const inside = { bus, layers, client: () => bundle, watchers, variable };
+  const api = isScript ? undefined : parts.createApi?.(inside);
+
   /** Performs a journey for one call, on any channel. Never rejects. */
   const perform = async (
     entry: Registered,
@@ -415,16 +431,7 @@ export function createStephook(parts: Parts): Stephook {
                 actor = before;
               }
             },
-            async variable(name) {
-              try {
-                return {
-                  value: Object.hasOwn(variables, name) ? await variables[name]!() : undefined,
-                };
-              } catch (error) {
-                report('variables', error, journey.id);
-                return undefined;
-              }
-            },
+            variable: (name) => variable(name, journey.id),
             abandon: () => attachment.run?.send({ type: 'abandon' }),
             startCall() {
               const call = { channel };
@@ -477,8 +484,11 @@ export function createStephook(parts: Parts): Stephook {
     ...attachment.context,
     toolName: name,
     toolDescription: () => entry.resolver.tool('description').value ?? '',
-    perform: (input, signal) =>
-      perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal }),
+    perform: async (input, signal) =>
+      // A question on the page is for one thing at a time. A run that goes on already may.
+      api?.isAsking() && attachment.run?.snapshot().status !== 'active'
+        ? notRun('busy', 'The user still has to answer another question. Call again after that.')
+        : perform(entry, attachment, input, channel, { atConfirm: 'return', name, signal }),
     check: (signal) =>
       perform(entry, attachment, {}, channel, { atConfirm: 'return', name, signal, isCheck: true }),
   });
@@ -619,14 +629,16 @@ export function createStephook(parts: Parts): Stephook {
     await Promise.all([...registry.values()].map(({ checked }) => checked));
     const createTool = options && (await parts.createTool?.());
     if (!createTool) return [];
-    return [...nameTools([...registry.values()].filter(isRunning), true)].flatMap(
+    const tools = [...nameTools([...registry.values()].filter(isRunning), true)].flatMap(
       ([entry, name]) => {
         const { attachment, journey } = entry;
         if (!attachment) return [];
         const tools = createTool(journey, toolContext(entry, attachment, name, 'bot'), 'bot');
-        return Object.values(tools);
+        return [tools.tool, tools.status];
       },
     );
+    // A journey keeps its name where both have it.
+    return api ? [...tools, ...(await api.tools())] : tools;
   };
 
   /** The tools of this page for its own code. Never rejects. */
@@ -685,6 +697,8 @@ export function createStephook(parts: Parts): Stephook {
     const { id } = entry.journey;
     try {
       const { validateJourney } = await loadValidate();
+      // The script tag has no validator: the line above has already said so.
+      if (isScript) return;
       const result = validateJourney(entry.journey);
       if (!result.ok) {
         const why = result.errors.map(({ path, message }) => `${path}: ${message}`).join('\n');
@@ -767,12 +781,14 @@ export function createStephook(parts: Parts): Stephook {
         if (parts.hasPage?.() === false) return;
         // Code that isn't type-checked gets no other word of a site key in the wrong place.
         for (const name of Object.keys(input)) {
-          if (OPTIONS.includes(name)) continue;
+          if (OPTIONS.includes(name) || api?.options.includes(name)) continue;
           console.warn(`[stephook] init has no option "${name}", so it is ignored.`);
         }
         for (const [name, given] of Object.entries({
           ...input.variables,
           identify: input.identify,
+          user: input.user,
+          confirm: input.confirm,
         })) {
           if (given === undefined || typeof given === 'function') continue;
           // A value would be the one of whoever was signed in at this moment.
@@ -784,9 +800,10 @@ export function createStephook(parts: Parts): Stephook {
           );
         }
         if (typeof input.identify === 'function') ({ identify } = input);
+        api?.init(input);
         if (options !== undefined) {
           const isMore = Object.keys(input).some(
-            (key) => key !== 'variables' && key !== 'identify',
+            (key) => !AGAIN.includes(key) && !api?.options.includes(key),
           );
           if (options.debug && isMore) {
             console.warn('[stephook] init was already called: only its functions are used.');
@@ -856,7 +873,7 @@ export function createStephook(parts: Parts): Stephook {
     },
     tools: pageTools,
     callTool,
-    wrap: parts.createWrap?.({ bus, layers, client: () => bundle, watchers }),
+    wrap: isScript ? undefined : parts.createWrap?.(inside),
     on: (type: string, handler: (event: never) => void) =>
       bus.on(type, handler as (event: unknown) => void),
     [PERFORM]: performById,

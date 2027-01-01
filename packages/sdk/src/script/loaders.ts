@@ -20,3 +20,5 @@ export const loadPolyfill = () =>
         'https://cdn.jsdelivr.net/npm/@w3c/webmcp-polyfill/dist/polyfill.js',
     ),
   );
+
+export const isScript = true;

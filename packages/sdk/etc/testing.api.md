@@ -4,6 +4,7 @@
 
 ```ts
 
+import { ApiErrorKind } from '@stephook/protocol';
 import { ConfirmLevel } from '@stephook/protocol';
 import { JourneyData } from '@stephook/protocol';
 import { Page } from '@playwright/test';
@@ -169,9 +170,7 @@ export interface PageReading {
 export interface PerformError {
     argument?: string;
     // Warning: (ae-forgotten-export) The symbol "PerformErrorKind" needs to be exported by the entry point testing.d.ts
-    //
-    // (undocumented)
-    kind: PerformErrorKind;
+    kind: PerformErrorKind | ApiErrorKind;
     message: string;
     step?: string;
 }

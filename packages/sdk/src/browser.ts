@@ -1,3 +1,4 @@
+import { lazyApi } from './api/lazy';
 import { engine } from './engine';
 import { lazyObserver } from './observer/lazy';
 import { createBundleClient } from './bundle';
@@ -33,6 +34,7 @@ export const stephook = createStephook({
   },
   hasPage: () => typeof document !== 'undefined',
   createWrap: createPageWrap,
+  createApi: lazyApi(async () => (await import('./api/tools')).createApiTools),
   recognize: async (isActing) => (await import('./agent')).createRecognizer(isActing),
 });
 

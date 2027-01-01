@@ -1,0 +1,111 @@
+---
+title: Build tools from your own API
+description: List the calls your product team may use, and they build tools from them. A call goes out as the signed-in user, and a change waits for their yes.
+sidebar:
+  order: 4.8
+---
+
+import { Code } from '@astrojs/starlight/components';
+import apiTools from '../../../samples/api-tools.ts?raw';
+import apiToolsConfirm from '../../../samples/api-tools-confirm.ts?raw';
+
+Some questions are quicker to answer with a call to your service than by working through a page, such as
+"where is my order?". You list the calls that a tool may make. Your product team builds tools from them in
+StepHook, and changes them without a release.
+
+It uses what your site has already: the same service, the same sign-in and your own way to ask the user.
+
+## Set it up once
+
+<Code code={apiTools} lang="ts" title="stephook.ts" />
+
+- **`calls` is the whole list of what a tool can reach.** Nothing that is published in StepHook can go past
+  it. Write a value that varies as `:id`.
+- **`'signed-in'` or `'anyone'`** says who a call is for. A tool for signed-in users isn't in the list while
+  nobody is signed in.
+- **`user` says who is there,** and nothing when nobody is. StepHook never receives it.
+- **`headers` gives what your page sends today.** It is asked at each call, and nothing is kept.
+- **`confirm` asks the user** before a call changes something. Without it, no such tool is offered.
+
+Each of these can be given in a later `init`, such as once your chat has loaded. The new one takes the place of
+the one before.
+
+Then open the page once. Your calls show up in StepHook, where your product team picks one. Your chatbot
+gets the tools from [`stephook.tools()`](/sdk/chatbot/) with the others, and you change nothing there.
+
+## How your site signs its calls
+
+| Your site uses                                            | What to write                                                                                            |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A cookie, same origin                                     | Nothing. Leave `headers` out.                                                                            |
+| A cookie, and your service is on another origin           | `credentials: 'include'`                                                                                 |
+| A cookie and a CSRF token                                 | `headers` that reads the token from the page, as your own code does                                      |
+| A bearer token                                            | `headers` that asks your sign-in library for it                                                          |
+| A signature over each request                             | `headers: ({ url, method, body }) => …`                                                                  |
+| A client of your own that refreshes tokens or tries again | `fetch: (url, { method, headers, body, signal }) => axios({ url, method, headers, data: body, signal })` |
+
+Your service checks each call as it does today. A tool can do what the signed-in user could do by sending
+that request from your page, and no more. Checks that are only in the page, such as a disabled button,
+don't apply, so your service has to enforce its own rules.
+
+## Changes wait for a yes
+
+A `GET` only reads. Any other call is taken to change something, and the user is asked each time. For a
+`POST` that only looks something up, write `{ who: 'anyone', reads: true }`.
+
+`window.confirm` in one line is enough to start. With a dialog or a card in your chat:
+
+<Code code={apiToolsConfirm} lang="ts" title="confirm.ts" />
+
+| It gets  | What it is                                                                   |
+| -------- | ---------------------------------------------------------------------------- |
+| `title`  | The tool's title, such as "Cancel an order"                                  |
+| `values` | Everything that is sent, each with a label. Also what never varies           |
+| `text`   | All of that as plain text                                                    |
+| `signal` | Aborts when the question is over, also when nobody answered for five minutes |
+
+- **Show every value.** An id says little to a person. Look it up and show "Blue jacket, size M" beside it. Don't show
+  the model's own words in its place: they can be wrong.
+- **Only `true` is a yes.** StepHook can't check that you asked, so never answer `true` by yourself.
+- **The model doesn't wait.** Its call answers `waiting_for_confirmation`, and the tool's
+  [status tool](/sdk/chatbot/#when-the-user-has-to-say-yes) says how it went. When you answer at once, as
+  `window.confirm` does, the call itself has the result.
+- **One change waits at a time.** Another one is refused until the user has answered. Lookups go on.
+- **If someone else signs in meanwhile,** nothing is sent.
+
+To refresh the screen after a change, or to let your chat go on by itself, listen for
+[`api_tool_ran`](/reference/events/#api_tool_ran).
+
+## What the model is told
+
+| `status`                   | What happened                                                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `completed`                | It worked. `results` has the fields your product team chose, and nothing else of the answer. A list has at most 20 entries.                    |
+| `waiting_for_confirmation` | The user is being asked.                                                                                                                       |
+| `declined`                 | The user said no. Nothing was sent.                                                                                                            |
+| `abandoned`                | The user didn't answer, or left the page. Nothing was sent.                                                                                    |
+| `failed`                   | Your service refused it, or a lookup got no answer. `error.kind` says which.                                                                   |
+| `may_have_happened`        | A change was sent and no answer came. The model is told not to send it again, and to look first. So build a lookup for what a tool can change. |
+| `not_run`                  | Nothing was sent: `error.kind` is `signed_out`, `invalid_arguments`, `no_value`, `busy`, `user_changed` or `cancelled`.                        |
+
+StepHook never sends a call a second time by itself. What your service said when it refused isn't passed on,
+since it can hold anything.
+
+## One tool's answer in the next
+
+A model can chain tools: it looks up the orders, then cancels the one the user means with the id it found.
+Each change asks for its own yes. When a later call fails, the earlier ones stand. If steps have to
+succeed or fail together, make them one call on your server, or [wrap a function](/sdk/wrap/) of your own.
+
+## What it can't do
+
+- File uploads, streamed answers, WebSockets and XML.
+- GraphQL.
+- Next.js Server Actions, which have no address to call.
+- **The script tag has no `apis`.** Use the npm package.
+
+## What StepHook receives
+
+The calls in your list that no tool uses yet, such as `GET /orders/:id`, so that someone can build one. For
+each call of a tool: its name, how it ended and how long your service took. Never a value, a header, an
+answer or who the user is. See [what is collected](/security/data/).
