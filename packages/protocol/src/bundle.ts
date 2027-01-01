@@ -1,3 +1,4 @@
+import type { ApiTool } from './api-tool';
 import type { JourneyData } from './journey';
 import type { ToolWords } from './server';
 import type { Settings } from './settings';
@@ -36,6 +37,8 @@ export interface SiteBundle {
    * browser. Anyone can read them. Absent when there are none. A server's are never here.
    */
   tools?: ToolWords[];
+  /** The tools that make one call to the company's own service. Absent when there are none. */
+  apiTools?: ApiTool[];
   settings: Settings;
   killed: Killed;
   /** No longer used. Empty in what StepHook publishes, for pages on an SDK that expects it. */
@@ -65,6 +68,8 @@ export interface Killed {
   site: boolean;
   /** The ids of the journeys that are stopped. */
   journeys: string[];
+  /** The names of the API tools that are stopped. Absent when there are none. */
+  apiTools?: string[];
 }
 
 /**

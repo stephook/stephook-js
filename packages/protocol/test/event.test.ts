@@ -198,6 +198,20 @@ const samples: Record<(typeof eventTypes)[number], Json> = {
     server: true,
   },
   tools_wrapped: { ...envelope, type: 'tools_wrapped', tools: ['open_cart', 'orders.track-order'] },
+  api_tool_ran: {
+    ...envelope,
+    type: 'api_tool_ran',
+    toolName: 'cancel_order',
+    status: 'not_run',
+    errorKind: 'signed_out',
+    ms: 0,
+    channel: 'bot',
+  },
+  calls_allowed: {
+    ...envelope,
+    type: 'calls_allowed',
+    calls: [{ api: 'shop', call: 'GET /orders/:id', who: 'signed-in', reads: true }],
+  },
   connection: {
     ...envelope,
     type: 'connection',
