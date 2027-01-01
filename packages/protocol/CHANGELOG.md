@@ -1,5 +1,11 @@
 # @stephook/protocol
 
+## 0.13.0
+
+### Minor Changes
+
+- [#217](https://github.com/stephook/stephook-js/pull/217) [`cbb735d`](https://github.com/stephook/stephook-js/commit/cbb735d4b346a49e9b7b626fb19a8b00b7b58e82) Thanks [@spandrelsys](https://github.com/spandrelsys)! - A site bundle can hold the descriptions of the company's own tools that run on its pages (`tools`), and the new `tools_wrapped` event names the ones StepHook has no description for.
+
 ## 0.12.0
 
 ### Minor Changes
