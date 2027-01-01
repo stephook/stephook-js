@@ -185,6 +185,20 @@ describe('the words', () => {
     await vi.waitFor(() => expect(track_order.description).toBe('in the code'));
   });
 
+  it('are taken from a file with parts this version does not know', async () => {
+    const on = await stephook();
+    await on.serve({
+      ...words(1, 'published'),
+      later: [{ name: 'x' }],
+      tools: [{ name: 'track_order', description: 'published', later: true }],
+    });
+    const server = on.server();
+    const { track_order } = server.wrap(tools());
+    await server.init({ serverKey });
+    expect(track_order.description).toBe('published');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   // Cloudflare Workers drops what runs when the visitor's request ends: its promise never settles.
   it('come again after a request to StepHook that was lost', async () => {
     const on = await stephook();
