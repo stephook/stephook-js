@@ -14,6 +14,7 @@ import {
   type StepKind,
   type StepState,
   type VariableOutcome,
+  statusToolName,
 } from '@stephook/protocol';
 import type { RunSnapshot, RunView } from '../engine';
 import { allMarked, describeMark, find, hasValue, type Mark } from '../markers';
@@ -35,7 +36,7 @@ import {
   textIn,
   type Obstacle,
 } from './page';
-import { statusNameOf, type CallErrorKind, type CallResult } from './result';
+import type { CallErrorKind, CallResult } from './result';
 
 export interface Limits {
   /** Milliseconds for a step's element to be usable. */
@@ -438,7 +439,7 @@ class Performance {
   #wait(message: string): CallResult {
     return this.#result({
       status: 'waiting_for_confirmation',
-      message: `${message} When they write again, call ${statusNameOf(this.call.name!)} first.`,
+      message: `${message} When they write again, call ${statusToolName(this.call.name!)} first.`,
     });
   }
 

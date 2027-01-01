@@ -23,7 +23,117 @@ export type AgentSignal = (typeof agentSignals)[number];
 export const agentSignals: readonly ["webmcp_call", "agent_user_agent", "webdriver", "automation_globals", "headless_user_agent", "untrusted_events", "no_pointer_movement", "instant_fill", "machine_typing"];
 
 // @public
+export interface AllowedCall {
+    api: string;
+    call: string;
+    reads: boolean;
+    who: (typeof callUsers)[number];
+}
+
+// @public
 export type AnyEvent = EventMap[EventType];
+
+// @public
+export const API_ROWS_MAX = 20;
+
+// @public
+export const API_TOOLS_MAX = 50;
+
+// @public
+export const API_VALUES_MAX = 40;
+
+// @public
+export interface ApiArgSchema {
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    enum?: (string | number)[];
+    // (undocumented)
+    maximum?: number;
+    // (undocumented)
+    maxLength?: number;
+    // (undocumented)
+    minimum?: number;
+    // (undocumented)
+    minLength?: number;
+    // (undocumented)
+    pattern?: string;
+    // (undocumented)
+    type: 'string' | 'number' | 'integer' | 'boolean';
+}
+
+// @public
+export const apiBodies: readonly ["json", "form", "parts"];
+
+// @public (undocumented)
+export type ApiBody = (typeof apiBodies)[number];
+
+// @public
+export const apiCallPattern: RegExp;
+
+// @public (undocumented)
+export type ApiErrorKind = (typeof apiErrorKinds)[number];
+
+// @public
+export const apiErrorKinds: readonly ["invalid_arguments", "no_value", "signed_out", "user_changed", "busy", "cancelled", "refused", "unreachable", "unexpected"];
+
+// @public
+export const apiNamePattern: RegExp;
+
+// @public
+export interface ApiTool {
+    api: string;
+    body?: ApiBody;
+    call: string;
+    description: string;
+    expose?: readonly Adapter[];
+    intent: Intent;
+    name: string;
+    returns?: ApiToolField[];
+    title?: string;
+    values: ApiToolValue[];
+}
+
+// @public
+export function apiToolArgs(input: Pick<ApiTool, 'values'>): ObjectSchema;
+
+// @public
+export interface ApiToolField {
+    at: string;
+    description?: string;
+}
+
+// @public
+export interface ApiToolRanEvent extends EventEnvelope {
+    // (undocumented)
+    channel: RunChannel;
+    // (undocumented)
+    errorKind?: ApiErrorKind;
+    ms: number;
+    // (undocumented)
+    status: ApiToolStatus;
+    // (undocumented)
+    toolName: string;
+    // (undocumented)
+    type: 'api_tool_ran';
+}
+
+// @public (undocumented)
+export type ApiToolStatus = (typeof apiToolStatuses)[number];
+
+// @public
+export const apiToolStatuses: readonly ["completed", "failed", "declined", "abandoned", "not_run", "may_have_happened"];
+
+// @public
+export interface ApiToolValue {
+    arg?: string;
+    fixed?: string | number | boolean;
+    label?: string;
+    optional?: boolean;
+    schema?: ApiArgSchema;
+    to: string;
+    variable?: string;
+}
 
 // @public
 export type ArgsSchema = ObjectSchema;
@@ -75,7 +185,21 @@ export const bundleSources: readonly ["stephook", "saved", "local", "defaults"];
 export const callErrorKinds: readonly ["not_found", "not_operable", "rejected", "timeout", "unexpected", "invalid_arguments", "not_started", "busy", "cancelled", "not_registered", "turned_off"];
 
 // @public
+export const CALLS_ALLOWED_MAX = 50;
+
+// @public
+export interface CallsAllowedEvent extends EventEnvelope {
+    // (undocumented)
+    calls: AllowedCall[];
+    // (undocumented)
+    type: 'calls_allowed';
+}
+
+// @public
 export const callStatuses: readonly ["completed", "declined", "abandoned", "failed", "rejected", "not_run", "waiting_for_confirmation"];
+
+// @public
+export const callUsers: readonly ["anyone", "signed-in"];
 
 // Warning: (ae-forgotten-export) The symbol "FromVariable" needs to be exported by the entry point index.d.ts
 //
@@ -230,6 +354,10 @@ export type EventJourneyId = [keyof JourneySteps] extends [never] ? string : key
 // @public
 export interface EventMap {
     // (undocumented)
+    api_tool_ran: ApiToolRanEvent;
+    // (undocumented)
+    calls_allowed: CallsAllowedEvent;
+    // (undocumented)
     confirm: ConfirmEvent;
     // (undocumented)
     connection: ConnectionEvent;
@@ -267,7 +395,7 @@ export interface EventMap {
 export type EventType = keyof EventMap;
 
 // @public
-export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "tools_wrapped", "connection", "settings_rejected", "sdk_error"];
+export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "api_tool_ran", "tools_wrapped", "calls_allowed", "connection", "settings_rejected", "sdk_error"];
 
 // @public
 export type ExitEvent = Exclude<StepEvent['type'], 'error' | 'seen' | 'activity'>;
@@ -286,6 +414,15 @@ export function exposeOf(journey: JourneyData, settings: Settings | undefined): 
 
 // @public
 export type FatalStepErrorKind = Exclude<StepErrorKind, 'rejected'>;
+
+// @public
+export interface FieldTree {
+    // (undocumented)
+    [key: string]: FieldTree | ApiToolField;
+}
+
+// @public (undocumented)
+export function fieldTree(fields?: readonly ApiToolField[]): FieldTree;
 
 // @public (undocumented)
 export type FillStep<S = SchemaInput> = StepBase & FromVariable & Only<'fill' | 'schema' | 'optional' | keyof FromVariable> & {
@@ -501,6 +638,9 @@ export const intentVerbs: {
 export function intentWrites(intent: Intent): boolean;
 
 // @public
+export const isField: (each: FieldTree | ApiToolField) => each is ApiToolField;
+
+// @public
 export const isFromSite: (step: StepData) => boolean;
 
 // @public (undocumented)
@@ -608,6 +748,7 @@ export interface JsonSchema {
 
 // @public
 export interface Killed {
+    apiTools?: string[];
     journeys: string[];
     site: boolean;
 }
@@ -715,6 +856,9 @@ export interface ObjectSchema {
 }
 
 // @public
+export const onlyReads: (call: string) => boolean;
+
+// @public
 export const PAGE_TOOLS_MAX = 50;
 
 // @public
@@ -736,10 +880,16 @@ export type PartialFillEvent = EventEnvelope & OfJourney<{
 }>;
 
 // @public
+export const pathNames: (call: string) => string[];
+
+// @public
 export const pathText: (at: DocumentPath) => string;
 
 // @public
 export type PerformChannel = Exclude<RunChannel, 'page'>;
+
+// @public
+export const placeKeys: (place: string) => (string | number)[];
 
 // @public
 export type QualifierTree = Record<string, Record<string, Record<string, never>>>;
@@ -895,6 +1045,7 @@ export interface SiteBundle {
     // (undocumented)
     $schema?: string;
     allowedHosts?: string[];
+    apiTools?: ApiTool[];
     briefs?: readonly unknown[];
     catalogs?: readonly unknown[];
     configHash: string;
@@ -931,6 +1082,9 @@ export interface StandardSchema {
         };
     };
 }
+
+// @public
+export const statusToolName: (name: string) => string;
 
 // @public (undocumented)
 export type Step = StepOf<SchemaInput>;

@@ -45,9 +45,6 @@ export interface PerformError {
  */
 export type CallStatus = PerformStatus | 'waiting_for_confirmation' | 'ready_to_continue';
 
-/** The name of the tool that says how a call of another is going. A name has at most 64 characters. */
-export const statusNameOf = (name: string) => `${name.slice(0, 57)}_status`;
-
 /** What a call of a page tool answers with: plain data, to hand to the model as it is. */
 export interface ToolResult {
   status: CallStatus;

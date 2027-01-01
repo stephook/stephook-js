@@ -17,6 +17,7 @@ import { metaSchema } from './meta';
 import { adviseOverride, adviseSteps, checkRules, type CheckedStep } from './rules';
 import { doneByMarker, doneByResponse, journeyShape, KEY, PAGE, stepSchemas } from './schema';
 
+export { apiToolSchema, validateApiTool, type ApiToolValidation } from './api-tool';
 export { buildMachineJsonSchema, MACHINE_SCHEMA_ID, machineSchema } from './machine';
 export { buildJsonSchema, intentSchema, journeySchema, SCHEMA_ID } from './schema';
 export {

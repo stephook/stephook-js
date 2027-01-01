@@ -6,6 +6,7 @@
 import {
   collectArgs,
   collectResults,
+  statusToolName,
   stepId,
   walkSteps,
   type JourneyData,
@@ -13,7 +14,7 @@ import {
   type PerformChannel,
   runGoals,
 } from '@stephook/protocol';
-import { statusNameOf, type CallStatus } from '../perform/result';
+import type { CallStatus } from '../perform/result';
 import { isAt } from '../path';
 import type { AdapterContext, JourneyTools } from '../seams';
 import type { AgentTool } from './connection';
@@ -144,7 +145,7 @@ export function createTool(
     tool,
     status: {
       describe: () => ({
-        name: statusNameOf(context.toolName),
+        name: statusToolName(context.toolName),
         description: `Says how ${context.toolName} is going, and what the user changed on the page. Call it when the user next writes: they may be done there, or have changed something, without saying so. It changes nothing. Calling ${context.toolName} once it is done starts a new one.`,
         inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
         outputSchema: tool.describe().outputSchema,

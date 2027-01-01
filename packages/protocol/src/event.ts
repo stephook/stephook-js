@@ -392,6 +392,55 @@ export interface ToolRanEvent extends EventEnvelope {
   server?: true;
 }
 
+/**
+ * How a call of an API tool (`ApiTool`) ended. Stored: never rename one.
+ *
+ * - `completed`, `failed`: the service did it, or did not.
+ * - `declined`: the user said no, and nothing was sent.
+ * - `abandoned`: the user never answered, or left, and nothing was sent.
+ * - `not_run`: nothing was sent, and `errorKind` says why.
+ * - `may_have_happened`: it was sent, and no answer came.
+ */
+export const apiToolStatuses = [
+  'completed',
+  'failed',
+  'declined',
+  'abandoned',
+  'not_run',
+  'may_have_happened',
+] as const;
+
+export type ApiToolStatus = (typeof apiToolStatuses)[number];
+
+/** What stopped a call of an API tool. Stored: never rename one. */
+export const apiErrorKinds = [
+  'invalid_arguments',
+  'no_value',
+  'signed_out',
+  'user_changed',
+  'busy',
+  'cancelled',
+  'refused',
+  'unreachable',
+  'unexpected',
+] as const;
+
+export type ApiErrorKind = (typeof apiErrorKinds)[number];
+
+/**
+ * A call of an API tool ended. One that waits for the user's yes is told of when it is over, not
+ * before. It never says what was sent or what came back.
+ */
+export interface ApiToolRanEvent extends EventEnvelope {
+  type: 'api_tool_ran';
+  toolName: string;
+  status: ApiToolStatus;
+  errorKind?: ApiErrorKind;
+  /** How long the service took, in milliseconds. 0 when nothing was sent. */
+  ms: number;
+  channel: RunChannel;
+}
+
 /** The most names in one `tools_wrapped`. */
 export const TOOLS_WRAPPED_MAX = 50;
 
@@ -402,6 +451,33 @@ export const TOOLS_WRAPPED_MAX = 50;
 export interface ToolsWrappedEvent extends EventEnvelope {
   type: 'tools_wrapped';
   tools: string[];
+}
+
+/** The most calls in one `calls_allowed`. */
+export const CALLS_ALLOWED_MAX = 50;
+
+/** One call a developer allowed in `stephook.init`. */
+export interface AllowedCall {
+  /** The name of the service in `apis`. */
+  api: string;
+  /** Such as `GET /orders/:id`. */
+  call: string;
+  /** `anyone`, or only a user who is signed in. */
+  who: (typeof callUsers)[number];
+  /** It changes nothing, so no yes is asked for. */
+  reads: boolean;
+}
+
+/** Who may make a call to the company's service. */
+export const callUsers = ['anyone', 'signed-in'] as const;
+
+/**
+ * The calls a page allows that no tool uses yet, so a person can build one. They are in the page's
+ * own code, where anyone can read them. At most once for each page load.
+ */
+export interface CallsAllowedEvent extends EventEnvelope {
+  type: 'calls_allowed';
+  calls: AllowedCall[];
 }
 
 /** What answers an agent interface: the browser itself, a polyfill, or something else. */
@@ -472,7 +548,9 @@ export interface EventMap {
   link_performed: LinkPerformedEvent;
   tool_call: ToolCallEvent;
   tool_ran: ToolRanEvent;
+  api_tool_ran: ApiToolRanEvent;
   tools_wrapped: ToolsWrappedEvent;
+  calls_allowed: CallsAllowedEvent;
   connection: ConnectionEvent;
   settings_rejected: SettingsRejectedEvent;
   sdk_error: SdkErrorEvent;
@@ -494,7 +572,9 @@ export const eventTypes = [
   'link_performed',
   'tool_call',
   'tool_ran',
+  'api_tool_ran',
   'tools_wrapped',
+  'calls_allowed',
   'connection',
   'settings_rejected',
   'sdk_error',

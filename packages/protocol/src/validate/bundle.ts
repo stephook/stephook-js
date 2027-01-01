@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { API_TOOLS_MAX } from '../api-tool';
 import type { SiteBundle } from '../bundle';
 import type { JourneyData } from '../journey';
 import { agentClasses } from '../event';
+import { statusToolName } from '../identity';
 import type { Settings } from '../settings';
 import { stepId, walkSteps } from '../walk';
 import {
@@ -14,6 +16,7 @@ import {
   type ValidationCode,
   type ValidationError,
 } from './error';
+import { apiToolSchema, checkApiTool, explainApiTool } from './api-tool';
 import { pageToolsSchema } from './server';
 import { journeySchema, NAME, registry, toolDescription, toolName, toPublished } from './schema';
 
@@ -153,11 +156,19 @@ export const bundleSchema = z.strictObject({
     pageToolsSchema,
     "What the company's own tools on its pages say, by stephook.wrap in the browser. Public. Absent when there are none.",
   ).optional(),
+  apiTools: described(
+    z.array(apiToolSchema).max(API_TOOLS_MAX),
+    "The tools that make one call to the company's own service. Absent when there are none.",
+  ).optional(),
   settings: settingsSchema,
   killed: described(
     z.strictObject({
       site: described(z.boolean(), 'Stops every journey on the site.'),
       journeys: described(z.array(journeyId), 'The ids of the journeys that are stopped.'),
+      apiTools: described(
+        z.array(toolName),
+        'The names of the API tools that are stopped.',
+      ).optional(),
     }),
     'What is stopped at once, whatever the settings say.',
   ),
@@ -213,6 +224,7 @@ function explain(issue: z.core.$ZodIssue, root: unknown): ValidationError {
   if (typeof field === 'string' && valueAt(root, at) === undefined) {
     return say(`Missing "${field}".`);
   }
+  if (first === 'apiTools') return say(explainApiTool(issue));
   if (field === 'version') return say('Use a positive whole number.');
   if (field === 'configHash') {
     return say('Use the 64 lowercase hexadecimal characters of a SHA-256 hash.');
@@ -299,6 +311,18 @@ function checkConfirmLevels(settings: Settings, journeys: ReadonlyMap<string, Jo
   return errors;
 }
 
+/** The name of each journey's tool, and of its status tool, by name. */
+function toolNamesOf({ journeys, settings }: SiteBundle) {
+  const names = new Map<string, string>();
+  for (const { id, tool } of journeys) {
+    const name = own(settings.journeys, id)?.tool?.name ?? tool?.name;
+    if (name === undefined) continue;
+    names.set(name, id);
+    names.set(statusToolName(name), id);
+  }
+  return names;
+}
+
 /**
  * Checks a whole site bundle: its shape, each journey with `validateJourney`, and that what names a
  * journey names one the bundle has. For tools and tests: a page uses a smaller check.
@@ -334,6 +358,23 @@ export function validateBundle(
   for (const { index, id } of repeats(bundle.journeys, ({ id }) => id)) {
     fail(['journeys', index, 'id'], 'duplicate', `Two journeys have the id "${id}".`);
   }
+  const apiTools = bundle.apiTools ?? [];
+  apiTools.forEach((tool, index) => {
+    errors.push(...checkApiTool(tool).map((each) => within(['apiTools', index], each)));
+  });
+  for (const { index, id } of repeats(apiTools, ({ name }) => name)) {
+    fail(['apiTools', index, 'name'], 'duplicate', `Two tools have the name "${id}".`);
+  }
+  const names = toolNamesOf(bundle);
+  apiTools.forEach(({ name }, index) => {
+    const journey = names.get(name);
+    if (journey === undefined) return;
+    fail(
+      ['apiTools', index, 'name'],
+      'duplicate',
+      `The journey "${journey}" has the tool name "${name}" already.`,
+    );
+  });
   bundle.killed.journeys.forEach((id, index) => {
     if (byId.has(id)) return;
     warn(['killed', 'journeys', index], 'unknown_reference', `No journey has the id "${id}".`);
