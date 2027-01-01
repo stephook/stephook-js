@@ -288,5 +288,9 @@ describe('stephook link, with drafts on this machine', () => {
     h.env.STEPHOOK_TOKEN = 'shs_site_1';
     expect((await h.run('pull')).err).toContain('Run `stephook link` first');
     expect((await h.run('pull', '--drafts', '--out', 'x.json')).code).toBe(0);
+    // StepHook leaves the words of page tools out for a command line that doesn't ask.
+    expect(api.requests.filter(({ path }) => path.includes('/bundle')).at(-1)!.path).toMatch(
+      /\?draft=1&tools=1$/,
+    );
   });
 });
