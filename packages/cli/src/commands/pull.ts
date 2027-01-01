@@ -79,7 +79,9 @@ async function pullWith(
   const path = `/sites/${enc(site.id)}/environments/${enc(environment.name)}/bundle`;
   let bundle: PulledBundle;
   try {
-    bundle = await api.get<PulledBundle>(`${path}?${options.drafts ? 'draft=1&' : ''}tools=1`);
+    bundle = await api.get<PulledBundle>(
+      `${path}?${options.drafts ? 'draft=1&' : ''}tools=1&apiTools=1`,
+    );
   } catch (error) {
     const notPublished =
       error instanceof ApiError &&

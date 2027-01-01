@@ -407,7 +407,7 @@ describe('stephook pull', () => {
     const result = await h.run('pull', '--drafts');
     expect(result.out).toContain('Pulled the draft of Demo (production): 2 journeys');
     expect(fake.requests.at(-1)?.path).toBe(
-      '/api/v1/sites/site_1/environments/production/bundle?draft=1&tools=1',
+      '/api/v1/sites/site_1/environments/production/bundle?draft=1&tools=1&apiTools=1',
     );
     // The file exists to test the draft: every journey in it is on.
     const file = JSON.parse(await readFile(h.place().bundle, 'utf8'));
