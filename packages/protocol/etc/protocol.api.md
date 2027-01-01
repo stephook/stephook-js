@@ -254,6 +254,8 @@ export interface EventMap {
     // (undocumented)
     tool_ran: ToolRanEvent;
     // (undocumented)
+    tools_wrapped: ToolsWrappedEvent;
+    // (undocumented)
     transition: TransitionEvent;
     // (undocumented)
     unknown_journey: UnknownJourneyEvent;
@@ -265,7 +267,7 @@ export interface EventMap {
 export type EventType = keyof EventMap;
 
 // @public
-export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "connection", "settings_rejected", "sdk_error"];
+export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "tools_wrapped", "connection", "settings_rejected", "sdk_error"];
 
 // @public
 export type ExitEvent = Exclude<StepEvent['type'], 'error' | 'seen' | 'activity'>;
@@ -713,6 +715,9 @@ export interface ObjectSchema {
 }
 
 // @public
+export const PAGE_TOOLS_MAX = 50;
+
+// @public
 export interface PageRef {
     url: string;
 }
@@ -906,6 +911,7 @@ export interface SiteBundle {
     // (undocumented)
     settings: Settings;
     site: string;
+    tools?: ToolWords[];
     version: number;
 }
 
@@ -1110,6 +1116,17 @@ export interface ToolRanEvent extends EventEnvelope {
 
 // @public
 export const toolRunStatuses: readonly ["completed", "failed"];
+
+// @public
+export const TOOLS_WRAPPED_MAX = 50;
+
+// @public
+export interface ToolsWrappedEvent extends EventEnvelope {
+    // (undocumented)
+    tools: string[];
+    // (undocumented)
+    type: 'tools_wrapped';
+}
 
 // @public
 export interface ToolWords {

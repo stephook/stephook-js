@@ -20,7 +20,7 @@ No event holds what a person typed or what the page showed. The one exception is
 
 ## Every event
 
-Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `connection`, `settings_rejected`, `sdk_error`.
+Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `tools_wrapped`, `connection`, `settings_rejected`, `sdk_error`.
 It also has these fields.
 
 | Field           | Present         | Holds                                         | What it says                                                                                                                       |
@@ -169,6 +169,14 @@ A tool that is no journey ran. Never what went in, what came out or what was thr
 | `ms`       | Always          | A whole number                  | How long it took, in milliseconds.                                                                                    |
 | `channel`  | Always          | `page`, `webmcp`, `bot`, `test` | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test. |
 | `server`   | When it applies | `true`                          | It ran on the company's server. Taken only with the server key.                                                       |
+
+## `tools_wrapped`
+
+A page wraps the company's own tools that have no words in StepHook yet. Names only.
+
+| Field   | Present | Holds           | What it says                       |
+| ------- | ------- | --------------- | ---------------------------------- |
+| `tools` | Always  | A list of names | Their names in the company's code. |
 
 ## `connection`
 

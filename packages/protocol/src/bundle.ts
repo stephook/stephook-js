@@ -1,4 +1,5 @@
 import type { JourneyData } from './journey';
+import type { ToolWords } from './server';
 import type { Settings } from './settings';
 
 /**
@@ -30,6 +31,11 @@ export interface SiteBundle {
   /** Where pages send their events. */
   ingest?: string;
   journeys: JourneyData[];
+  /**
+   * The words published for the company's own tools that run on its pages, by `stephook.wrap` in the
+   * browser. Anyone can read them. Absent when there are none. A server's are never here.
+   */
+  tools?: ToolWords[];
   settings: Settings;
   killed: Killed;
   /** No longer used. Empty in what StepHook publishes, for pages on an SDK that expects it. */
