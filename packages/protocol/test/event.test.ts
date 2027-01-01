@@ -197,6 +197,7 @@ const samples: Record<(typeof eventTypes)[number], Json> = {
     channel: 'bot',
     server: true,
   },
+  tools_wrapped: { ...envelope, type: 'tools_wrapped', tools: ['open_cart', 'orders.track-order'] },
   connection: {
     ...envelope,
     type: 'connection',

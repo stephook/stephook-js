@@ -253,6 +253,30 @@
         "additionalProperties": false
       }
     },
+    "tools": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$",
+            "description": "Its name in the company's code."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What the company's own tools on its pages say, by stephook.wrap in the browser. Public. Absent when there are none."
+    },
     "settings": {
       "type": "object",
       "properties": {

@@ -16,6 +16,7 @@ import {
   markerProblems,
   runEndReasons,
   toolKinds,
+  TOOLS_WRAPPED_MAX,
   toolRunStatuses,
   transitionCauses,
   variableOutcomes,
@@ -278,6 +279,16 @@ const kinds = [
         z.literal(true),
         "It ran on the company's server. Taken only with the server key.",
       ).optional(),
+    },
+  ),
+  kind(
+    'tools_wrapped',
+    "A page wraps the company's own tools that have no words in StepHook yet. Names only.",
+    {
+      tools: described(
+        z.array(wrappedToolName).min(1).max(TOOLS_WRAPPED_MAX),
+        "Their names in the company's code.",
+      ),
     },
   ),
   kind('connection', "A journey's tool was offered through an agent interface, or could not be.", {

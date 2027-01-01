@@ -14,6 +14,7 @@ import {
   type ValidationCode,
   type ValidationError,
 } from './error';
+import { pageToolsSchema } from './server';
 import { journeySchema, NAME, registry, toolDescription, toolName, toPublished } from './schema';
 
 export const BUNDLE_SCHEMA_ID = 'https://stephook.com/schemas/bundle/v0.json';
@@ -148,6 +149,10 @@ export const bundleSchema = z.strictObject({
   allowedHosts: described(z.array(z.string().min(1)), 'The hosts the site runs on.').optional(),
   ingest: described(z.url({ protocol: /^https$/ }), 'Where pages send their events.').optional(),
   journeys: z.array(journeySchema),
+  tools: described(
+    pageToolsSchema,
+    "What the company's own tools on its pages say, by stephook.wrap in the browser. Public. Absent when there are none.",
+  ).optional(),
   settings: settingsSchema,
   killed: described(
     z.strictObject({

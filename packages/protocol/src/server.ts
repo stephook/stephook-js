@@ -1,6 +1,7 @@
 /**
- * What passes between StepHook and a company's own server, where `stephook.wrap` runs. None of it is
- * ever in the site bundle, which is public.
+ * What StepHook keeps of a company's own tools, which `stephook.wrap` wraps, and what passes between
+ * it and the company's server. The words of a server's tools are never in the site bundle, which is
+ * public. Those of a page's tools are in it, because a page can keep nothing to itself.
  */
 
 /** The words published for one of a company's own tools. */
@@ -58,3 +59,6 @@ export const TOOL_WORDS_MAX = 4_000;
 
 /** The most tools one site's servers can have in StepHook. */
 export const WRAPPED_TOOLS_MAX = 200;
+
+/** The most tools of a site's pages that can have words in StepHook. Every visitor loads them. */
+export const PAGE_TOOLS_MAX = 50;
