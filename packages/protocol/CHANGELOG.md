@@ -1,5 +1,11 @@
 # @stephook/protocol
 
+## 0.15.0
+
+### Minor Changes
+
+- [#221](https://github.com/stephook/stephook-js/pull/221) [`70f0d17`](https://github.com/stephook/stephook-js/commit/70f0d173af6cd6598a17bf008b6f2212c07e0b74) Thanks [@spandrelsys](https://github.com/spandrelsys)! - Calls of tools can say which conversation or job they belong to (`traceId`, `workflow`, `tracePart`, `traceCall`), and a server says when one is over (`trace_ran`). The file for a company's servers can have prompts.
+
 ## 0.14.0
 
 ### Minor Changes
