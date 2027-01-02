@@ -1,5 +1,11 @@
 # @stephook/protocol
 
+## 0.14.0
+
+### Minor Changes
+
+- [#219](https://github.com/stephook/stephook-js/pull/219) [`52456a6`](https://github.com/stephook/stephook-js/commit/52456a6cdd8d08b1af77e1d44232ef8833a66721) Thanks [@spandrelsys](https://github.com/spandrelsys)! - The format has tools that make one call to your own service (`ApiTool`, `apiTools` in the site's bundle), and two events for them: `api_tool_ran` and `calls_allowed`.
+
 ## 0.13.0
 
 ### Minor Changes
