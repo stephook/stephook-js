@@ -4,6 +4,8 @@
  * public. Those of a page's tools are in it, because a page can keep nothing to itself.
  */
 
+import type { PromptInCode, PromptWords } from './prompt';
+
 /** The words published for one of a company's own tools. */
 export interface ToolWords {
   /** The tool's name in the company's code. StepHook never changes it. */
@@ -29,6 +31,13 @@ export interface ServerBundle {
   expiresAt: string;
   /** Only the tools with words of their own. Any other keeps the description in its code. */
   tools: ToolWords[];
+  /** The prompts managed in StepHook. Absent when there are none. */
+  prompts?: PromptWords[];
+  /**
+   * The site is switched off. `tools` is then empty, and a prompt counts only for code that has no
+   * text of its own.
+   */
+  off?: true;
 }
 
 /** What a server says when it asks for its words. */
@@ -37,7 +46,12 @@ export interface ServerSync {
   version?: number;
   /** The names of the tools it wraps. Names only: never a description, a schema or a value. */
   tools?: string[];
+  /** The prompts it asks for. */
+  prompts?: PromptInCode[];
 }
+
+/** The most bytes of JSON in one `ServerSync`. Texts that don't fit together go one after the other. */
+export const SERVER_SYNC_MAX_BYTES = 128 * 1024;
 
 /** The header that carries an environment's server key. */
 export const SERVER_KEY_HEADER = 'StepHook-Server-Key';
