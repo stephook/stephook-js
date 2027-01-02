@@ -8,9 +8,10 @@ import { quote, settle } from './fakes';
  * with the host allow-list and StepHook's global flag, then with targeting by agent, then by 128
  * bytes with the time a bundle is signed for and the signature on the global flag, then by 192 with
  * experiments, then to 12 KB with `wrap`, which has to be there when the page defines its tools, then by 448
- * with what `init` takes for the API tools, whose own code loads later.
+ * with what `init` takes for the API tools, whose own code loads later, then by 256 with `trace`, which is
+ * asked as each call begins. What a page loads altogether is still at most 20 KB (`.size-limit.json`).
  */
-const BUDGET = 12 * 1024 + 448;
+const BUDGET = 12 * 1024 + 704;
 /**
  * The observer loads with the first journey. It went up from 6 KB by 192 bytes with runs that go on
  * when the browser brings a page back, and with an answer whose button loads the next page.

@@ -11,7 +11,7 @@ const GATHER = 1_000;
 const NONE: readonly ToolWords[] = [];
 
 export function createPageWrap(
-  { bus, layers, client, watchers }: Inside,
+  { bus, layers, client, watchers, trace }: Inside,
   answer?: WrapHost['answer'],
 ) {
   /** The names wrapped so far, and those StepHook need not be told of any more. */
@@ -65,14 +65,18 @@ export function createPageWrap(
       names.add(name);
       tellSoon();
     },
-    ran: ({ name, status, ms }) =>
-      bus.emit({
-        type: 'tool_ran',
-        kind: 'wrapped',
-        channel: 'bot',
-        toolName: name,
-        status,
-        ms,
-      }),
+    began(name) {
+      const of = trace()();
+      return (status, ms) =>
+        bus.emit({
+          type: 'tool_ran',
+          kind: 'wrapped',
+          channel: 'bot',
+          toolName: name,
+          status,
+          ms,
+          ...of,
+        });
+    },
   });
 }

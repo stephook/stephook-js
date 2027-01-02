@@ -7,6 +7,7 @@ import {
   type JsonSchema,
   type MachineDefinition,
   type PerformChannel,
+  workflowNamePattern,
 } from '@stephook/protocol';
 import type { Recognizer } from './agent';
 import type { ApiOptions } from './api/options';
@@ -18,6 +19,7 @@ import { createResolver, type Resolver } from './resolver';
 import type {
   AdapterContext,
   AgentAdapter,
+  Inside,
   JourneyContext,
   RunKeep,
   ObserverContext,
@@ -37,6 +39,18 @@ import { DEV, PERFORM, REGISTER, type DevView, type PerformById, type Register }
  */
 export type Variable = () =>
   string | number | null | undefined | Promise<string | number | null | undefined>;
+
+/** One piece of work that calls tools, such as a conversation. */
+export interface Trace {
+  /** What kind of work it is, such as `support-chat`: letters, digits, `_`, `-` and `.`, at most 64. */
+  workflow: string;
+  /**
+   * The id you already have for it, such as the conversation's: text or a number, at most 128
+   * characters, and never a person's. One with an `@` is left out. Give `stephook.trace` on your server
+   * the same one, and StepHook shows the calls on both sides together.
+   */
+  id: string | number | null | undefined;
+}
 
 /** The ids your own analytics uses. */
 export interface AnalyticsIds {
@@ -72,6 +86,12 @@ export interface InitOptions extends ApiOptions {
    * with it. It is asked for each event as it happens, so it can't be asynchronous.
    */
   identify?: () => AnalyticsIds | null | undefined;
+  /**
+   * Gives the conversation your chatbot is in now, so that StepHook can show which tools were called in
+   * it and in which order. It is asked at each call, so it can't be asynchronous, and StepHook never
+   * gets what was said. Only in the npm package: the script tag has no room for it.
+   */
+  trace?: () => Trace | null | undefined;
   /** Journeys for tests and local work. A site's own journeys come from StepHook, by its key. */
   journeys?: readonly JourneyData[];
   /**
@@ -104,8 +124,8 @@ export interface PageTool {
 
 export interface Stephook {
   /**
-   * Starts the SDK. Only the first call does. A later one can give `variables`, `identify`, `apis`,
-   * `user` or `confirm` again, which take the place of the ones before, and everything else in it is
+   * Starts the SDK. Only the first call does. A later one can give `variables`, `identify`, `trace`,
+   * `apis`, `user` or `confirm` again, which take the place of the ones before, and everything else in it is
    * ignored.
    *
    * Nothing has to wait for it. It settles once what your product team published has loaded, or after
@@ -196,6 +216,7 @@ const idOf = (id: unknown) => {
 
 /** The options a later `init` can give again. */
 const AGAIN = ['variables', 'identify'];
+if (!isScript) AGAIN.push('trace');
 const OPTIONS = [...AGAIN, 'siteKey', 'journeys', 'bundleUrl', 'debug'];
 
 export function createStephook(parts: Parts): Stephook {
@@ -391,7 +412,26 @@ export function createStephook(parts: Parts): Stephook {
     }
   };
 
-  const inside = { bus, layers, client: () => bundle, watchers, variable };
+  let given: InitOptions['trace'];
+  /** How many calls each conversation has had on this page. */
+  const counts: Record<string, number> = {};
+  const trace: Inside['trace'] | undefined = isScript
+    ? undefined
+    : () => {
+        const { workflow, id } = guard('trace', () => given?.()) ?? {};
+        const traceId = idOf(id);
+        return () =>
+          traceId && workflowNamePattern.test(workflow!)
+            ? {
+                traceId,
+                workflow: workflow!,
+                tracePart: pageVisitId,
+                traceCall: (counts[traceId] = (counts[traceId] ?? 0) + 1),
+              }
+            : undefined;
+      };
+
+  const inside = { bus, layers, client: () => bundle, watchers, variable, trace: trace! };
   const api = isScript ? undefined : parts.createApi?.(inside);
 
   /** Performs a journey for one call, on any channel. Never rejects. */
@@ -483,6 +523,7 @@ export function createStephook(parts: Parts): Stephook {
   ): AdapterContext => ({
     ...attachment.context,
     toolName: name,
+    ...(!isScript && { trace }),
     toolDescription: () => entry.resolver.tool('description').value ?? '',
     perform: async (input, signal) =>
       // A question on the page is for one thing at a time. A run that goes on already may.
@@ -787,6 +828,7 @@ export function createStephook(parts: Parts): Stephook {
         for (const [name, given] of Object.entries({
           ...input.variables,
           identify: input.identify,
+          trace: isScript ? undefined : input.trace,
           user: input.user,
           confirm: input.confirm,
         })) {
@@ -800,6 +842,7 @@ export function createStephook(parts: Parts): Stephook {
           );
         }
         if (typeof input.identify === 'function') ({ identify } = input);
+        if (!isScript && typeof input.trace === 'function') given = input.trace;
         api?.init(input);
         if (options !== undefined) {
           const isMore = Object.keys(input).some(

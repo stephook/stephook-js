@@ -38,6 +38,7 @@ export {
   type EventValidation,
 } from './event';
 export {
+  promptWordsSchema,
   readServerSync,
   serverBundleSchema,
   toolWordsSchema,

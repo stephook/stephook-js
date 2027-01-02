@@ -1,63 +1,13 @@
 import type { ServerBundle } from '@stephook/protocol';
 import { validateEventBatch } from '@stephook/protocol/validate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBundleKeys, signBundle } from '../src/bundle/sign';
-import { verifyBundle } from '../src/bundle/verify';
-import { createServer, SERVICE } from '../src/server/create';
-
-const site = 'us1_abcdefghij0123456789';
-const serverKey = `shk_${site}_${'k'.repeat(43)}`;
-const HOUR = 3_600_000;
-
-const words = (version: number, description: string, rest: Partial<ServerBundle> = {}) => ({
-  for: 'server' as const,
-  site,
-  environment: 'production',
-  version,
-  configHash: String(version).repeat(64),
-  publishedAt: new Date().toISOString(),
-  expiresAt: new Date(Date.now() + HOUR).toISOString(),
-  tools: [{ name: 'track_order', description }],
-  ...rest,
-});
+import { createBundleKeys } from '../src/bundle/sign';
+import { SERVICE } from '../src/server/create';
+import { fakeStephook, serverKey, site, words } from './server.fakes';
 
 const tools = () => ({
   track_order: { description: 'in the code', execute: () => Promise.resolve('shipped') },
 });
-
-/** StepHook as a server sees it: each request it got, and what it answers next. */
-async function stephook() {
-  const { publicKeys, signingKeys } = await createBundleKeys('test');
-  const requests: {
-    url: string;
-    headers: Record<string, string>;
-    body: Record<string, unknown>;
-  }[] = [];
-  let sync: () => Response | Promise<Response> = () => new Response(null, { status: 204 });
-  let events: () => Response = () => new Response(null, { status: 204 });
-  vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
-    expect(init.redirect).toBe('manual');
-    requests.push({
-      url,
-      headers: init.headers as Record<string, string>,
-      body: JSON.parse(init.body as string),
-    });
-    return Promise.resolve(url.endsWith('/server/sync') ? sync() : events());
-  });
-  return {
-    requests,
-    syncs: () => requests.filter(({ url }) => url.endsWith('/server/sync')),
-    sent: () =>
-      requests.filter(({ url }) => url.endsWith('/events')).flatMap(({ body }) => body.events),
-    serve: async (bundle: unknown, keys = signingKeys) => {
-      const file = await signBundle(JSON.stringify(bundle), keys);
-      sync = () => Response.json(file);
-    },
-    answerSync: (answer: typeof sync) => (sync = answer),
-    answerEvents: (answer: typeof events) => (events = answer),
-    server: () => createServer({ verify: (file) => verifyBundle(file, publicKeys) }),
-  };
-}
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -72,7 +22,7 @@ afterEach(() => {
 
 describe('init', () => {
   it('loads the published words with the key, for tools wrapped before or after', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(1, 'published'));
     const server = on.server();
     const before = server.wrap(tools());
@@ -90,7 +40,7 @@ describe('init', () => {
   });
 
   it('asks once, however often it is called within a minute', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(1, 'published'));
     const server = on.server();
     await Promise.all([server.init({ serverKey }), server.init({ serverKey })]);
@@ -99,7 +49,7 @@ describe('init', () => {
   });
 
   it('waits for the words in a second request too, while the first is still asking', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(1, 'published'));
     const server = on.server();
     const { track_order } = server.wrap(tools());
@@ -110,7 +60,7 @@ describe('init', () => {
   });
 
   it('waits a second at most, and takes the words when they come', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     let answer!: (response: Response) => void;
     await on.serve(words(1, 'published'));
     const server = on.server();
@@ -133,7 +83,7 @@ describe('init', () => {
     ['a site key', site],
     ['a site token', `shs_${'k'.repeat(43)}`],
   ])('makes no request with %s, and says so once without the key', async (_, given) => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const server = on.server();
     await server.init({ serverKey: given });
     await server.init({ serverKey: given });
@@ -144,7 +94,7 @@ describe('init', () => {
   });
 
   it('sends the key over HTTPS alone, except to this machine', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.server().init({ serverKey, url: 'http://stephook.example/v1' });
     expect(on.requests).toEqual([]);
     await on.server().init({ serverKey, url: 'http://127.0.0.1:3031/v1/' });
@@ -152,14 +102,14 @@ describe('init', () => {
   });
 
   it('refuses to use a secret in a browser', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     vi.stubGlobal('document', {});
     await on.server().init({ serverKey });
     expect(on.requests).toEqual([]);
   });
 
   it('says that the key was refused, and never prints it', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     on.answerSync(() => new Response(null, { status: 401 }));
     const server = on.server();
     await server.init({ serverKey });
@@ -171,7 +121,7 @@ describe('init', () => {
 
 describe('the words', () => {
   it('follow a publish within a minute, and a publish without them', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(1, 'first'));
     const server = on.server();
     const { track_order } = server.wrap(tools());
@@ -186,7 +136,7 @@ describe('the words', () => {
   });
 
   it('are taken from a file with parts this version does not know', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve({
       ...words(1, 'published'),
       later: [{ name: 'x' }],
@@ -201,7 +151,7 @@ describe('the words', () => {
 
   // Cloudflare Workers drops what runs when the visitor's request ends: its promise never settles.
   it('come again after a request to StepHook that was lost', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(1, 'first'));
     const server = on.server();
     const { track_order } = server.wrap(tools());
@@ -217,7 +167,7 @@ describe('the words', () => {
   });
 
   it('stay while StepHook is down', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(1, 'published'));
     const server = on.server();
     const { track_order } = server.wrap(tools());
@@ -239,7 +189,7 @@ describe('the words', () => {
     ['a file for pages', { for: undefined }],
     ['an older release', { version: 1 }],
   ])('are not taken from %s', async (_, rest) => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(2, 'good'));
     const server = on.server();
     const { track_order } = server.wrap(tools());
@@ -251,7 +201,7 @@ describe('the words', () => {
   });
 
   it('are not taken when somebody else signed them', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const { signingKeys } = await createBundleKeys('someone');
     await on.serve(words(1, 'bad'), signingKeys);
     const server = on.server();
@@ -263,7 +213,7 @@ describe('the words', () => {
 
 describe('what StepHook is told', () => {
   it('the names of tools wrapped after init, a second later and once', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const server = on.server();
     await server.init({ serverKey });
     server.wrap(tools());
@@ -276,7 +226,7 @@ describe('what StepHook is told', () => {
   });
 
   it('that a tool ran and how it ended, in events StepHook takes, and no value', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     await on.serve(words(4, 'published'));
     const server = on.server();
     const { a, b } = server.wrap({
@@ -297,7 +247,7 @@ describe('what StepHook is told', () => {
   });
 
   it('by itself after five seconds, and in batches that fit', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const server = on.server();
     const { track_order } = server.wrap(tools());
     await server.init({ serverKey });
@@ -315,7 +265,7 @@ describe('what StepHook is told', () => {
   });
 
   it('of later calls, after a request to StepHook that was lost', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const server = on.server();
     const { track_order } = server.wrap(tools());
     await server.init({ serverKey });
@@ -331,7 +281,7 @@ describe('what StepHook is told', () => {
   });
 
   it('again when StepHook was down, with the same id', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const server = on.server();
     const { track_order } = server.wrap(tools());
     await server.init({ serverKey });
@@ -346,7 +296,7 @@ describe('what StepHook is told', () => {
   });
 
   it('nothing without a key', async () => {
-    const on = await stephook();
+    const on = await fakeStephook();
     const server = on.server();
     await server.wrap(tools()).track_order.execute();
     await server.flush();

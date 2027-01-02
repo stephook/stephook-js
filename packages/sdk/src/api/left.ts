@@ -2,7 +2,7 @@
  * What the next page is told of a change the user left this one in the middle of: the tool's name and
  * how far it got, never a value or an answer. It is written as the page goes and read once.
  */
-import type { PerformChannel } from '@stephook/protocol';
+import type { OfTrace, PerformChannel } from '@stephook/protocol';
 import { SALT } from '../print';
 
 const KEY = 'stephook.api';
@@ -13,6 +13,8 @@ export interface Left {
   user: number;
   channel: PerformChannel;
   state: 'asking' | 'sent';
+  /** The conversation the call belongs to, and its place there. */
+  trace?: OfTrace | undefined;
 }
 
 interface Saved {

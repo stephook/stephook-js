@@ -359,9 +359,29 @@ interface CallFields {
 export type LinkPerformedEvent = EventEnvelope &
   OfOptionalStep<CallFields & { type: 'link_performed' }>;
 
+/**
+ * The piece of work a call belongs to, such as one conversation or one night's job. A page says it with
+ * `trace` in `stephook.init`, and a server with `stephook.trace`. All four are there, or none.
+ */
+export interface OfTrace {
+  /** The company's own id of that work, the same on its page and on its server. Never a person's. */
+  traceId?: string;
+  /** What kind of work it is, such as `support-chat`. */
+  workflow?: string;
+  /**
+   * Random: one load of a page, or one `stephook.trace` on a server. A trace can have many, and
+   * `traceCall` counts within one.
+   */
+  tracePart?: string;
+  /** The place of the call in its part, from 1, in the order the calls began. */
+  traceCall?: number;
+}
+
 /** An agent called a journey's tool, and the call answered. */
 export type ToolCallEvent = EventEnvelope &
-  OfOptionalStep<CallFields & { type: 'tool_call'; toolName: string; channel: RunChannel }>;
+  OfOptionalStep<
+    CallFields & OfTrace & { type: 'tool_call'; toolName: string; channel: RunChannel }
+  >;
 
 /**
  * What a tool that is no journey is made of. Stored: never rename or remove one.
@@ -379,7 +399,7 @@ export const toolRunStatuses = ['completed', 'failed'] as const;
  * A tool that is no journey ran. A journey's call is a `tool_call`. It never says what went in, what
  * came out or what was thrown.
  */
-export interface ToolRanEvent extends EventEnvelope {
+export interface ToolRanEvent extends EventEnvelope, OfTrace {
   type: 'tool_ran';
   kind: ToolKind;
   /** Its name in the company's code. */
@@ -431,7 +451,7 @@ export type ApiErrorKind = (typeof apiErrorKinds)[number];
  * A call of an API tool ended. One that waits for the user's yes is told of when it is over, not
  * before. It never says what was sent or what came back.
  */
-export interface ApiToolRanEvent extends EventEnvelope {
+export interface ApiToolRanEvent extends EventEnvelope, OfTrace {
   type: 'api_tool_ran';
   toolName: string;
   status: ApiToolStatus;
@@ -439,6 +459,35 @@ export interface ApiToolRanEvent extends EventEnvelope {
   /** How long the service took, in milliseconds. 0 when nothing was sent. */
   ms: number;
   channel: RunChannel;
+}
+
+/** How the work itself ended: its function returned, or threw. Stored: never rename one. */
+export const traceStatuses = ['completed', 'failed'] as const;
+
+/** The most calls without an answer that one `trace_ran` names. */
+export const TRACE_OPEN_MAX = 20;
+
+/** A call that has begun and has not answered. */
+export interface OpenCall {
+  /** Its `traceCall`. */
+  call: number;
+  toolName: string;
+}
+
+/**
+ * The work inside one `stephook.trace` on a server is over. It is sent again when a call begins or
+ * answers after that, as with a streamed answer, and the newest by `at` stands.
+ */
+export interface TraceRanEvent extends EventEnvelope, Required<Omit<OfTrace, 'traceCall'>> {
+  type: 'trace_ran';
+  server: true;
+  status: (typeof traceStatuses)[number];
+  /** How long the function took, in milliseconds. */
+  ms: number;
+  /** How many calls began. Fewer events than that, and one was lost on the way. */
+  calls: number;
+  /** Those that have not answered. */
+  open?: OpenCall[];
 }
 
 /** The most names in one `tools_wrapped`. */
@@ -549,6 +598,7 @@ export interface EventMap {
   tool_call: ToolCallEvent;
   tool_ran: ToolRanEvent;
   api_tool_ran: ApiToolRanEvent;
+  trace_ran: TraceRanEvent;
   tools_wrapped: ToolsWrappedEvent;
   calls_allowed: CallsAllowedEvent;
   connection: ConnectionEvent;
@@ -573,6 +623,7 @@ export const eventTypes = [
   'tool_call',
   'tool_ran',
   'api_tool_ran',
+  'trace_ran',
   'tools_wrapped',
   'calls_allowed',
   'connection',

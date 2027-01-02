@@ -21,4 +21,4 @@ export type {
   PerformStatus,
   ToolResult,
 } from './perform/result';
-export type { InitOptions, PageTool, Stephook } from './shell';
+export type { InitOptions, PageTool, Stephook, Trace } from './shell';

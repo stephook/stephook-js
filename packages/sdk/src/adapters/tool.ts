@@ -123,6 +123,8 @@ export function createTool(
     async call(input: unknown, signal: AbortSignal) {
       const from = Date.now();
       const { toolName } = context;
+      // An agent from outside is no part of the site's own conversation.
+      const of = channel === 'bot' ? context.trace?.()() : undefined;
       // The run's id is for the event. The agent has no use for it.
       const { runId, ...result } = await context.perform(input, signal);
       // Never the message: it can be the site's own, with what the user typed in it.
@@ -137,6 +139,7 @@ export function createTool(
         ms: Date.now() - from,
         ...(kind !== undefined && { errorKind: kind }),
         ...(step !== undefined && { stepId: step }),
+        ...of,
       });
       return result;
     },

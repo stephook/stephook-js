@@ -10,8 +10,11 @@ export interface WrapHost {
   words(name: string): string | undefined;
   /** A tool was wrapped. */
   wrapped(name: string): void;
-  /** The tool's function returned or threw. Never what. */
-  ran(call: { name: string; status: 'completed' | 'failed'; ms: number }): void;
+  /**
+   * The tool's function was called. What this gives back is called once it returned or threw, and is
+   * never told what.
+   */
+  began(name: string): (status: 'completed' | 'failed', ms: number) => void;
   warn(message: string): void;
   /** Answers in place of the function, which then doesn't run. Off in every release so far. */
   answer?: ((name: string, input: unknown) => { value: unknown } | undefined) | undefined;
@@ -127,9 +130,10 @@ export function createWrap(host: WrapHost): <Tools>(tools: Tools) => Tools {
       apply(target, self, args: unknown[]) {
         const instead = safely(() => host.answer?.(name, args[0]));
         if (instead) return instead.value;
+        const ended = safely(() => host.began(name));
         const from = now();
         const end = (status: 'completed' | 'failed') =>
-          void safely(() => host.ran({ name, status, ms: Math.max(0, now() - from) }));
+          void safely(() => ended?.(status, Math.max(0, now() - from)));
         const worked = () => end('completed');
         const failed = () => end('failed');
         let answer: unknown;

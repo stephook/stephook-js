@@ -89,6 +89,24 @@ describe('what StepHook is told', () => {
     valid(ran);
   });
 
+  it('is the conversation a call began in, with its place there', async () => {
+    const { stephook, events } = page(file());
+    let id = 'c1';
+    void stephook.init({ ...init, trace: () => ({ workflow: 'chat', id }) });
+    let finish!: (value: unknown) => void;
+    const slow = stephook.wrap(track(() => new Promise((resolve) => (finish = resolve)))).run();
+    id = 'c2';
+    stephook.wrap(track()).run();
+    finish('shipped');
+    await slow;
+    const ran = events.filter(({ type }) => type === 'tool_ran');
+    expect(ran).toMatchObject([
+      { workflow: 'chat', traceId: 'c2', traceCall: 1 },
+      { workflow: 'chat', traceId: 'c1', traceCall: 1 },
+    ]);
+    valid(ran);
+  });
+
   it('is the names it has no words for, once, in one go', () => {
     const { stephook, events, publish } = page();
     const names = () => events.filter(({ type }) => type === 'tools_wrapped');

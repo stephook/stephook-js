@@ -89,6 +89,7 @@ export interface InitOptions extends ApiOptions {
     identify?: () => AnalyticsIds | null | undefined;
     journeys?: readonly JourneyData[];
     siteKey?: string | undefined;
+    trace?: () => Trace | null | undefined;
     // Warning: (ae-forgotten-export) The symbol "Variable" needs to be exported by the entry point browser.d.ts
     variables?: Record<string, Variable>;
 }
@@ -170,6 +171,12 @@ export interface ToolResult {
     results?: Record<string, unknown>;
     // (undocumented)
     status: CallStatus;
+}
+
+// @public
+export interface Trace {
+    id: string | number | null | undefined;
+    workflow: string;
 }
 
 

@@ -11,6 +11,7 @@ import {
   type AllowedCall,
   type ApiErrorKind,
   type ApiTool,
+  type OfTrace,
   type PerformChannel,
 } from '@stephook/protocol';
 import { createOffers } from '../adapters/offer';
@@ -44,6 +45,8 @@ interface Change {
   isOwed: boolean;
   /** Where the user was when it was told. It can ask again until they leave. */
   told?: string;
+  /** The conversation it was called in, for its event. */
+  trace?: OfTrace | undefined;
 }
 
 /** A tool as this page has it. It stays the same one until what is published of it changes. */
@@ -73,6 +76,7 @@ export function createApiTools(
     client,
     watchers,
     variable,
+    trace,
   }: Inside & { variable(name: string): Promise<{ value?: unknown } | undefined> },
   given: ApiOptions,
 ) {
@@ -101,6 +105,7 @@ export function createApiTools(
       toolName: each.name,
       channel: each.channel,
       ...spoken(ending),
+      ...each.trace,
     });
     // Somebody else hears nothing of it.
     if (print(id, salt) !== each.user) return;
@@ -178,11 +183,17 @@ export function createApiTools(
   }
 
   /** Asks the user, then sends it. What it gives settles once all of that is over. */
-  function change(tool: ApiTool, sent: Sent[], values: number, channel: PerformChannel) {
+  function change(
+    tool: ApiTool,
+    sent: Sent[],
+    values: number,
+    channel: PerformChannel,
+    of: OfTrace | undefined,
+  ) {
     const asked = ask(given.confirm!, tool.title ?? tool.name.replaceAll('_', ' '), sent);
     const end = ({ ms, ...ending }: Ending) => {
       made.result = resultOf({ ...ending, ms });
-      tell(tool, channel, made.result, ms);
+      tell(tool, channel, made.result, ms, of);
       void refresh();
     };
     const made = {
@@ -192,6 +203,7 @@ export function createApiTools(
       user: user ?? NOBODY,
       asked,
       isOwed: false,
+      trace: of,
     } as Change;
     made.over = (async () => {
       try {
@@ -228,6 +240,7 @@ export function createApiTools(
     channel: PerformChannel,
     { status, error }: ToolResult,
     ms: number,
+    of: OfTrace | undefined,
   ) =>
     bus.emit({
       type: 'api_tool_ran',
@@ -243,13 +256,16 @@ export function createApiTools(
             : error?.kind,
       ms,
       channel,
+      ...of,
     });
 
   /** One call. What it gives back has been told of, unless the user still has to answer. */
   async function call(each: Here, input: unknown, signal: AbortSignal, channel: PerformChannel) {
     const { tool } = each;
+    // Asked before anything is waited for. An agent from outside is in no conversation of the site's.
+    const number = channel === 'bot' ? trace() : () => undefined;
     const done = (result: ToolResult, ms = 0) => {
-      tell(tool, channel, result, ms);
+      tell(tool, channel, result, ms, number());
       return result;
     };
     try {
@@ -291,7 +307,7 @@ export function createApiTools(
             `This call did nothing: this is how the one before it ended. Call ${tool.name} again only if the user wants it done once more. ${message}`.trim(),
         };
       }
-      const made = change(tool, sent, values, channel);
+      const made = change(tool, sent, values, channel, number());
       // A site can answer at once, as with the browser's own dialog. Then there is nothing to wait for.
       await Promise.race([made.asked!.verdict, new Promise((resolve) => setTimeout(resolve))]);
       if (made.asked) {
@@ -417,8 +433,8 @@ export function createApiTools(
   addEventListener('pagehide', () => {
     const made = going();
     if (!made) return;
-    const { name, channel, user } = made;
-    saveLeft({ name, channel, user, state: made.asked ? 'asking' : 'sent' });
+    const { name, channel, user, trace } = made;
+    saveLeft({ name, channel, user, trace, state: made.asked ? 'asking' : 'sent' });
   });
   addEventListener('pageshow', dropLeft);
 

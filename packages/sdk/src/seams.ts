@@ -6,6 +6,7 @@ import type {
   Adapter,
   Install,
   JourneyData,
+  OfTrace,
   PerformChannel,
   RunChannel,
   SiteBundle,
@@ -118,6 +119,8 @@ export interface AdapterContext extends JourneyContext {
   readonly toolName: string;
   /** What agents read about the tool: the visit's variant, then settings, then the journey's own. */
   toolDescription(): string;
+  /** See `Inside`. The script tag has none. */
+  trace?: Inside['trace'] | undefined;
   /**
    * Performs the journey for one call of its tool. It returns at a confirmation, which only the
    * user answers, and never rejects.
@@ -169,6 +172,11 @@ export interface Inside {
   client(): Pick<BundleClient, 'source'> | undefined;
   /** Each is called when the bundle loads or changes. */
   watchers: Set<() => void>;
+  /**
+   * Asks the page which conversation a call belongs to, as the call begins. What it gives back numbers
+   * the call, for its event: call it once, and only for a call that gets one.
+   */
+  trace(): () => OfTrace | undefined;
 }
 
 /** The tools that make one call to the company's own service, as the shell sees them. */

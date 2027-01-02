@@ -5,6 +5,16 @@
 ```ts
 
 // @public (undocumented)
+export interface PromptOptions {
+    default?: string;
+    upload?: boolean;
+    values?: Record<string, PromptValue>;
+}
+
+// @public (undocumented)
+export type PromptValue = string | number | boolean | null | undefined;
+
+// @public (undocumented)
 export interface ServerInitOptions {
     serverKey: string | undefined;
     url?: string;
@@ -17,7 +27,14 @@ export const stephook: StephookServer;
 export interface StephookServer {
     flush(): Promise<void>;
     init(options: ServerInitOptions): Promise<void>;
+    prompt(name: string, options?: PromptOptions): string;
+    trace<Answer>(workflow: string, options: TraceOptions, work: () => Answer): Answer;
     wrap<Tools>(tools: Tools): Tools;
+}
+
+// @public (undocumented)
+export interface TraceOptions {
+    id?: string | number | null | undefined;
 }
 
 // (No @packageDocumentation comment for this package)

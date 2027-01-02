@@ -202,3 +202,69 @@ describe('tools', () => {
     expect(heard).toHaveBeenCalledWith(expect.objectContaining({ during: 'tools' }));
   });
 });
+
+describe('the conversation a call belongs to', () => {
+  const of = (events: SentEvent[]) =>
+    events
+      .filter(({ type }) => type === 'tool_call')
+      .map(({ workflow, traceId, traceCall }) => [workflow, traceId, traceCall]);
+
+  it('is asked at each call, and the calls in each are numbered', async () => {
+    const { stephook, events } = setup();
+    let id: unknown = 'c1';
+    stephook.init({
+      journeys: [quote, claim],
+      trace: () => ({ workflow: 'support-chat', id: id as string }),
+    });
+    await stephook.callTool('get_quote');
+    await stephook.callTool('file_claim');
+    id = 7;
+    await stephook.callTool('get_quote');
+    expect(of(events)).toEqual([
+      ['support-chat', 'c1', 1],
+      ['support-chat', 'c1', 2],
+      ['support-chat', '7', 1],
+    ]);
+    const calls = events.filter(({ type }) => type === 'tool_call');
+    expect(new Set(calls.map(({ tracePart }) => tracePart))).toEqual(
+      new Set([calls[0]!.pageVisitId]),
+    );
+    // Only a call that was made gets a number, and no other event says which conversation it is.
+    await stephook.callTool('no_such_tool');
+    await stephook.callTool('get_quote');
+    expect(of(events).at(-1)).toEqual(['support-chat', '7', 2]);
+  });
+
+  it.each([
+    ['there is none', () => null],
+    ['it has no id yet', () => ({ workflow: 'chat', id: undefined })],
+    ['its id is an address', () => ({ workflow: 'chat', id: 'dana@example.com' })],
+    ['its name can’t be one', () => ({ workflow: 'my chat', id: 'a' })],
+    ['it is a promise', () => Promise.resolve({ workflow: 'chat', id: 'a' })],
+    [
+      'the page’s function throws',
+      () => {
+        throw new Error('no');
+      },
+    ],
+  ])('is not said when %s', async (_, trace) => {
+    const { stephook, events } = setup();
+    stephook.init({ journeys: [quote], trace: trace as never });
+    expect(await stephook.callTool('get_quote')).toMatchObject({ status: 'completed' });
+    expect(of(events)).toEqual([[undefined, undefined, undefined]]);
+  });
+
+  it('can be given later, and is never said of an agent from outside', async () => {
+    const { stephook, events, driven } = setup();
+    stephook.init({ journeys: [quote] });
+    stephook.init({ trace: () => ({ workflow: 'chat', id: 'a' }) });
+    await stephook.callTool('get_quote');
+    await settle();
+    const tool = createTool(quote, driven.get('get-quote')!, 'webmcp').tool;
+    await tool.call({}, new AbortController().signal);
+    expect(of(events)).toEqual([
+      ['chat', 'a', 1],
+      [undefined, undefined, undefined],
+    ]);
+  });
+});

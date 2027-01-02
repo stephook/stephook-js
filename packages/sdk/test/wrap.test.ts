@@ -9,7 +9,7 @@ function setup(host: Partial<WrapHost> = {}) {
   const wrap = createWrap({
     words: (name) => words[name],
     wrapped: (name) => void wrapped.push(name),
-    ran: ({ name, status }) => void ran.push(`${name} ${status}`),
+    began: (name) => (status) => void ran.push(`${name} ${status}`),
     warn: (message) => void warnings.push(message),
     ...host,
   });
@@ -283,7 +283,7 @@ describe('the function', () => {
     const boom = () => {
       throw new Error('ours');
     };
-    const { wrap } = setup({ words: boom, ran: boom, answer: boom });
+    const { wrap } = setup({ words: boom, began: boom, answer: boom });
     const { a } = wrap({ a: track() });
     expect(a.description).toBe('in the code');
     expect(await a.execute({ id: '1' })).toBe('shipped 1');

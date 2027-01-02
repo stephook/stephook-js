@@ -4,7 +4,7 @@
  */
 import type { ApiTool, SiteBundle } from '@stephook/protocol';
 import { validateBundle } from '@stephook/protocol/validate';
-import type { Browser } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { build } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PageTool, ToolResult } from '../src/index';
@@ -535,5 +535,39 @@ describe('over WebMCP', () => {
     expect(await run('cancel_order_status', {})).toContain('cancelled');
     expect(sent).toHaveLength(1);
     expect(await events('api_tool_ran')).toEqual(['cancel_order completed webmcp']);
+  });
+});
+
+describe('the conversation a call belongs to', () => {
+  const traced = PAGE.replace(
+    '{',
+    "{ trace: () => ({ workflow: 'chat', id: window.chat ?? 'c1' }),",
+  );
+  const calls = async (page: Page) =>
+    ((await page.evaluate('window.events')) as Record<string, unknown>[])
+      .filter(({ type }) => type === 'api_tool_ran')
+      .map(({ toolName, status, traceId, traceCall }) => [toolName, status, traceId, traceCall]);
+
+  it('is the one it began in, and a repeated call has no number of its own', async () => {
+    const { page, call, answer } = await open({ page: traced });
+    await call('find_stores', { near: 'Oak' });
+    expect(await call('cancel_order', { id: 'o-7' })).toMatchObject(waits);
+    expect(await call('cancel_order', { id: 'o-7' })).toMatchObject(waits);
+    await page.evaluate("window.chat = 'c2'");
+    await call('find_stores', { near: 'Elm' });
+    await answer(true);
+    await expect.poll(() => calls(page)).toHaveLength(3);
+    expect(await calls(page)).toEqual([
+      ['find_stores', 'completed', 'c1', 1],
+      ['find_stores', 'completed', 'c2', 1],
+      ['cancel_order', 'completed', 'c1', 2],
+    ]);
+  });
+
+  it('goes along when the user leaves the page with the question open', async () => {
+    const { page, call, load } = await open({ page: traced });
+    await call('cancel_order', { id: 'o-7' });
+    await load('/account');
+    await expect.poll(() => calls(page)).toEqual([['cancel_order', 'abandoned', 'c1', 1]]);
   });
 });
