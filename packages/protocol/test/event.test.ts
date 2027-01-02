@@ -197,6 +197,18 @@ const samples: Record<(typeof eventTypes)[number], Json> = {
     channel: 'bot',
     server: true,
   },
+  trace_ran: {
+    ...envelope,
+    type: 'trace_ran',
+    server: true,
+    traceId: 'invoice-1042',
+    workflow: 'late-invoices',
+    tracePart: 'b3c1',
+    status: 'completed',
+    ms: 4200,
+    calls: 3,
+    open: [{ call: 3, toolName: 'send_reminder' }],
+  },
   tools_wrapped: { ...envelope, type: 'tools_wrapped', tools: ['open_cart', 'orders.track-order'] },
   api_tool_ran: {
     ...envelope,
@@ -307,5 +319,27 @@ describe('a change to the event format', () => {
       'run_ended.pages is now required',
       'sdk_error is gone',
     ]);
+  });
+});
+
+describe('the trace of a call', () => {
+  const trace = {
+    traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+    workflow: 'support-chat',
+    tracePart: 'p1',
+    traceCall: 1,
+  };
+
+  it.each(['tool_call', 'tool_ran', 'api_tool_ran'] as const)('is on a %s', (type) => {
+    expect(validateEvent({ ...samples[type], ...trace })).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['an email address as its id', { traceId: 'dana@example.com' }],
+    ['an id that is too long', { traceId: 'x'.repeat(129) }],
+    ['a name with a space', { workflow: 'support chat' }],
+    ['a call before the first', { traceCall: 0 }],
+  ])('has no %s', (_, wrong) => {
+    expect(validateEvent({ ...samples.tool_ran, ...trace, ...wrong }).ok).toBe(false);
   });
 });

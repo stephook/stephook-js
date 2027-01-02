@@ -21,6 +21,8 @@ import {
   callUsers,
   toolKinds,
   TOOLS_WRAPPED_MAX,
+  TRACE_OPEN_MAX,
+  traceStatuses,
   toolRunStatuses,
   transitionCauses,
   variableOutcomes,
@@ -32,6 +34,7 @@ import { runChannels, runGoals, runPaths, stepErrorKinds } from '../machine';
 import { codeOf, pathOf, problem, type ValidationError } from './error';
 import { journeyIdPattern } from '../identity';
 import { apiCall, apiName } from './api-tool';
+import { traceIdPattern, workflowNamePattern } from '../trace';
 import { wrappedToolName } from './server';
 import { intentSchema, KEY, markerValue, NAME, registry, toolName } from './schema';
 
@@ -59,6 +62,31 @@ const thrown = described(label(64), 'The name of what was thrown. Never its mess
 /** The names of arguments. Never their values. */
 const names = (description: string) =>
   described(z.array(z.string().regex(NAME).max(64)).max(64), description);
+
+/** The piece of work a call belongs to. */
+const trace = {
+  traceId: described(
+    z.string().regex(traceIdPattern),
+    "The company's own id of the conversation or the job. Never a person's.",
+  ),
+  workflow: described(
+    z.string().regex(workflowNamePattern),
+    'What kind of work it is, such as support-chat.',
+  ),
+  tracePart: described(
+    label(64),
+    'Random: one load of a page, or one stephook.trace on a server. traceCall counts within it.',
+  ),
+};
+const ofTrace = {
+  traceId: trace.traceId.optional(),
+  workflow: trace.workflow.optional(),
+  tracePart: trace.tracePart.optional(),
+  traceCall: described(
+    z.int().positive(),
+    'The place of the call in its part, from 1, in the order the calls began.',
+  ).optional(),
+};
 
 /** What every event carries. */
 const envelope = {
@@ -267,6 +295,7 @@ const kinds = [
     ...call,
     toolName,
     channel: run.channel,
+    ...ofTrace,
   }),
   kind(
     'tool_ran',
@@ -284,6 +313,7 @@ const kinds = [
         z.literal(true),
         "It ran on the company's server. Taken only with the server key.",
       ).optional(),
+      ...ofTrace,
     },
   ),
   kind(
@@ -308,7 +338,25 @@ const kinds = [
       'How long the service took, in milliseconds. 0 when nothing was sent.',
     ),
     channel: run.channel,
+    ...ofTrace,
   }),
+  kind(
+    'trace_ran',
+    'The work inside one stephook.trace on a server is over. Sent again when a call begins or answers later: the newest stands.',
+    {
+      ...trace,
+      server: described(z.literal(true), 'Only a server sends it, with its server key.'),
+      status: described(z.enum(traceStatuses), 'Whether its function returned or threw.'),
+      ms: described(z.int().nonnegative(), 'How long it took, in milliseconds.'),
+      calls: described(z.int().nonnegative(), 'How many calls of tools began.'),
+      open: described(
+        z
+          .array(z.strictObject({ call: z.int().positive(), toolName: wrappedToolName }))
+          .max(TRACE_OPEN_MAX),
+        'The calls that have not answered, by their traceCall.',
+      ).optional(),
+    },
+  ),
   kind(
     'calls_allowed',
     'The calls to the company’s own service that a page lets tools make. Never a value.',

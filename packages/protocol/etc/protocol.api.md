@@ -104,7 +104,7 @@ export interface ApiToolField {
 }
 
 // @public
-export interface ApiToolRanEvent extends EventEnvelope {
+export interface ApiToolRanEvent extends EventEnvelope, OfTrace {
     // (undocumented)
     channel: RunChannel;
     // (undocumented)
@@ -384,6 +384,8 @@ export interface EventMap {
     // (undocumented)
     tools_wrapped: ToolsWrappedEvent;
     // (undocumented)
+    trace_ran: TraceRanEvent;
+    // (undocumented)
     transition: TransitionEvent;
     // (undocumented)
     unknown_journey: UnknownJourneyEvent;
@@ -395,7 +397,7 @@ export interface EventMap {
 export type EventType = keyof EventMap;
 
 // @public
-export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "api_tool_ran", "tools_wrapped", "calls_allowed", "connection", "settings_rejected", "sdk_error"];
+export const eventTypes: readonly ["run_started", "transition", "step_error", "confirm", "run_ended", "partial_fill", "variable", "unknown_journey", "link_ignored", "link_performed", "tool_call", "tool_ran", "api_tool_ran", "trace_ran", "tools_wrapped", "calls_allowed", "connection", "settings_rejected", "sdk_error"];
 
 // @public
 export type ExitEvent = Exclude<StepEvent['type'], 'error' | 'seen' | 'activity'>;
@@ -423,6 +425,9 @@ export interface FieldTree {
 
 // @public (undocumented)
 export function fieldTree(fields?: readonly ApiToolField[]): FieldTree;
+
+// @public
+export const fillPrompt: (text: string, value: (name: string) => string) => string;
 
 // @public (undocumented)
 export type FillStep<S = SchemaInput> = StepBase & FromVariable & Only<'fill' | 'schema' | 'optional' | keyof FromVariable> & {
@@ -856,7 +861,22 @@ export interface ObjectSchema {
 }
 
 // @public
+export interface OfTrace {
+    traceCall?: number;
+    traceId?: string;
+    tracePart?: string;
+    workflow?: string;
+}
+
+// @public
 export const onlyReads: (call: string) => boolean;
+
+// @public
+export interface OpenCall {
+    call: number;
+    // (undocumented)
+    toolName: string;
+}
 
 // @public
 export const PAGE_TOOLS_MAX = 50;
@@ -890,6 +910,41 @@ export type PerformChannel = Exclude<RunChannel, 'page'>;
 
 // @public
 export const placeKeys: (place: string) => (string | number)[];
+
+// @public
+export const PROMPT_TEXT_MAX = 20000;
+
+// @public
+export const PROMPT_VALUES_MAX = 50;
+
+// @public
+export interface PromptInCode {
+    hasDefault: boolean;
+    // (undocumented)
+    name: string;
+    text?: string;
+    upload?: true;
+    values: string[];
+}
+
+// @public
+export const promptNamePattern: RegExp;
+
+// @public
+export const PROMPTS_MAX = 50;
+
+// @public
+export const promptValuePattern: RegExp;
+
+// @public
+export const promptValues: (text: string) => string[];
+
+// @public
+export interface PromptWords {
+    // (undocumented)
+    name: string;
+    text: string;
+}
 
 // @public
 export type QualifierTree = Record<string, Record<string, Record<string, never>>>;
@@ -996,6 +1051,9 @@ export interface SdkErrorEvent extends EventEnvelope {
 export const SERVER_KEY_HEADER = "StepHook-Server-Key";
 
 // @public
+export const SERVER_SYNC_MAX_BYTES: number;
+
+// @public
 export interface ServerBundle {
     // (undocumented)
     configHash: string;
@@ -1003,6 +1061,8 @@ export interface ServerBundle {
     environment: string;
     expiresAt: string;
     for: 'server';
+    off?: true;
+    prompts?: PromptWords[];
     // (undocumented)
     publishedAt: string;
     site: string;
@@ -1016,6 +1076,7 @@ export const serverKeyPattern: RegExp;
 
 // @public
 export interface ServerSync {
+    prompts?: PromptInCode[];
     tools?: string[];
     version?: number;
 }
@@ -1235,7 +1296,7 @@ export function toJourneyData(journey: Journey): JourneyData;
 export const TOOL_WORDS_MAX = 4000;
 
 // @public
-export type ToolCallEvent = EventEnvelope & OfOptionalStep<CallFields & {
+export type ToolCallEvent = EventEnvelope & OfOptionalStep<CallFields & OfTrace & {
     channel: RunChannel;
     toolName: string;
     type: 'tool_call';
@@ -1254,7 +1315,7 @@ export const toolKinds: readonly ["wrapped"];
 export const toolNamePattern: RegExp;
 
 // @public
-export interface ToolRanEvent extends EventEnvelope {
+export interface ToolRanEvent extends EventEnvelope, OfTrace {
     // (undocumented)
     channel: RunChannel;
     // (undocumented)
@@ -1287,6 +1348,28 @@ export interface ToolWords {
     description: string;
     name: string;
 }
+
+// @public
+export const TRACE_OPEN_MAX = 20;
+
+// @public
+export const traceIdPattern: RegExp;
+
+// @public
+export interface TraceRanEvent extends EventEnvelope, Required<Omit<OfTrace, 'traceCall'>> {
+    calls: number;
+    ms: number;
+    open?: OpenCall[];
+    // (undocumented)
+    server: true;
+    // (undocumented)
+    status: (typeof traceStatuses)[number];
+    // (undocumented)
+    type: 'trace_ran';
+}
+
+// @public
+export const traceStatuses: readonly ["completed", "failed"];
 
 // @public (undocumented)
 export type TransitionCause = (typeof transitionCauses)[number];
@@ -1354,6 +1437,9 @@ export interface WaitState {
 
 // @public
 export function walkSteps<S>(steps: readonly StepOf<S>[]): Generator<StepOf<S>>;
+
+// @public
+export const workflowNamePattern: RegExp;
 
 // @public
 export const WRAPPED_TOOLS_MAX = 200;

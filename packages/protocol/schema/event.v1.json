@@ -2054,6 +2054,28 @@
             "test"
           ],
           "description": "What drove the run: page (nobody performed it), webmcp (an agent called its tool), url (a link), bot (the site's own code) or test."
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^[^@]{1,128}$",
+          "description": "The company's own id of the conversation or the job. Never a person's."
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+          "description": "What kind of work it is, such as support-chat."
+        },
+        "tracePart": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Random: one load of a page, or one stephook.trace on a server. traceCall counts within it."
+        },
+        "traceCall": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The place of the call in its part, from 1, in the order the calls began."
         }
       },
       "required": [
@@ -2229,6 +2251,28 @@
           "type": "boolean",
           "const": true,
           "description": "It ran on the company's server. Taken only with the server key."
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^[^@]{1,128}$",
+          "description": "The company's own id of the conversation or the job. Never a person's."
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+          "description": "What kind of work it is, such as support-chat."
+        },
+        "tracePart": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Random: one load of a page, or one stephook.trace on a server. traceCall counts within it."
+        },
+        "traceCall": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The place of the call in its part, from 1, in the order the calls began."
         }
       },
       "required": [
@@ -2549,6 +2593,28 @@
             "test"
           ],
           "description": "What drove the run: page (nobody performed it), webmcp (an agent called its tool), url (a link), bot (the site's own code) or test."
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^[^@]{1,128}$",
+          "description": "The company's own id of the conversation or the job. Never a person's."
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+          "description": "What kind of work it is, such as support-chat."
+        },
+        "tracePart": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Random: one load of a page, or one stephook.trace on a server. traceCall counts within it."
+        },
+        "traceCall": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The place of the call in its part, from 1, in the order the calls began."
         }
       },
       "required": [
@@ -2566,6 +2632,207 @@
       ],
       "additionalProperties": false,
       "description": "A call of an API tool ended. Never what was sent or what came back."
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "trace_ran"
+        },
+        "schemaVersion": {
+          "type": "number",
+          "const": 1,
+          "description": "The version of this format. It goes up when a field's meaning changes or a field goes."
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Random, one per event: an event received twice is counted once."
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "When it happened by the page's clock, in milliseconds since 1970. For order within a run."
+        },
+        "site": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "The site key."
+        },
+        "configHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Names the content of the bundle in use."
+        },
+        "bundleVersion": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The release of the bundle in use."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "stephook",
+            "saved",
+            "local",
+            "defaults"
+          ],
+          "description": "Where the bundle in use came from: StepHook on this page, the copy saved on an earlier page, a local file in development, or none."
+        },
+        "sdkVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "The version of the SDK on the page."
+        },
+        "install": {
+          "type": "string",
+          "enum": [
+            "npm",
+            "script"
+          ],
+          "description": "How the SDK got onto the page."
+        },
+        "pageVisitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Random, one per load of a page and the same on every event from that load. It is not kept in the browser and names nobody."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "The page's own analytics id for the visit, when its code gives one."
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "The page's own analytics id for the person, when its code gives one."
+        },
+        "intent": {
+          "description": "The journey's intent, on an event about a journey.",
+          "$ref": "#/$defs/intent"
+        },
+        "variant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The variant of an experiment the visit is in, when there is one."
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "On an event about a journey: the id of the targeting rule that matched the visitor."
+        },
+        "agent": {
+          "type": "string",
+          "enum": [
+            "signed",
+            "declared",
+            "likely_agent",
+            "human"
+          ],
+          "description": "Who the SDK takes the visitor to be: signed, declared, likely_agent or human. An estimate."
+        },
+        "agentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The agent's own name for itself, from its user agent, when it gives one."
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^[^@]{1,128}$",
+          "description": "The company's own id of the conversation or the job. Never a person's."
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+          "description": "What kind of work it is, such as support-chat."
+        },
+        "tracePart": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Random: one load of a page, or one stephook.trace on a server. traceCall counts within it."
+        },
+        "server": {
+          "type": "boolean",
+          "const": true,
+          "description": "Only a server sends it, with its server key."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "failed"
+          ],
+          "description": "Whether its function returned or threw."
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How long it took, in milliseconds."
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How many calls of tools began."
+        },
+        "open": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "call": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "toolName": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$",
+                "description": "Its name in the company's code."
+              }
+            },
+            "required": [
+              "call",
+              "toolName"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The calls that have not answered, by their traceCall."
+        }
+      },
+      "required": [
+        "type",
+        "schemaVersion",
+        "eventId",
+        "at",
+        "source",
+        "sdkVersion",
+        "install",
+        "traceId",
+        "workflow",
+        "tracePart",
+        "server",
+        "status",
+        "ms",
+        "calls"
+      ],
+      "additionalProperties": false,
+      "description": "The work inside one stephook.trace on a server is over. Sent again when a call begins or answers later: the newest stands."
     },
     {
       "type": "object",
