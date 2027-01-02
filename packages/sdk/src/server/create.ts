@@ -327,7 +327,7 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
   const sending = once(send);
   const sendNow = sending.start;
 
-  /** The time of an event. Never the same twice, so of two about one thing the newer is known. */
+  /** The time of a `trace_ran`. Never the same twice, so the newer of two is known. */
   const at = () => (last = Math.max(Date.now(), last + 1));
 
   const add = (event: ToolRanEvent | TraceRanEvent) => {
@@ -340,7 +340,7 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
   const envelope = ({ bundle }: Words) => ({
     schemaVersion: EVENT_SCHEMA_VERSION,
     eventId: newId(),
-    at: at(),
+    at: Date.now(),
     source: bundle ? ('stephook' as const) : ('defaults' as const),
     sdkVersion,
     install: 'npm' as const,
@@ -359,6 +359,7 @@ export function createServer({ answer, verify = verifyBundle }: ServerParts = {}
       );
       add({
         ...envelope(part.words),
+        at: at(),
         type: 'trace_ran',
         ...of,
         ...over!,
