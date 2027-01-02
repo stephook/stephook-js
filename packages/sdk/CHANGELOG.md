@@ -1,5 +1,11 @@
 # @stephook/sdk
 
+## 0.14.2
+
+### Patch Changes
+
+- [#212](https://github.com/stephook/stephook-js/pull/212) [`3f6f056`](https://github.com/stephook/stephook-js/commit/3f6f056c5aa92e81e6571c3bb5a161d4d126838d) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `readPage` in `@stephook/sdk/testing` also gives an element's label, or the words on a button.
+
 ## 0.14.1
 
 ### Patch Changes

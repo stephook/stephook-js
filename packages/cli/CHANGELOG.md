@@ -1,5 +1,15 @@
 # @stephook/cli
 
+## 0.13.0
+
+### Minor Changes
+
+- [#212](https://github.com/stephook/stephook-js/pull/212) [`3f6f056`](https://github.com/stephook/stephook-js/commit/3f6f056c5aa92e81e6571c3bb5a161d4d126838d) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook drafts new` makes a journey by asking you questions, starting from what is marked on your page, and `stephook drafts edit` changes one the same way. At a terminal, `stephook try` asks for the values to try it with, and offers to change the step that stopped it. `stephook look --json` also gives what the page calls each element.
+
+### Patch Changes
+
+- [#213](https://github.com/stephook/stephook-js/pull/213) [`832b897`](https://github.com/stephook/stephook-js/commit/832b897eed19f110a3a6da9fcc9e336605c234ac) Thanks [@spandrelsys](https://github.com/spandrelsys)! - `stephook init` prints the script tag for SDK 0.14.1.
+
 ## 0.12.0
 
 ### Minor Changes
