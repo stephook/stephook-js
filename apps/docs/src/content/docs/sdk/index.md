@@ -16,6 +16,8 @@ it can give it the page's tools too. Your code never holds a journey.
 - [**Your own chatbot**](/sdk/chatbot/): list the page's tools and call them, with any model.
 - [**Your own tools**](/sdk/wrap/): keep them in your code, with descriptions your product team can change.
 - [**Your own API**](/sdk/api-tools/): list the calls that tools may make, as the signed-in user.
+- [**One conversation or job**](/sdk/trace/): group its tool calls, to see what ran and what was skipped.
+- [**Prompts**](/sdk/prompt/): keep yours as the fallback, and let your product team publish a new one.
 - [**Events**](/sdk/events/): listen to steps and results in your own code.
 - [**Test a journey with Playwright**](/sdk/testing/): run it by its id, with no model.
 

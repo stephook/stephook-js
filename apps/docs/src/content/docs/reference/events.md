@@ -20,7 +20,7 @@ No event holds what a person typed or what the page showed. The one exception is
 
 ## Every event
 
-Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `tools_wrapped`, `api_tool_ran`, `calls_allowed`, `connection`, `settings_rejected`, `sdk_error`.
+Each event has a `type`, which is one of `run_started`, `transition`, `step_error`, `confirm`, `run_ended`, `variable`, `tool_call`, `tool_ran`, `tools_wrapped`, `api_tool_ran`, `trace_ran`, `calls_allowed`, `connection`, `settings_rejected`, `sdk_error`.
 It also has these fields.
 
 | Field           | Present         | Holds                                         | What it says                                                                                                                       |
@@ -156,19 +156,27 @@ An agent called a journey's tool, and the call answered.
 | `stepId`    | When it applies | A name                                                                                                                                                    | The id of the step.                                                                                                      |
 | `toolName`  | Always          | A tool name                                                                                                                                               | Letters, digits and underscores, starting with a letter, at most 64.                                                     |
 | `channel`   | Always          | `page`, `webmcp`, `bot`, `test`                                                                                                                           | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test.    |
+| `traceId`   | When it applies | A name                                                                                                                                                    | The company's own id of the conversation or the job. Never a person's.                                                   |
+| `workflow`  | When it applies | A name                                                                                                                                                    | What kind of work it is, such as support-chat.                                                                           |
+| `tracePart` | When it applies | Text, at most 64 characters                                                                                                                               | Random: one load of a page, or one stephook.trace on a server. traceCall counts within it.                               |
+| `traceCall` | When it applies | A whole number                                                                                                                                            | The place of the call in its part, from 1, in the order the calls began.                                                 |
 
 ## `tool_ran`
 
 A tool that is no journey ran. Never what went in, what came out or what was thrown.
 
-| Field      | Present         | Holds                           | What it says                                                                                                          |
-| ---------- | --------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `kind`     | Always          | `wrapped`                       | What the tool is made of: wrapped is a function of the company's own.                                                 |
-| `toolName` | Always          | A name                          | Its name in the company's code.                                                                                       |
-| `status`   | Always          | `completed`, `failed`           | Whether its function returned or threw.                                                                               |
-| `ms`       | Always          | A whole number                  | How long it took, in milliseconds.                                                                                    |
-| `channel`  | Always          | `page`, `webmcp`, `bot`, `test` | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test. |
-| `server`   | When it applies | `true`                          | It ran on the company's server. Taken only with the server key.                                                       |
+| Field       | Present         | Holds                           | What it says                                                                                                          |
+| ----------- | --------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `kind`      | Always          | `wrapped`                       | What the tool is made of: wrapped is a function of the company's own.                                                 |
+| `toolName`  | Always          | A name                          | Its name in the company's code.                                                                                       |
+| `status`    | Always          | `completed`, `failed`           | Whether its function returned or threw.                                                                               |
+| `ms`        | Always          | A whole number                  | How long it took, in milliseconds.                                                                                    |
+| `channel`   | Always          | `page`, `webmcp`, `bot`, `test` | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test. |
+| `server`    | When it applies | `true`                          | It ran on the company's server. Taken only with the server key.                                                       |
+| `traceId`   | When it applies | A name                          | The company's own id of the conversation or the job. Never a person's.                                                |
+| `workflow`  | When it applies | A name                          | What kind of work it is, such as support-chat.                                                                        |
+| `tracePart` | When it applies | Text, at most 64 characters     | Random: one load of a page, or one stephook.trace on a server. traceCall counts within it.                            |
+| `traceCall` | When it applies | A whole number                  | The place of the call in its part, from 1, in the order the calls began.                                              |
 
 ## `tools_wrapped`
 
@@ -189,6 +197,25 @@ A call of an API tool ended. Never what was sent or what came back.
 | `errorKind` | When it applies | `invalid_arguments`, `no_value`, `signed_out`, `user_changed`, `busy`, `cancelled`, `refused`, `unreachable`, `unexpected` | What stopped it.                                                                                                      |
 | `ms`        | Always          | A whole number                                                                                                             | How long the service took, in milliseconds. 0 when nothing was sent.                                                  |
 | `channel`   | Always          | `page`, `webmcp`, `bot`, `test`                                                                                            | What drove the run: page (nobody performed it), webmcp (an agent called its tool), bot (the site's own code) or test. |
+| `traceId`   | When it applies | A name                                                                                                                     | The company's own id of the conversation or the job. Never a person's.                                                |
+| `workflow`  | When it applies | A name                                                                                                                     | What kind of work it is, such as support-chat.                                                                        |
+| `tracePart` | When it applies | Text, at most 64 characters                                                                                                | Random: one load of a page, or one stephook.trace on a server. traceCall counts within it.                            |
+| `traceCall` | When it applies | A whole number                                                                                                             | The place of the call in its part, from 1, in the order the calls began.                                              |
+
+## `trace_ran`
+
+The work inside one stephook.trace on a server is over. Sent again when a call begins or answers later: the newest stands.
+
+| Field       | Present         | Holds                       | What it says                                                                               |
+| ----------- | --------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
+| `traceId`   | Always          | A name                      | The company's own id of the conversation or the job. Never a person's.                     |
+| `workflow`  | Always          | A name                      | What kind of work it is, such as support-chat.                                             |
+| `tracePart` | Always          | Text, at most 64 characters | Random: one load of a page, or one stephook.trace on a server. traceCall counts within it. |
+| `server`    | Always          | `true`                      | Only a server sends it, with its server key.                                               |
+| `status`    | Always          | `completed`, `failed`       | Whether its function returned or threw.                                                    |
+| `ms`        | Always          | A whole number              | How long it took, in milliseconds.                                                         |
+| `calls`     | Always          | A whole number              | How many calls of tools began.                                                             |
+| `open`      | When it applies | A list of names             | The calls that have not answered, by their traceCall.                                      |
 
 ## `calls_allowed`
 

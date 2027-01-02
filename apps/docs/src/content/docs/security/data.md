@@ -36,6 +36,8 @@ An event describes where a journey is, not what the person typed.
 - If you let tools [call your own API](/sdk/api-tools/): which tool ran, how it ended and how long your
   service took. Also the calls you allow, such as `GET /orders/:id`. Never a value,
   a header or an answer.
+- If you [say which conversation a call belongs to](/sdk/trace/): the id you give for it, the name of the
+  workflow, and the place of the call in it. Never what was said. An id with an `@` in it is left out.
 - For the end of a run: how the journey went, whether its goal was met, the step it ended on, how
   long it took, and what drove it (the page, a tool call, your own code, or a test).
 
@@ -44,10 +46,14 @@ event with a field that is not on that list.
 
 ## What your server sends
 
-Only if you [wrap your server's tools](/sdk/wrap/) and give the SDK a server key. Your server then sends
+Only if you give the SDK a server key. For [tools you wrapped](/sdk/wrap/), your server then sends
 StepHook the names of those tools, and a `tool_ran` event for each call: the tool's name, whether its
 function worked or threw, and how long it took. What the tool was given and what it answered never leave
 your server.
+
+For work inside [`stephook.trace`](/sdk/trace/) it also sends the id you give, the workflow's name, and how many
+calls there were. For a [prompt](/sdk/prompt/) it sends its name and the names of its values, and its text only
+if your code says `upload: true`. A value, and the prompt with its values in, never leave your server.
 
 A server key is a secret. StepHook keeps only a hash of it, and a request without a right one is refused.
 

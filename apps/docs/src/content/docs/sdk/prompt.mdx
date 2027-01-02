@@ -1,0 +1,53 @@
+---
+title: Let your product team change a prompt
+description: Keep your system prompt in your code as the fallback, and let your product team publish a new one without a release.
+sidebar:
+  order: 4.9
+---
+
+import { Code } from '@astrojs/starlight/components';
+import prompt from '../../../samples/prompt.ts?raw';
+
+Put `stephook.prompt` where your server has its system prompt. Your text stays in your code, and runs until your
+product team publishes another.
+
+<Code code={prompt} lang="ts" title="prompt.ts" />
+
+Ask for it each time you call the model, as above, so that a publish reaches you. It gives back text, so it works with any library. It is only for servers: a page can keep no text to itself.
+You need a server key, as for [your own tools](/sdk/wrap/#on-your-server).
+
+## Options
+
+| Option    | What it does                                                                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The prompt as you have it today. It runs when nothing is published, when StepHook can't be reached at the start, and when the site is switched off. |
+| `upload`  | `true` lets StepHook have that text, so your product team can start from it. Without it StepHook gets only names.                                   |
+| `values`  | What goes in place of marks such as `{{today}}`.                                                                                                    |
+
+**A prompt without a `default` throws** when there is no text to give, because a model without its instructions
+can do anything. Give it a `default` unless you would rather have the error.
+
+## Start from the prompt you have
+
+With `upload: true`, StepHook shows the prompt and its text after your server first asks for it. Somebody on your
+product team chooses **Manage it here**, changes the text and publishes. Until then your code's text runs.
+
+Once they have published, your code's text is only the fallback. When you change it later, StepHook shows that it
+differs and never replaces what was published.
+
+- **Put nothing about a customer in the text itself.** Use a mark and give the value in `values`.
+- **Text that differs from call to call is not uploaded.** That is a sign that something in it should be a value.
+
+## Values
+
+Marks are `{{name}}`, in the text in your code and in the one that is published. Values are put in on your server,
+and **StepHook never gets one**: it gets their names, so your product team knows which marks they can use.
+
+A published text with a mark your code gives no value for is not used. Your `default` runs, and the console says
+which value is missing.
+
+## Which text a model gets
+
+- **A publish reaches your server within about a minute,** without a restart.
+- **Inside [`stephook.trace`](/sdk/trace/) the text stays the same** from the start to the end of the work.
+- **The model and its settings stay in your code.** StepHook holds only the text.

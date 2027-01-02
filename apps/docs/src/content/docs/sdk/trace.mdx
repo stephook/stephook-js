@@ -1,0 +1,67 @@
+---
+title: See one conversation or job
+description: Group the tool calls of one conversation or one job, so your product team sees which tools ran, in which order, and which were skipped.
+sidebar:
+  order: 4.8
+---
+
+import { Code } from '@astrojs/starlight/components';
+import tracePage from '../../../samples/trace-page.ts?raw';
+import traceServer from '../../../samples/trace-server.ts?raw';
+
+One question to a chatbot, or one claim in a nightly job, can take many tool calls. Say which calls belong
+together and StepHook shows them as one **trace**: what ran, in which order, and how each call ended. Your
+product team then says what should always happen, such as "check the policy before paying a claim", and sees
+how often it does.
+
+A trace has two names, both yours:
+
+- **The workflow** says what kind of work it is, such as `support-chat` or `nightly-claims`.
+- **The id** says which one, such as the conversation's. Use the id you already have, so you can find the same
+  work in your own logs. Never use a person's id or an email address.
+
+## On your page
+
+<Code code={tracePage} lang="ts" title="stephook.ts" />
+
+`trace` covers every tool your chatbot calls on the page: [journeys](/sdk/chatbot/),
+[tools you wrapped](/sdk/wrap/) and [calls to your own API](/sdk/api-tools/).
+
+- **Return `null` when there is no conversation,** or leave the `id` empty. The calls then count as before, and
+  belong to no trace.
+- **It can't be asynchronous.** It is asked as each call begins.
+- **Your product team adds the workflow once.** StepHook shows its name after the first call, and somebody chooses
+  **Add**, because anyone can send a name from a page.
+- **The script tag has no `trace`.** Use the npm package.
+
+## On your server
+
+Put `stephook.trace` around the work. It runs your function and gives back what the function returns:
+
+<Code code={traceServer} lang="ts" title="nightly-claims.ts" />
+
+- **Make one trace for each item, not one for the whole night.** In a trace with twenty claims, one check hides
+  the nineteen that were skipped.
+- **It covers the tools you [wrapped](/sdk/wrap/).** A call of any other function is not seen.
+- **The words stay the same for the whole trace.** A publish in the middle of one counts from the next.
+- **Without an `id`** StepHook makes one.
+- **A streamed answer** may return before its tools have run. They still count in the trace they began in.
+- **It never breaks your work.** An error your function throws reaches you as before, and a host without
+  `AsyncLocalStorage` runs the function without a trace and says so once.
+
+## A chat with tools on both sides
+
+Use the same workflow and the same id in both places. For a chat, put `stephook.trace` around the work of each
+message: the calls of all messages with one id, on the page and on the server, are one trace.
+
+A trace covers two days from its first call. Give a conversation that goes on for longer a new id.
+
+## What StepHook receives
+
+The workflow's name, your id, the order of the calls, and for each call what it got
+[before](/sdk/wrap/#what-stephook-receives): the tool's name, how it ended and how long it took. A server also
+says when the work is over and how many calls it began, so that a lost event is not taken for a skipped tool. See
+the [`trace_ran` event](/reference/events/#trace_ran).
+
+**It never receives** the conversation, what a tool was given, or what it answered. So it can show which tool was
+skipped and not why: open your own logs with the same id for that.
